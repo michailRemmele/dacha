@@ -1,8 +1,8 @@
+import { ActorCreator } from '../actor-creator';
 import { Scene } from '../../scene';
 import { ActorCollection } from '../actor-collection';
-import { ActorCreator } from '../actor-creator';
 import { Actor } from '../actor';
-import { TemplateCollection } from '../../template';
+import { Templates } from '../../template';
 import { Component } from '../../component';
 import { AddActor, RemoveActor } from '../../events';
 
@@ -28,13 +28,11 @@ describe('Engine -> ActorCollection', () => {
   let actor5: Actor;
 
   beforeEach(() => {
-    const templateCollection = new TemplateCollection();
+    const templates = new Templates(new ActorCreator([]));
     scene = new Scene({
       id: '000',
       name: 'test-scene',
-      actors: [],
-      actorCreator: new ActorCreator([], templateCollection),
-      templateCollection,
+      templates,
     });
 
     actor1 = new Actor({

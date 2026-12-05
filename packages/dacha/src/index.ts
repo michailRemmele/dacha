@@ -16,7 +16,6 @@ export type {
 export type { Time } from './engine/time';
 export type {
   ActorCollectionFilter,
-  ActorSpawner,
   ActorQueryFilter,
   ActorQueryOptions,
   ActorOptions,
@@ -39,13 +38,8 @@ export type { World, SystemAPIRegistry } from './engine/world';
  */
 export * as Animation from './contrib/components/animatable/types';
 
-export {
-  Actor,
-  ActorCollection,
-  ActorCreator,
-  ActorQuery,
-} from './engine/actor';
-export { TemplateCollection } from './engine/template';
+export { Actor, ActorCollection, ActorQuery } from './engine/actor';
+export { Templates } from './engine/template';
 export { Assets, Asset, MediaAsset } from './engine/asset';
 export type {
   AssetOptions,

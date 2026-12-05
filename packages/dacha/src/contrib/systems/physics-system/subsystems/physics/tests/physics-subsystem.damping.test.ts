@@ -1,6 +1,7 @@
+import { ActorCreator } from '../../../../../../engine/actor/actor-creator';
 import { Scene } from '../../../../../../engine/scene';
-import { TemplateCollection } from '../../../../../../engine/template';
-import { ActorCreator, Actor } from '../../../../../../engine/actor';
+import { Templates } from '../../../../../../engine/template';
+import { Actor } from '../../../../../../engine/actor';
 import { Vector } from '../../../../../../engine/math-lib';
 import { RigidBody } from '../../../../../components/rigid-body';
 import { Collider } from '../../../../../components/collider';
@@ -8,15 +9,12 @@ import { PhysicsSubsystem } from '../index';
 import { createTime } from '../../../tests/helpers';
 
 const createScene = (): Scene => {
-  const templateCollection = new TemplateCollection();
-  const actorCreator = new ActorCreator([], templateCollection);
+  const templates = new Templates(new ActorCreator([]));
 
   return new Scene({
     id: 'scene',
     name: 'scene',
-    actors: [],
-    actorCreator,
-    templateCollection,
+    templates,
   });
 };
 

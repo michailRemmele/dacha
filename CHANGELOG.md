@@ -12,6 +12,17 @@ Releases made before this file existed are recorded in the
 
 ## Unreleased
 
+### Changed
+
+- Engine template instances store a root ID, name, template ID and field overrides.
+  Templates can nest other templates and derive variants. Inherited actors have stable
+  instance-qualified IDs. Only instance roots carry `Actor.templateId`.
+- Each actor keeps its original `Transform`. Removing or replacing it throws.
+  Change position, rotation and scale on the existing component.
+- Systems and behaviors spawn detached actors with `options.templates.spawn(id)`.
+  `Templates` replaces `TemplateCollection` and `ActorSpawner`. Only project template
+  roots are addressable. Scene asset preloading uses effective component values.
+
 ## v0.20.0 — 2026-11-16
 
 ### Added

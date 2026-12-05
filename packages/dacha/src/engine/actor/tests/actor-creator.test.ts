@@ -1,6 +1,6 @@
+import { ActorCreator } from '../actor-creator';
 import { Component } from '../../component';
-import { TemplateCollection } from '../../template';
-import { ActorCreator } from '..';
+import { Templates } from '../../template';
 
 import actorExample from './jsons/actor-example.json';
 import templateExample from './jsons/template-example.json';
@@ -59,17 +59,18 @@ class TestComponent2 extends Component {
 describe('Engine -> ActorCreator', () => {
   const components = [TestComponent1, TestComponent2];
 
-  let templateCollection: TemplateCollection;
+  let templates: Templates;
+  let actorCreator: ActorCreator;
 
   beforeEach(() => {
-    templateCollection = new TemplateCollection();
-    templateCollection.register(templateExample);
+    actorCreator = new ActorCreator(components);
+    templates = new Templates(actorCreator, [templateExample]);
   });
 
   it('Creates actor from scratch', () => {
-    const actorCreator = new ActorCreator(components, templateCollection);
-
-    const actor = actorCreator.create(actorExample);
+    const actor = actorCreator.create(
+      templates.resolveActors([actorExample])[0],
+    );
 
     expect(actor.id).toBe('001');
     expect(actor.name).toBe('actorExample');
@@ -104,17 +105,17 @@ describe('Engine -> ActorCreator', () => {
   });
 
   it('Creates actor from template', () => {
-    const actorCreator = new ActorCreator(components, templateCollection);
-
-    const actor = actorCreator.create(actorFromTemplateExample);
+    const actor = actorCreator.create(
+      templates.resolveActors([actorFromTemplateExample])[0],
+    );
 
     expect(actor.id).toBe('003');
     expect(actor.name).toBe('actorFromTemplateExample');
     expect(actor.templateId).toBe('000');
 
-    expect(actor.children[0].id).toBe('004');
+    expect(actor.children[0].id).toBe('003/001');
     expect(actor.children[0].name).toBe('childFromTemplateExample1');
-    expect(actor.children[0].templateId).toBe('001');
+    expect(actor.children[0].templateId).toBeUndefined();
 
     expect(actor.children[1].id).toBe('005');
     expect(actor.children[1].name).toBe('childFromTemplateExample2');
@@ -162,12 +163,7 @@ describe('Engine -> ActorCreator', () => {
   });
 
   it('Creates actor from template without actor options', () => {
-    const actorCreator = new ActorCreator(components, templateCollection);
-
-    const actor = actorCreator.create({
-      templateId: '000',
-      isNew: true,
-    });
+    const actor = templates.spawn('000');
 
     expect(actor.id).toBeDefined();
     expect(actor.name).toBeDefined();
@@ -175,7 +171,7 @@ describe('Engine -> ActorCreator', () => {
 
     expect(actor.children[0].id).toBeDefined();
     expect(actor.children[0].name).toBe('childTemplateExample');
-    expect(actor.children[0].templateId).toBe('001');
+    expect(actor.children[0].templateId).toBeUndefined();
 
     expect(actor.children.length).toBe(1);
     expect(actor.children[0].parent).toBe(actor);
@@ -198,24 +194,26 @@ describe('Engine -> ActorCreator', () => {
   it('Skips components without a registered class', () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(jest.fn());
 
-    const actorCreator = new ActorCreator(components, templateCollection);
-
-    const actor = actorCreator.create({
-      id: '006',
-      name: 'actorWithUnknownComponent',
-      children: [],
-      components: [
-        { name: 'UnknownComponent', config: {} },
+    const actor = actorCreator.create(
+      templates.resolveActors([
         {
-          name: 'TestComponent1',
-          config: {
-            testField1: 'testField1Value',
-            testField2: true,
-            testField3: 100,
-          },
+          id: '006',
+          name: 'actorWithUnknownComponent',
+          children: [],
+          components: [
+            { name: 'UnknownComponent', config: {} },
+            {
+              name: 'TestComponent1',
+              config: {
+                testField1: 'testField1Value',
+                testField2: true,
+                testField3: 100,
+              },
+            },
+          ],
         },
-      ],
-    });
+      ])[0],
+    );
 
     expect(actor.id).toBe('006');
     expect(actor.getComponent(TestComponent1).testField1).toBe(

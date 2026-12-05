@@ -1,7 +1,8 @@
+import { ActorCreator } from '../../actor/actor-creator';
 import { SceneManager } from '../scene-manager';
 import { WorldSystem, SceneSystem, normalizeSystems } from '../../system';
 import type { WorldSystemOptions, SceneSystemOptions } from '../../system';
-import { TemplateCollection } from '../../template';
+import { Templates } from '../../template';
 import { Assets, MediaAsset } from '../../asset';
 import { ReferenceWalker } from '../../reference';
 import { Component } from '../../component';
@@ -96,9 +97,11 @@ describe('SceneManager -> assets', () => {
   beforeEach(() => {
     events.length = 0;
 
-    const templateCollection = new TemplateCollection();
-    templateCollection.register(template('A', 'pa'));
-    templateCollection.register(template('D', 'pd'));
+    const actorCreator = new ActorCreator([View]);
+    const templates = new Templates(actorCreator, [
+      template('A', 'pa'),
+      template('D', 'pd'),
+    ]);
 
     assets = new Assets({
       assetClasses: [Picture],
@@ -108,11 +111,12 @@ describe('SceneManager -> assets', () => {
         kind: 'picture',
         data: {},
       })),
-      templates: templateCollection,
+      templates,
       walker: new ReferenceWalker([View, Background, Probe, Backdrop, Picture]),
     });
 
     sceneManager = new SceneManager({
+      actorCreator,
       sceneConfigs: [
         scene('scene-1', 'hero'),
         scene('scene-2', 'villain'),
@@ -124,8 +128,7 @@ describe('SceneManager -> assets', () => {
               id: 'spawned',
               name: 'spawned',
               templateId: 'A',
-              children: [],
-              components: [],
+              overrides: {},
             },
           ],
         },
@@ -136,9 +139,8 @@ describe('SceneManager -> assets', () => {
         { name: 'Backdrop', options: { picture: 'sky' } },
       ],
       systems: normalizeSystems([Background, Probe, Backdrop]),
-      components: [View],
       globalOptions: {},
-      templateCollection,
+      templates,
       assets,
       time: new Time(),
     });

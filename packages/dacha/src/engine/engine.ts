@@ -1,9 +1,10 @@
+import { ActorCreator } from './actor';
 import { normalizeSystems } from './system';
 import type { SystemBinding, SystemConstructor } from './system';
 import type { ComponentConstructor } from './component';
 import type { Config } from './types';
 import { SceneManager } from './scene/scene-manager';
-import { TemplateCollection } from './template';
+import { Templates } from './template';
 import { Assets } from './asset';
 import { ReferenceWalker } from './reference';
 import type { AssetConstructor } from './asset';
@@ -81,7 +82,7 @@ export class Engine {
 
     const {
       config: {
-        templates,
+        templates: templateConfigs,
         scenes,
         systems,
         assets: assetConfigs,
@@ -126,11 +127,8 @@ export class Engine {
       }
     }
 
-    const templateCollection = new TemplateCollection();
-
-    for (const template of templates) {
-      templateCollection.register(template);
-    }
+    const actorCreator = new ActorCreator(components);
+    const templates = new Templates(actorCreator, templateConfigs);
 
     const walker = new ReferenceWalker([
       ...components,
@@ -146,7 +144,7 @@ export class Engine {
     const assets = new Assets({
       assetClasses: availableAssets,
       configs: assetConfigs,
-      templates: templateCollection,
+      templates,
       walker,
     });
 
@@ -161,11 +159,11 @@ export class Engine {
     const time = new Time();
 
     this.sceneManager = new SceneManager({
+      actorCreator,
       sceneConfigs: scenes,
       systemConfigs: systems,
       systems: normalizedSystems,
-      components,
-      templateCollection,
+      templates,
       assets,
       globalOptions,
       time,

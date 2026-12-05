@@ -1,7 +1,8 @@
-import type { ActorConfig, AssetConfig, SystemConfig } from '../types';
+import type { AssetConfig, SystemConfig } from '../types';
 import type { ReferenceType } from '../decorators';
 import type { Reference, ReferenceWalker } from '../reference';
-import type { TemplateCollection } from '../template';
+import type { ResolvedActorConfig } from '../template/resolve';
+import type { Templates } from '../template';
 
 import { Asset } from './asset';
 import type { AssetConstructor } from './asset';
@@ -20,7 +21,7 @@ export interface AssetSources {
    */
   templates?: string[];
   /** @internal */
-  actors?: ActorConfig[];
+  actors?: ResolvedActorConfig[];
   /** @internal */
   systems?: SystemConfig[];
 }
@@ -66,7 +67,7 @@ export interface AssetAcquireOptions {
 export interface AssetsOptions {
   assetClasses?: AssetConstructor[];
   configs?: AssetConfig[];
-  templates: TemplateCollection;
+  templates: Templates;
   walker: ReferenceWalker;
 }
 
@@ -95,7 +96,7 @@ export class Assets {
   private assetClasses: Map<string, AssetConstructor>;
   private storage: Map<string, AssetEntry>;
   private walker: ReferenceWalker;
-  private templates: TemplateCollection;
+  private templates: Templates;
   private counts: Map<string, number>;
   private owners: Map<object | string, Set<string>>;
 
@@ -360,7 +361,7 @@ export class Assets {
           }
           stack.push(
             ...this.walker.find(
-              { templates: [this.templates.get(id)] },
+              { actors: [this.templates.resolve(id)] },
               PRELOAD_TYPES,
             ),
           );

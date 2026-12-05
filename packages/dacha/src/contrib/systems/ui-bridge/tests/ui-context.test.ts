@@ -1,10 +1,11 @@
+import { ActorCreator } from '../../../../engine/actor/actor-creator';
 import { UIContextHost } from '../ui-context';
 import type { UIContext } from '../types';
 import { World } from '../../../../engine/world';
 import { Scene } from '../../../../engine/scene';
-import { Actor, ActorCreator } from '../../../../engine/actor';
+import { Actor } from '../../../../engine/actor';
 import { Component } from '../../../../engine/component';
-import { TemplateCollection } from '../../../../engine/template';
+import { Templates } from '../../../../engine/template';
 import { Assets } from '../../../../engine/asset';
 import { ReferenceWalker } from '../../../../engine/reference';
 
@@ -13,13 +14,11 @@ class Marker extends Component {
 }
 
 const createScene = (id: string): Scene => {
-  const templateCollection = new TemplateCollection();
+  const templates = new Templates(new ActorCreator([]));
   return new Scene({
     id,
     name: id,
-    actors: [],
-    actorCreator: new ActorCreator([], templateCollection),
-    templateCollection,
+    templates,
   });
 };
 
@@ -40,7 +39,7 @@ describe('UIContextHost', () => {
     host = new UIContextHost({
       world: new World({ id: 'world', name: 'world' }),
       assets: new Assets({
-        templates: new TemplateCollection(),
+        templates: new Templates(new ActorCreator([])),
         walker: new ReferenceWalker([]),
       }),
       options: { menu: 's1' },

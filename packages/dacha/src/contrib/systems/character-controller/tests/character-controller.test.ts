@@ -1,6 +1,7 @@
-import { Actor, ActorCreator, ActorSpawner } from '../../../../engine/actor';
+import { ActorCreator } from '../../../../engine/actor/actor-creator';
+import { Actor } from '../../../../engine/actor';
 import { eventQueue } from '../../../../engine/event-target';
-import { TemplateCollection } from '../../../../engine/template';
+import { Templates } from '../../../../engine/template';
 import { World } from '../../../../engine/world';
 import { Assets } from '../../../../engine/asset';
 import { ReferenceWalker } from '../../../../engine/reference';
@@ -25,18 +26,16 @@ const createSystems = (): {
 } => {
   const scene = createScene();
   const world = new World({ id: 'world', name: 'world' });
-  const templateCollection = new TemplateCollection();
-  const actorCreator = new ActorCreator([], templateCollection);
+  const templates = new Templates(new ActorCreator([]));
   const systemOptions = {
     scene,
     world,
     gravityX: 0,
     gravityY: 0,
-    actorSpawner: new ActorSpawner(actorCreator),
     globalOptions: {},
-    templateCollection,
+    templates,
     assets: new Assets({
-      templates: new TemplateCollection(),
+      templates: new Templates(new ActorCreator([])),
       walker: new ReferenceWalker([]),
     }),
     time: createTime(),

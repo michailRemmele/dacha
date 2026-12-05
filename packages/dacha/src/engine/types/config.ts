@@ -24,42 +24,85 @@ export interface ComponentConfig {
 }
 
 /**
- * An actor template: a reusable actor configuration.
- *
- * @see [Templates](https://dachajs.org/editor/templates/)
+ * An actor defined directly in a scene or template.
  *
  * @category Engine
  */
-export interface TemplateConfig {
-  /** A unique id. Actors and {@link ActorSpawner.spawn} refer to the template by it. */
+export interface InlineActorConfig {
+  /** The saved actor ID. Use a nonempty string without slashes. */
   id: string;
-  /** The name of the template. */
+  /** The actor's name. */
   name: string;
-  /** The components of the template. */
+  /** The actor's own components. */
   components: ComponentConfig[];
-  /** Child templates. An actor created from the template gets a child actor for each. */
-  children: TemplateConfig[];
+  /** The actor's own children. */
+  children: ActorConfig[];
+  /** @internal */
+  templateId?: never;
+  /** @internal */
+  overrides?: never;
 }
 
 /**
- * An actor placed in a scene.
+ * An actor created from a reusable template.
  *
  * @category Engine
  */
-export interface ActorConfig {
-  /** A unique id. */
+export interface TemplatedActorConfig {
+  /** The saved actor ID. Use a nonempty string without slashes. */
   id: string;
-  /** The name of the actor. */
+  /** The actor's name. */
   name: string;
-  /** Child actors. */
-  children: ActorConfig[];
-  /**
-   * The components of the actor. For an actor created from a template, these
-   * override the components of the template.
-   */
-  components: ComponentConfig[];
-  /** The id of the template the actor is created from. */
-  templateId?: string;
+  /** The ID of the source template. */
+  templateId: string;
+  /** Local changes to the root and its inherited descendants. */
+  overrides: Overrides;
+  /** @internal */
+  components?: never;
+  /** @internal */
+  children?: never;
+}
+
+/**
+ * A saved actor with its own components and children or a reference to a template.
+ *
+ * @category Engine
+ */
+export type ActorConfig = InlineActorConfig | TemplatedActorConfig;
+
+/**
+ * A reusable actor definition registered at the root of the template collection.
+ *
+ * @category Engine
+ */
+export type TemplateConfig = ActorConfig;
+
+/**
+ * Changes keyed by relative actor ID. The empty string targets the root.
+ * Join nested instance IDs and the target ID with slashes, e.g. `torch/flame`.
+ *
+ * @category Engine
+ */
+export type Overrides = Partial<Record<string, ActorOverride>>;
+
+/**
+ * Changes to a single inherited actor.
+ *
+ * @category Engine
+ */
+export interface ActorOverride {
+  /** Replaces the name of an inherited descendant. */
+  name?: string;
+  /** Overrides whole fields by component name and literal field name. */
+  components?: Record<string, Record<string, unknown>>;
+  /** Full configurations of added components. A matching name replaces the component. */
+  addedComponents?: ComponentConfig[];
+  /** Names of inherited components to remove. Removing `Transform` throws. */
+  removedComponents?: string[];
+  /** Children to append after the inherited children. */
+  addedChildren?: ActorConfig[];
+  /** Removes an inherited descendant and its subtree. */
+  removed?: boolean;
 }
 
 /**

@@ -1,1 +1,1 @@
-export { TemplateCollection } from './template-collection';
+export { Templates } from './templates';

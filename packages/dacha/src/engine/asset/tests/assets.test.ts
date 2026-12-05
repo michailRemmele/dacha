@@ -1,3 +1,4 @@
+import { ActorCreator } from '../../actor/actor-creator';
 import { Assets } from '../assets';
 import { Asset } from '../asset';
 import type { ActorConfig, AssetConfig, TemplateConfig } from '../../types';
@@ -11,7 +12,7 @@ import {
 import { Component } from '../../component';
 import { WorldSystem } from '../../system';
 import { ReferenceWalker } from '../../reference';
-import { TemplateCollection } from '../../template';
+import { Templates } from '../../template';
 
 @DefineAsset({ name: 'sound' })
 class SoundKind extends MediaAsset<string> {
@@ -67,7 +68,7 @@ describe('Assets', () => {
     collection = new Assets({
       assetClasses: [TextureKind, AudioKind, ItemKind],
       configs: [textureConfig, audioConfig, itemConfig],
-      templates: new TemplateCollection(),
+      templates: new Templates(new ActorCreator([])),
       walker: new ReferenceWalker([TextureKind, AudioKind, ItemKind]),
     });
   });
@@ -144,7 +145,7 @@ describe('Assets -> refs and lifecycle', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => void 0);
     assets = new Assets({
       assetClasses: [SoundKind, Bundle],
-      templates: new TemplateCollection(),
+      templates: new Templates(new ActorCreator([])),
       walker: new ReferenceWalker([SoundKind, Bundle]),
     });
   });
@@ -421,23 +422,19 @@ describe('Assets -> templates', () => {
     components: [{ name: 'Spawner', config: { sound, prefab } }],
     children,
   });
-  const actor = (
-    templateId: string,
-    children: ActorConfig[] = [],
-  ): ActorConfig => ({
+  const actor = (templateId: string): ActorConfig => ({
     id: `actor-${templateId}`,
     name: 'actor',
     templateId,
-    components: [],
-    children,
+    overrides: {},
   });
 
-  let templates: TemplateCollection;
+  let templates: Templates;
   let assets: Assets;
 
   beforeEach(() => {
     jest.spyOn(console, 'warn').mockImplementation(() => void 0);
-    templates = new TemplateCollection();
+    templates = new Templates(new ActorCreator([]));
     assets = new Assets({
       assetClasses: [SoundKind, Waves],
       configs: ['sA', 'sA1', 'sB', 'sC', 'sD'].map((id) => ({
@@ -459,12 +456,14 @@ describe('Assets -> templates', () => {
     assets.get(SoundKind, id)?.resource;
 
   it('follows template fields recursively and skips unreferenced templates', async () => {
-    templates.register(template('A', { sound: 'sA', prefab: 'B' }));
-    templates.register(template('B', { sound: 'sB', prefab: 'C' }));
-    templates.register(template('C', { sound: 'sC' }));
-    templates.register(template('D', { sound: 'sD' }));
+    templates.replaceAll([
+      template('A', { sound: 'sA', prefab: 'B' }),
+      template('B', { sound: 'sB', prefab: 'C' }),
+      template('C', { sound: 'sC' }),
+      template('D', { sound: 'sD' }),
+    ]);
 
-    await assets.acquire({}, { actors: [actor('A')] });
+    await assets.acquire({}, { actors: templates.resolveActors([actor('A')]) });
 
     expect(resourceOf('sA')).toBe('buffer-sA');
     expect(resourceOf('sB')).toBe('buffer-sB');
@@ -473,8 +472,10 @@ describe('Assets -> templates', () => {
   });
 
   it('walks a template cycle once', async () => {
-    templates.register(template('B', { sound: 'sB', prefab: 'C' }));
-    templates.register(template('C', { sound: 'sC', prefab: 'B' }));
+    templates.replaceAll([
+      template('B', { sound: 'sB', prefab: 'C' }),
+      template('C', { sound: 'sC', prefab: 'B' }),
+    ]);
 
     await assets.acquire({}, { templates: ['B'] });
 
@@ -482,18 +483,22 @@ describe('Assets -> templates', () => {
     expect(resourceOf('sC')).toBe('buffer-sC');
   });
 
-  it('follows templateId on child actors to child templates', async () => {
-    templates.register(template('A', {}, [template('A1', { sound: 'sA1' })]));
+  it('loads components of inherited children', async () => {
+    templates.replaceAll([
+      template('A', {}, [template('A1', { sound: 'sA1' })]),
+    ]);
 
-    await assets.acquire({}, { actors: [actor('A', [actor('A1')])] });
+    await assets.acquire({}, { actors: templates.resolveActors([actor('A')]) });
 
     expect(resourceOf('sA1')).toBe('buffer-sA1');
     expect(console.warn).not.toHaveBeenCalled();
   });
 
   it('follows template fields on template children', async () => {
-    templates.register(template('A', {}, [template('A1', { prefab: 'B' })]));
-    templates.register(template('B', { sound: 'sB' }));
+    templates.replaceAll([
+      template('A', {}, [template('A1', { prefab: 'B' })]),
+      template('B', { sound: 'sB' }),
+    ]);
 
     await assets.acquire({}, { templates: ['A'] });
 
@@ -501,7 +506,7 @@ describe('Assets -> templates', () => {
   });
 
   it('follows template fields inside asset data', async () => {
-    templates.register(template('B', { sound: 'sB' }));
+    templates.replaceAll([template('B', { sound: 'sB' })]);
     assets.register({
       id: 'w1',
       name: 'w1',
@@ -515,7 +520,7 @@ describe('Assets -> templates', () => {
   });
 
   it('follows template fields in system options', async () => {
-    templates.register(template('B', { sound: 'sB' }));
+    templates.replaceAll([template('B', { sound: 'sB' })]);
 
     await assets.acquire(
       {},
@@ -526,9 +531,9 @@ describe('Assets -> templates', () => {
   });
 
   it('warns once about an unknown template id and loads the rest', async () => {
-    templates.register(template('A', { sound: 'sA', prefab: 'X' }));
+    templates.replaceAll([template('A', { sound: 'sA', prefab: 'X' })]);
 
-    await assets.acquire({}, { actors: [actor('X'), actor('A')] });
+    await assets.acquire({}, { templates: ['X', 'A'] });
 
     expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith(
@@ -538,10 +543,15 @@ describe('Assets -> templates', () => {
   });
 
   it('warns once about an unknown asset id referenced twice', async () => {
-    templates.register(template('A', { sound: 'gone' }));
-    templates.register(template('B', { sound: 'gone' }));
+    templates.replaceAll([
+      template('A', { sound: 'gone' }),
+      template('B', { sound: 'gone' }),
+    ]);
 
-    await assets.acquire({}, { actors: [actor('A'), actor('B')] });
+    await assets.acquire(
+      {},
+      { actors: templates.resolveActors([actor('A'), actor('B')]) },
+    );
 
     expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith(

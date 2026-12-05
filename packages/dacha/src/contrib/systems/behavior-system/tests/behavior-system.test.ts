@@ -1,7 +1,8 @@
+import { ActorCreator } from '../../../../engine/actor/actor-creator';
 import { Scene } from '../../../../engine/scene';
-import { Actor, ActorCreator, ActorSpawner } from '../../../../engine/actor';
+import { Actor } from '../../../../engine/actor';
 import { World } from '../../../../engine/world';
-import { TemplateCollection } from '../../../../engine/template';
+import { Templates } from '../../../../engine/template';
 import { Assets } from '../../../../engine/asset';
 import { ReferenceWalker } from '../../../../engine/reference';
 import { Texture } from '../../../assets';
@@ -37,18 +38,15 @@ describe('Contrib -> systems -> BehaviorSystem', () => {
           data: { src: 'img/hero.png' },
         },
       ],
-      templates: new TemplateCollection(),
+      templates: new Templates(new ActorCreator([])),
       walker: new ReferenceWalker([Texture]),
     });
 
-    const templateCollection = new TemplateCollection();
-    const actorCreator = new ActorCreator([Behaviors], templateCollection);
+    const templates = new Templates(new ActorCreator([]));
     const scene = new Scene({
       id: 'scene-1',
       name: 'scene-1',
-      actors: [],
-      actorCreator,
-      templateCollection,
+      templates,
     });
 
     const actor = new Actor({ id: 'actor-1', name: 'actor-1' });
@@ -63,8 +61,7 @@ describe('Contrib -> systems -> BehaviorSystem', () => {
       {
         scene,
         world: new World({ id: 'world', name: 'world' }),
-        actorSpawner: new ActorSpawner(actorCreator),
-        templateCollection,
+        templates,
         assets,
         globalOptions: {},
         time: new Time(),

@@ -1,6 +1,7 @@
-import { Actor, ActorCreator, ActorSpawner } from '../../../../engine/actor';
+import { ActorCreator } from '../../../../engine/actor/actor-creator';
+import { Actor } from '../../../../engine/actor';
 import { Scene } from '../../../../engine/scene';
-import { TemplateCollection } from '../../../../engine/template';
+import { Templates } from '../../../../engine/template';
 import { World } from '../../../../engine/world';
 import { Assets } from '../../../../engine/asset';
 import { ReferenceWalker } from '../../../../engine/reference';
@@ -11,15 +12,12 @@ import { Transform } from '../../../components/transform';
 import { Interpolator } from '../system';
 
 export const createScene = (): Scene => {
-  const templateCollection = new TemplateCollection();
-  const actorCreator = new ActorCreator([], templateCollection);
+  const templates = new Templates(new ActorCreator([]));
 
   return new Scene({
     id: 'scene',
     name: 'scene',
-    actors: [],
-    actorCreator,
-    templateCollection,
+    templates,
   });
 };
 
@@ -27,8 +25,7 @@ export const createInterpolator = (
   scene: Scene,
 ): { system: Interpolator; world: World; time: Time } => {
   const world = new World({ id: 'world', name: 'world' });
-  const templateCollection = new TemplateCollection();
-  const actorCreator = new ActorCreator([], templateCollection);
+  const templates = new Templates(new ActorCreator([]));
   const time = new Time();
   time.fixedDeltaTime = 0.1;
 
@@ -37,11 +34,10 @@ export const createInterpolator = (
   const system = new Interpolator({
     scene,
     world,
-    actorSpawner: new ActorSpawner(actorCreator),
     globalOptions: {},
-    templateCollection,
+    templates,
     assets: new Assets({
-      templates: new TemplateCollection(),
+      templates: new Templates(new ActorCreator([])),
       walker: new ReferenceWalker([]),
     }),
     time,
