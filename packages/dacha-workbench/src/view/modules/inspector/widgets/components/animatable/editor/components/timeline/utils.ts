@@ -1,6 +1,6 @@
 import type { Animation } from 'dacha'
 
-import { getIdByPath } from '../../../../../../../../../utils/get-id-by-path'
+import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path'
 import { STATE_TYPE } from '../../const'
 
 export const getSelectedPaths = (

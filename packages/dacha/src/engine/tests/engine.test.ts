@@ -4,7 +4,7 @@ import type {
   ComponentConfig,
   BehaviorConfig,
 } from '../../index';
-import fixture from '../template/tests/fixtures/template-overrides.json';
+import fixture from '../../../../../tests/fixtures/template-overrides.json';
 import {
   Transform,
   Sprite,

@@ -1,12 +1,12 @@
 import { SceneSystem, RendererAPI, ActorCollection, Transform } from 'dacha';
-import type { World, SceneSystemOptions, Actor, ActorSpawner } from 'dacha';
+import type { World, SceneSystemOptions, Actor, Templates } from 'dacha';
 import type { MouseControlEvent } from 'dacha/events';
 
 import { EventType } from '../../../events';
 import type { SelectEntitiesEvent, SelectSceneEvent } from '../../../events';
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id';
 import { getSavedEntitySelection } from '../../../utils/get-saved-entity-selection';
-import { getIdByPath } from '../../../utils/get-id-by-path';
+import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 import { getCurrentZoom } from '../../../utils/get-current-zoom';
 import type { CommanderStore } from '../../../store';
 import { Frame } from '../../components';
@@ -24,7 +24,7 @@ import type { SelectedActors, SelectionArea } from './types';
 
 export class PointerToolSystem extends SceneSystem {
   private world: World;
-  private actorSpawner: ActorSpawner;
+  private templates: Templates;
   private actorCollection: ActorCollection;
   private configStore: CommanderStore;
 
@@ -39,10 +39,10 @@ export class PointerToolSystem extends SceneSystem {
   constructor(options: SceneSystemOptions) {
     super();
 
-    const { world, scene, actorSpawner } = options;
+    const { world, scene, templates } = options;
 
     this.world = world;
-    this.actorSpawner = actorSpawner;
+    this.templates = templates;
     this.actorCollection = new ActorCollection(scene, {
       components: [Transform],
     });
@@ -166,7 +166,7 @@ export class PointerToolSystem extends SceneSystem {
     }
 
     if (!selectedActor) {
-      const areaActor = this.actorSpawner.spawn('selectionArea');
+      const areaActor = this.templates.spawn('selectionArea');
       this.mainActor.appendChild(areaActor);
       this.selectionArea = {
         sceneSize: {
@@ -268,7 +268,7 @@ export class PointerToolSystem extends SceneSystem {
           return acc;
         }
 
-        const frame = this.actorSpawner.spawn('frame');
+        const frame = this.templates.spawn('frame');
 
         const frameComponent = frame.getComponent(Frame);
         frameComponent.selectedActorId = id;

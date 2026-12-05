@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { TargetDart } from '@gravity-ui/icons'
 import { Transform, Actor } from 'dacha'
 
-import { getActorIdByPath } from '../../../../../../../utils/get-actor-id-by-path'
+import { getActorIdByPath } from '../../../../../../../utils/entity-paths/get-actor-id-by-path'
 import { EngineContext } from '../../../../../../providers'
 import { Icon, IconButton } from '../../../../../../components'
 

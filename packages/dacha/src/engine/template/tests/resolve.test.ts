@@ -3,7 +3,7 @@ import type { TemplatedActorConfig, TemplateConfig } from '../../types';
 import { Templates } from '../templates';
 import { TemplateResolver, type ResolvedActorConfig } from '../resolve';
 
-import fixture from './fixtures/template-overrides.json';
+import fixture from '../../../../../../tests/fixtures/template-overrides.json';
 
 const templates: TemplateConfig[] = fixture.templates;
 const [first, second]: TemplatedActorConfig[] = fixture.scenes[0].actors;

@@ -1,7 +1,9 @@
+import { getTemplateResolver } from '../../../../../../../utils/get-template-resolver';
 import { useMemo } from 'react';
 import type {
   ActorConfig,
   AssetConfig,
+  ResolvedActorConfig,
   SceneConfig,
   TemplateConfig,
 } from 'dacha';
@@ -9,7 +11,7 @@ import type {
 import { useConfig } from '../../../../../../hooks';
 import type { SelectOption } from '../../../../../../../types/inputs';
 
-import { getSceneIdByPath } from '../../../../../../../utils/get-scene-id-by-path';
+import { getSceneIdByPath } from '../../../../../../../utils/entity-paths/get-scene-id-by-path';
 
 export interface ReferenceOptions {
   options: SelectOption[];
@@ -31,7 +33,7 @@ const toOption = ({
 });
 
 const collectActors = (
-  actors: ActorConfig[],
+  actors: ResolvedActorConfig[],
   parentTitle: string | undefined,
   options: SelectOption[],
 ): SelectOption[] => {
@@ -82,6 +84,7 @@ export const useActorOptions = (fieldPath: string[]): ReferenceOptions => {
     () => (sceneId ? ['scenes', `id:${sceneId}`, 'actors'] : undefined),
     [sceneId],
   );
+  const templates = useConfig('templates') as TemplateConfig[];
   const actors = useConfig(path) as ActorConfig[] | undefined;
 
   return useMemo(
@@ -89,9 +92,13 @@ export const useActorOptions = (fieldPath: string[]): ReferenceOptions => {
       path
         ? {
             available: true,
-            options: collectActors(actors ?? [], undefined, []),
+            options: collectActors(
+              getTemplateResolver(templates).resolveActors(actors ?? []),
+              undefined,
+              [],
+            ),
           }
         : NOT_AVAILABLE,
-    [path, actors],
+    [path, actors, templates],
   );
 };

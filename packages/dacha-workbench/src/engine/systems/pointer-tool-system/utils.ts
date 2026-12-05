@@ -10,7 +10,7 @@ import { type Bounds } from 'dacha/renderer';
 
 import { Technical } from '../../components';
 import { DebugVisualizerAPI } from '../../systems';
-import { getIdByPath } from '../../../utils/get-id-by-path';
+import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 
 import type { SelectionArea } from './types';
 import {

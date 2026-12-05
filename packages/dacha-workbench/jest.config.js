@@ -6,6 +6,8 @@ module.exports = {
     ],
   },
   moduleNameMapper: {
+    '^dacha$': '<rootDir>/../dacha/src/index.ts',
+    '^pixi\\.js$': '<rootDir>/../dacha/jest/pixi-stub.cjs',
     '\\.css$': '<rootDir>/css-module-stub.js',
   },
   testEnvironment: './FixJSDOMEnvironment.js',

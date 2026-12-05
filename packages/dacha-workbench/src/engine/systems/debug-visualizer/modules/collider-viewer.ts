@@ -54,15 +54,15 @@ export const colliderViewer: DebugViewModule = {
   title: 'Colliders',
   validate: (actor): boolean => Boolean(actor.getComponent(Collider)),
   build: (actor, options) => {
-    const { actorSpawner } = options;
+    const { templates } = options;
 
     const collider = actor.getComponent(Collider);
 
     const color = collider.debugColor ?? DEFAULT_COLLIDER_COLOR;
     const fillColor = new Color(color).setAlpha(FILL_COLOR_ALPHA).toHexa();
 
-    const debugActorWrapper = actorSpawner.spawn('debugActor');
-    const debugActor = actorSpawner.spawn('debugActor');
+    const debugActorWrapper = templates.spawn('debugActor');
+    const debugActor = templates.spawn('debugActor');
 
     debugActorWrapper.appendChild(debugActor);
 

@@ -1,7 +1,7 @@
 import type { SceneConfig } from 'dacha';
 
 import { setValue, deleteByPaths } from '..';
-import { getIdByPath } from '../../../utils/get-id-by-path';
+import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 import type { DispatchFn, GetStateFn } from '../../hooks/use-commander';
 
 import { removeActors } from './utils';

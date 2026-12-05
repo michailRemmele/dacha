@@ -5,7 +5,6 @@ import type {
   SceneSystemOptions,
   TemplateConfig,
   ActorConfig,
-  ActorCreator,
   Actor,
 } from 'dacha';
 import type { MouseControlEvent } from 'dacha/events';
@@ -24,8 +23,9 @@ import { includesArray } from '../../../utils/includes-array';
 import { getTool } from '../../../utils/get-tool';
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id';
 import { getSavedInspectedEntity } from '../../../utils/get-saved-inspected-entity';
-import { getActorIdByPath } from '../../../utils/get-actor-id-by-path';
+import { getActorIdByPath } from '../../../utils/entity-paths/get-actor-id-by-path';
 
+import { SceneViewerAPI } from '../scene-viewer/api';
 import { TOOL_NAME } from './consts';
 import {
   createFromTemplate,
@@ -39,7 +39,6 @@ export class TemplateToolSystem extends SceneSystem {
   private scene: Scene;
   private mainActor: Actor;
   private configStore: CommanderStore;
-  private actorCreator: ActorCreator;
 
   private selectedSceneId?: string;
   private selectedActorPath?: string[];
@@ -59,7 +58,6 @@ export class TemplateToolSystem extends SceneSystem {
     this.scene = scene;
     this.mainActor = this.world.data.mainActor as Actor;
     this.configStore = this.world.data.configStore as CommanderStore;
-    this.actorCreator = this.world.data.actorCreator as ActorCreator;
 
     this.selectedSceneId = getSavedSelectedSceneId(this.configStore);
 
@@ -224,10 +222,6 @@ export class TemplateToolSystem extends SceneSystem {
     }
   };
 
-  /**
-   * Listens template update to sync template feature value and reset preview
-   * if selected template was changed
-   */
   private handleTemplatesUpdate = (path: string[]): void => {
     const tool = getTool(this.world);
     if (tool.name !== TOOL_NAME || !includesArray(path, ['templates'])) {
@@ -250,15 +244,7 @@ export class TemplateToolSystem extends SceneSystem {
     if (!this.preview) {
       return;
     }
-    if (
-      !includesArray(path, [
-        'templates',
-        `id:${this.preview.templateId as string}`,
-      ])
-    ) {
-      return;
-    }
-
+    // Editing a base or nested template can also change the current preview.
     this.deletePreview();
   };
 
@@ -271,12 +257,9 @@ export class TemplateToolSystem extends SceneSystem {
     this.preview = undefined;
   }
 
-  // TODO: Simplify after actor/template creation refactoring
   private spawnPreview(templateId: string): Actor {
-    const preview = this.actorCreator.create({
-      templateId,
-      isNew: true,
-    });
+    const sceneViewer = this.world.systemApi.get(SceneViewerAPI);
+    const preview = sceneViewer.createTemplatePreview(templateId);
     this.mainActor.appendChild(preview);
 
     return preview;

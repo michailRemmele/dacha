@@ -14,7 +14,11 @@ export class ActorsWatcher implements Watcher {
   }
 
   handle(path: string[]): void {
-    if (includesArray(path, ['scenes'])) {
+    if (
+      !path.length ||
+      includesArray(path, ['scenes']) ||
+      includesArray(path, ['templates'])
+    ) {
       this.rebuildActors();
     }
   }

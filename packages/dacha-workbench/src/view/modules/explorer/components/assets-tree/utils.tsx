@@ -3,7 +3,7 @@ import type { AssetConfig } from 'dacha';
 import { FileCode, VolumeLow, Picture, Font } from '@gravity-ui/icons';
 
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
-import { getIdByPath } from '../../../../../utils/get-id-by-path';
+import { getIdByPath } from '../../../../../utils/entity-paths/get-id-by-path';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 import { Icon } from '../../../../components';
 

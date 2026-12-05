@@ -1,7 +1,6 @@
 import { useMemo, useCallback, useContext } from 'react';
 
 import { HotkeysSectionContext } from '../../../providers';
-import { getIdByPath } from '../../../../utils/get-id-by-path';
 import type { ExplorerDataNode } from '../../../../types/tree-node';
 
 interface UseTreeDataReturnType {
@@ -21,7 +20,7 @@ export const useTreeData = (
     }
 
     clipboard.forEach((path) => {
-      keysSet.add(getIdByPath(path));
+      keysSet.add(JSON.stringify(path));
     });
 
     return keysSet;
@@ -34,7 +33,7 @@ export const useTreeData = (
         children: children
           ? parseTreeData(children as ExplorerDataNode[])
           : undefined,
-        className: `${className ?? ''} ${cutKeys.has(String(node.key)) ? 'tree-node_cut' : ''}`,
+        className: `${className ?? ''} ${cutKeys.has(JSON.stringify(node.path)) ? 'tree-node_cut' : ''}`,
         'data-testid': 'explorer-tree-node',
       })),
     [cutKeys],

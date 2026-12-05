@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { persistentStorage } from '../../../persistent-storage';
 import { InspectedEntityContext } from '../../providers';
+import { InspectorConfigProvider } from '../../providers/inspector-config-provider';
 import { PanelTabs } from '../../components';
 
 import { EntityInspector, ProjectSettings, Systems } from './tabs';
@@ -51,7 +52,11 @@ export const Inspector = (): ReactElement => {
           {
             key: 'entityInspector',
             label: t('inspector.tab.entityInspector'),
-            children: <EntityInspector />,
+            children: (
+              <InspectorConfigProvider path={path}>
+                <EntityInspector />
+              </InspectorConfigProvider>
+            ),
           },
           {
             key: 'systems',

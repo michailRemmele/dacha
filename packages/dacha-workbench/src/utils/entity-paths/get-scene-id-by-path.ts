@@ -1,4 +1,4 @@
-import { SCENE_PATH_LENGTH } from '../consts/paths';
+import { SCENE_PATH_LENGTH } from '../../consts/paths';
 
 import { getIdByPath } from './get-id-by-path';
 

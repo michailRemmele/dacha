@@ -1,34 +1,6 @@
+import { findIndexByKey } from '../utils/get-by-path';
 import type { Store } from './store';
 import type { Data, DataValue, DataObjectValue } from './types';
-
-const KEY_DELIMETER = ':';
-
-const isObject = (value: unknown): value is DataObjectValue =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-export const findIndexByKey = (data: DataValue[], key: string): number => {
-  const delimiterIndex = key.indexOf(KEY_DELIMETER);
-
-  if (delimiterIndex === -1) {
-    const index = Number(key);
-    return Number.isInteger(index) && index >= 0 && index < data.length
-      ? index
-      : -1;
-  }
-
-  const name = key.slice(0, delimiterIndex);
-  const value = key.slice(delimiterIndex + 1);
-
-  return data.findIndex((item) => isObject(item) && item[name] === value);
-};
-
-export const findByKey = (
-  data: DataValue[],
-  key: string,
-): DataValue | undefined => {
-  const index = findIndexByKey(data, key);
-  return index === -1 ? undefined : data[index];
-};
 
 // Writes `value` under `key` of an array or an object. In an array only an
 // existing item is replaced. Returns whether anything changed.
@@ -70,30 +42,6 @@ export const deleteByKey = (
     return true;
   }
   return false;
-};
-
-export const get = (
-  data: DataValue | Data,
-  path: string[],
-  index = 0,
-): DataValue | Data | undefined => {
-  const key = path[index];
-
-  if (!key) {
-    return data;
-  }
-
-  if (Array.isArray(data)) {
-    const node = findByKey(data, key);
-
-    if (node !== undefined) {
-      return get(node, path, index + 1);
-    }
-  } else if (typeof data === 'object' && data !== null) {
-    return get(data[key], path, index + 1);
-  }
-
-  return undefined;
 };
 
 export const getImmutable = (

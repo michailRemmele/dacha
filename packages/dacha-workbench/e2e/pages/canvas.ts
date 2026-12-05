@@ -53,6 +53,13 @@ export class Canvas {
     await this.window.mouse.up();
   }
 
+  async sampleCenter(): Promise<Buffer> {
+    const [x, y] = await this.toPage(CENTER);
+    return this.window.screenshot({
+      clip: { x: Math.floor(x), y: Math.floor(y), width: 4, height: 4 },
+    });
+  }
+
   private async toPage([x, y]: CanvasPoint): Promise<[number, number]> {
     const box = await this.root.boundingBox();
     if (!box) {

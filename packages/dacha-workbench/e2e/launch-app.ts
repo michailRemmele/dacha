@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { _electron as electron } from '@playwright/test';
+import type { Config } from 'dacha';
 import type { ElectronApplication, Page } from '@playwright/test';
 
 const WORKBENCH_ROOT = path.resolve(__dirname, '..');
@@ -17,7 +18,9 @@ export interface LaunchedApp {
   window: Page;
 }
 
-export const launchApp = async (): Promise<LaunchedApp> => {
+export const launchApp = async (
+  projectConfig?: Config,
+): Promise<LaunchedApp> => {
   // realpath: on macOS the temp dir is a symlink (/var → /private/var), and webpack
   // resolves the extension entry to the real path, missing the virtual module.
   const originalCwd = realpathSync(
@@ -26,6 +29,13 @@ export const launchApp = async (): Promise<LaunchedApp> => {
 
   const fixtureCopy = path.join(originalCwd, 'fixture');
   cpSync(SOURCE_FIXTURE, fixtureCopy, { recursive: true });
+
+  if (projectConfig) {
+    writeFileSync(
+      path.join(fixtureCopy, 'config.json'),
+      JSON.stringify(projectConfig),
+    );
+  }
 
   // A real project has a tsconfig.json at its root, where the editor puts the
   // extension entry. Without one, ts-loader walks up to an unrelated config.

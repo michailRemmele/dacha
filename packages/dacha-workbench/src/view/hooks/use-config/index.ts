@@ -1,41 +1,37 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 
 import { includesArray } from '../../../utils/includes-array';
+import { ConfigReaderContext } from '../../providers/inspector-config-provider/context';
 import { useStore } from '../use-store';
 
+const unsubscribeNothing = (): void => {};
+
 export const useConfig = (path?: string[] | string): unknown => {
-  const configStore = useStore();
-
+  const reader = useContext(ConfigReaderContext);
+  const store = useStore();
   const parsedPath = useMemo(() => {
-    if (!path) {
-      return void 0;
-    }
-
+    if (!path) return undefined;
     return Array.isArray(path) ? path : path.split('.');
   }, [path]);
-  const prevPath = useRef(parsedPath);
-  const valueRef = useRef<unknown>(null);
+  const source = parsedPath && reader?.handles(parsedPath) ? reader : store;
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      // The provider publishes a new reader through context when its source data changes.
+      if (!parsedPath || source !== store) return unsubscribeNothing;
+      return store.subscribe((updatedPath) => {
+        if (
+          includesArray(updatedPath, parsedPath) ||
+          includesArray(parsedPath, updatedPath)
+        ) {
+          notify();
+        }
+      });
+    },
+    [store, parsedPath, source],
+  );
 
-  if (valueRef.current === null || parsedPath !== prevPath.current) {
-    valueRef.current = parsedPath ? configStore.get(parsedPath) : undefined;
-    prevPath.current = parsedPath;
-  }
-
-  const [, setForceRerender] = useState(0);
-
-  useEffect(() => {
-    const unsubscribe = configStore.subscribe((updatePath) => {
-      if (
-        includesArray(updatePath, parsedPath) ||
-        includesArray(parsedPath, updatePath)
-      ) {
-        valueRef.current = configStore.get(parsedPath as string[]);
-        setForceRerender((forceRerender) => forceRerender + 1);
-      }
-    });
-
-    return unsubscribe;
-  }, [parsedPath, configStore]);
-
-  return valueRef.current;
+  const getSnapshot = (): unknown => {
+    return parsedPath ? source.get(parsedPath) : undefined;
+  };
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 };

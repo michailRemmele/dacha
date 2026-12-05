@@ -5,13 +5,11 @@ import { ArrowRight } from '@gravity-ui/icons';
 import { Icon } from '../../../../components';
 import type { ActorConfig, TemplateConfig } from 'dacha';
 
-import { findPathById } from '../../../../../utils/find-path-by-id';
 import { Labelled } from '../../components';
-import { useConfig, useStore } from '../../../../hooks';
+import { useConfig } from '../../../../hooks';
 import { EngineContext } from '../../../../providers';
 import { EventType } from '../../../../../events';
 
-import { parseTemplatePath } from './utils';
 import * as styles from './actor-form.module.css';
 
 const BUTTON_THEME = {
@@ -26,23 +24,11 @@ interface TemplateFieldProps {
 
 export const TemplateField: FC<TemplateFieldProps> = ({ path }) => {
   const { t } = useTranslation();
-  const store = useStore();
+  const { templateId } = useConfig(path) as ActorConfig;
 
   const { world } = useContext(EngineContext);
 
-  const templatePath = useMemo(() => {
-    const actor = store.get(path) as ActorConfig;
-    const templates = store.get(['templates']) as TemplateConfig[];
-
-    return parseTemplatePath(
-      findPathById(
-        templates,
-        actor.templateId as string,
-        (template) => template.id,
-      ),
-    );
-  }, [path, store]);
-
+  const templatePath = useMemo(() => ['templates', `id:${templateId}`], [templateId]);
   const { name } = useConfig(templatePath) as TemplateConfig;
 
   const handleTemplateInspect = useCallback(() => {

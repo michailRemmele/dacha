@@ -1,4 +1,4 @@
-import { getIdByPath } from '../../../../../../../../../utils/get-id-by-path'
+import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path'
 import { setValue } from '../../../../../../../../commands'
 import type { DispatchFn } from '../../../../../../../../hooks/use-commander'
 

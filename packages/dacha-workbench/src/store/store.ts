@@ -1,10 +1,5 @@
-import {
-  get,
-  getImmutable,
-  getCommonPath,
-  setByKey,
-  deleteByKey,
-} from './utils';
+import { getByPath } from '../utils/get-by-path';
+import { getImmutable, getCommonPath, setByKey, deleteByKey } from './utils';
 import type { Data, DataValue, ListenerFn } from './types';
 
 export class Store {
@@ -21,7 +16,7 @@ export class Store {
   }
 
   get(path: string[]): unknown {
-    return get(this.data, path);
+    return getByPath(this.data, path);
   }
 
   set(path: string[], value: DataValue): void {

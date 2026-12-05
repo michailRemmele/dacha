@@ -38,7 +38,16 @@ export type { World, SystemAPIRegistry } from './engine/world';
  */
 export * as Animation from './contrib/components/animatable/types';
 
-export { Actor, ActorCollection, ActorQuery } from './engine/actor';
+export {
+  TemplateResolver,
+  type ResolvedActorConfig,
+} from './engine/template/resolve';
+export {
+  Actor,
+  ActorCollection,
+  ActorCreator,
+  ActorQuery,
+} from './engine/actor';
 export { Templates } from './engine/template';
 export { Assets, Asset, MediaAsset } from './engine/asset';
 export type {

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import type { Animation } from 'dacha'
 
 import { getStatePath } from '../../utils/paths'
-import { getIdByPath } from '../../../../../../../../../utils/get-id-by-path'
+import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path'
 import * as editorStyles from '../../editor.module.css'
 import { useConfig } from '../../../../../../../../hooks'
 import { Tree } from '../../../../../../../../components'

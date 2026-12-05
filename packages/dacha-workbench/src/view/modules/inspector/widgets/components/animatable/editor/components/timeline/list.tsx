@@ -7,7 +7,7 @@ import type { FC, MouseEvent } from 'react'
 import type { Animation } from 'dacha'
 
 import { HotkeysSectionContext } from '../../../../../../../../providers'
-import { getIdByPath } from '../../../../../../../../../utils/get-id-by-path'
+import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path'
 import { getStatePath, getSubstatePath } from '../../utils/paths'
 import { AnimationEditorContext } from '../../providers'
 import { useConfig } from '../../../../../../../../hooks'

@@ -3,7 +3,7 @@ import type { TemplateConfig, SceneConfig } from 'dacha';
 import type { ExplorerEntity } from '../../../types/explorer-entity';
 import type { DispatchFn, GetStateFn } from '../../hooks/use-commander';
 import { getUniqueName } from '../../../utils/get-unique-name';
-import { getIdByPath } from '../../../utils/get-id-by-path';
+import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 import { addValues, setValue, deleteByPaths } from '..';
 
 import { addChildActors, removeChildActors } from './utils';

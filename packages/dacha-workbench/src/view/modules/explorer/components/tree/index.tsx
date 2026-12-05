@@ -1,3 +1,4 @@
+import { getExplorerKey } from './key'
 import {
   useContext,
   useCallback,
@@ -56,6 +57,7 @@ export const Tree: FC<TreeProps> = ({
       onInspect={handleInspect}
       onDrop={onDrop}
       onClickOutside={handleClickOutside}
+      getKeyForPath={getExplorerKey}
       treeData={treeData}
       draggable={draggable}
       persistentStorageKey={persistentStorageKey}

@@ -41,7 +41,7 @@ const checkUniqueIds = (roots: ResolvedActorConfig[]): void => {
   roots.forEach(visit);
 };
 
-const effectiveComponents = (
+const resolveComponents = (
   source: ComponentConfig[],
   override?: ActorOverride,
 ): ComponentConfig[] => {
@@ -160,7 +160,7 @@ export class TemplateResolver {
   }
 
   resolveActors(actors: readonly ActorConfig[]): ResolvedActorConfig[] {
-    const roots = actors.map((actor) => this.child(actor));
+    const roots = actors.map((actor) => this.resolveActor(actor));
     checkUniqueIds(roots);
     return roots;
   }
@@ -169,7 +169,10 @@ export class TemplateResolver {
     return this.resolveActors([actor])[0];
   }
 
-  private child(actor: ActorConfig, scopeId?: string): ResolvedActorConfig {
+  private resolveActor(
+    actor: ActorConfig,
+    scopeId?: string,
+  ): ResolvedActorConfig {
     checkSourceId(actor.id);
     const id = scopeId ? `${scopeId}/${actor.id}` : actor.id;
     return this.expand(actor, id, scopeId);
@@ -188,32 +191,34 @@ export class TemplateResolver {
       return {
         id,
         name: actor.name,
-        components: effectiveComponents(actor.components),
-        children: actor.children.map((child) => this.child(child, scopeId)),
+        components: resolveComponents(actor.components),
+        children: actor.children.map((child) =>
+          this.resolveActor(child, scopeId),
+        ),
       };
     }
     this.requireSource(actor.templateId, actor.id);
     const base = this.compiled.get(actor.templateId)!;
     // Cached IDs start with the template root ID. The root itself has an empty key.
-    const overridePath = (node: ResolvedActorConfig): string =>
+    const getOverridePath = (node: ResolvedActorConfig): string =>
       node.id.slice(base.id.length + 1);
     const apply = (node: ResolvedActorConfig): ResolvedActorConfig => {
-      const path = overridePath(node);
+      const path = getOverridePath(node);
       const override = getOverride(actor.overrides, path);
       const children = node.children
         .filter(
           (child) =>
-            !getOverride(actor.overrides, overridePath(child))?.removed,
+            !getOverride(actor.overrides, getOverridePath(child))?.removed,
         )
         .map(apply);
       for (const added of override?.addedChildren ?? []) {
-        children.push(this.child(added, scopeId));
+        children.push(this.resolveActor(added, scopeId));
       }
       return {
         ...node,
         id: path ? `${id}/${path}` : id,
         name: override?.name ?? node.name,
-        components: effectiveComponents(node.components, override),
+        components: resolveComponents(node.components, override),
         children,
       };
     };

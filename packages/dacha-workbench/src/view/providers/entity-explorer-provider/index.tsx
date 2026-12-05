@@ -1,3 +1,4 @@
+import { hasEntity } from '../../../utils/entity-paths/has-entity'
 import React, { useEffect, useContext, useState, useRef, FC, ReactElement } from 'react'
 import type { SceneConfig, UIContext } from 'dacha'
 
@@ -12,7 +13,7 @@ import { persistentStorage } from '../../../persistent-storage'
 import type { InspectEntityEvent, SelectEntitiesEvent } from '../../../events'
 
 import { getEntityType, EntityType } from './get-entity-type'
-import { getSceneIdByPath } from '../../../utils/get-scene-id-by-path'
+import { getSceneIdByPath } from '../../../utils/entity-paths/get-scene-id-by-path'
 
 export interface InspectedEntity {
   path?: string[]
@@ -117,11 +118,13 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
     }
 
     const unsubscribe = store.subscribe((updatedPath) => {
+      const isPathAffected = (path: string[]): boolean =>
+        updatedPath[0] === 'templates' || includesArray(path, updatedPath) || includesArray(updatedPath, path)
       const newSelection = entitySelection.paths.filter((path) => {
-        if (!includesArray(path, updatedPath)) {
+        if (!isPathAffected(path)) {
           return true
         }
-        return store.get(path) !== undefined
+        return hasEntity(store, path)
       })
 
       if (entitySelection.paths.length !== newSelection.length) {
@@ -131,11 +134,11 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
       }
 
       const { path } = entityData
-      if (!path || !includesArray(path, updatedPath)) {
+      if (!path || !isPathAffected(path)) {
         return
       }
 
-      if (store.get(path) === undefined) {
+      if (!hasEntity(store, path)) {
         const newPath = newSelection.at(-1)
         setEntityData({ path: newPath, type: getEntityType(newPath) })
         world.dispatchEvent(EventType.InspectedEntityChange, { path: newPath })

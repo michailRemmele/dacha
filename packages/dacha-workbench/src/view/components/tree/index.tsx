@@ -12,7 +12,7 @@ import type {
   DropFn,
 } from '../../../types/tree-node';
 import { isScrolledIntoView } from '../../../utils/is-scrolled-into-view';
-import { getIdByPath } from '../../../utils/get-id-by-path';
+import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 import { filterNestedPaths } from '../../../utils/filter-nested-paths';
 import { arraysEqual } from '../../../utils/arrays-equal';
 
@@ -29,6 +29,8 @@ interface TreeNodeTitleProps {
 }
 
 interface TreeProps {
+  /** Maps a selected path to the matching node's key in treeData. */
+  getKeyForPath?: (path: string[]) => string;
   className?: string;
   treeData: ExplorerDataNode[];
   selectedPaths?: string[][];
@@ -89,6 +91,7 @@ export const Tree: FC<TreeProps> = ({
   treeData,
   inspectedKey,
   selectedPaths,
+  getKeyForPath = getIdByPath,
   persistentStorageKey,
   draggable,
   onDrop,
@@ -123,8 +126,8 @@ export const Tree: FC<TreeProps> = ({
   const { treeData: parsedTreeData } = useTreeData(treeData);
 
   const selectedKeys = useMemo(
-    () => selectedPaths?.map(getIdByPath),
-    [selectedPaths],
+    () => selectedPaths?.map(getKeyForPath),
+    [selectedPaths, getKeyForPath],
   );
 
   const handleExpand = useCallback<ExpandFn>((keys) => {
@@ -151,7 +154,7 @@ export const Tree: FC<TreeProps> = ({
       const { node, dragNode } = info;
 
       const isWithinSelection = selectedPaths?.some(
-        (path) => getIdByPath(path) === dragNode.key,
+        (path) => arraysEqual(path, dragNode.path),
       );
       const paths = isWithinSelection
         ? (selectedPaths as string[][])

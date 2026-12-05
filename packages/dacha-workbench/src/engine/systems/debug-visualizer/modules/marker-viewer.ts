@@ -13,11 +13,11 @@ export const markerViewer: DebugViewModule = {
   title: 'Markers',
   validate: (actor): boolean => Boolean(actor.getComponent(EditorMarker)),
   build: (actor, options) => {
-    const { actorSpawner } = options;
+    const { templates } = options;
 
     const editorMarker = actor.getComponent(EditorMarker);
 
-    const debugActor = actorSpawner.spawn('debugActor');
+    const debugActor = templates.spawn('debugActor');
 
     const sprite = new Sprite({
       texture: EDITOR_MARKER_ICONS_ASSET_ID,

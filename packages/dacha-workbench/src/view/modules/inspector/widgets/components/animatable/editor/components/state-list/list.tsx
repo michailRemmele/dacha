@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import type { Animation } from 'dacha'
 
 import { getStatePath, getSubstatePath } from '../../utils/paths'
-import { getIdByPath } from '../../../../../../../../../utils/get-id-by-path'
+import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path'
 import { useConfig } from '../../../../../../../../hooks'
 import { AnimationEditorContext } from '../../providers'
 import { Tree } from '../../../../../../../../components'

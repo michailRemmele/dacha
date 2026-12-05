@@ -8,7 +8,7 @@ import type {
   GetStateFn,
 } from '../../hooks/use-commander';
 import { getUniqueName } from '../../../utils/get-unique-name';
-import { getIdByPath } from '../../../utils/get-id-by-path';
+import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 import { addValues, setValue } from '..';
 
 import { remapReferences } from '../../../utils/remap-references';
