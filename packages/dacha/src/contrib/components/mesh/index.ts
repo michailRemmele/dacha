@@ -42,7 +42,7 @@ export interface MeshConfig {
   color?: string;
   blending?: BlendingMode;
   opacity?: number;
-  material?: MaterialConfig;
+  material?: MaterialConfig | null;
   disabled?: boolean;
 }
 
@@ -118,14 +118,14 @@ export class Mesh extends Component<MeshConfig> {
 
   /** Current frame to render */
   currentFrame = 0;
-  /** Material describes a shader and its options applied to a texture (optional). */
+  /** Custom shader and its options. Set to null to clear an inherited material. */
   @DefineField({
     type: 'script',
     kind: 'shader',
     title: 'Shader',
     section: 'material',
   })
-  material?: MaterialConfig;
+  material?: MaterialConfig | null;
   /** @internal Rendering data owned by the renderer */
   renderData?: RenderData;
 }

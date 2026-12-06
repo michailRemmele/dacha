@@ -16,9 +16,10 @@ export const resolveFieldValue = (
   key: string,
   init: unknown,
   initialValue: unknown,
+  preserveNull: boolean,
 ): unknown => {
   const value = sources.get(instance)?.[key];
-  if (value !== undefined && value !== null) {
+  if (value !== undefined && (value !== null || preserveNull)) {
     return cloneValue(value);
   }
   if (init !== undefined) {

@@ -64,7 +64,7 @@ export const getImmutable = (
     copyData = (parent as Data)[parentKey] as DataValue | Data;
   }
 
-  if (!key) {
+  if (index === path.length) {
     return copyData;
   }
 
@@ -96,7 +96,7 @@ export const getCommonPath = (paths: string[][]): string[] => {
 
   for (let i = 0; i < paths[0].length; i += 1) {
     const segment = paths[0][i];
-    if (segment && paths.every((path) => path[i] === segment)) {
+    if (paths.every((path) => path[i] === segment)) {
       commonPath.push(segment);
     } else {
       break;

@@ -51,7 +51,7 @@ const reconcileFields = (
     }
 
     const reconcileEntry = (
-      entry: ScriptEntry | undefined,
+      entry: ScriptEntry | null | undefined,
       entryPath: string[],
     ): void => {
       const entryFields = entry
@@ -79,7 +79,7 @@ const reconcileFields = (
         ]);
       });
     } else {
-      reconcileEntry(filled[field.name] as ScriptEntry | undefined, [
+      reconcileEntry(filled[field.name] as ScriptEntry | null | undefined, [
         ...path,
         field.name,
         'options',

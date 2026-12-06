@@ -16,8 +16,8 @@ export interface SingleEntry {
 }
 
 interface SingleScriptFieldProps {
-  value?: SingleEntry;
-  onCommit: (value: SingleEntry | undefined) => void;
+  value?: SingleEntry | null;
+  onCommit: (value: SingleEntry | null) => void;
   path: string[];
   kind: ScriptFieldKind;
   label: string;
@@ -44,7 +44,7 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
     (name: string | null) => {
       onCommit(
         name === null
-          ? undefined
+          ? null
           : { name, options: buildInitialState(schemas[name].fields ?? []) },
       );
     },

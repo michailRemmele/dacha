@@ -10,6 +10,12 @@ const smoke = templateProject.templates
 if (!secondHouse?.overrides || !smoke?.components)
   throw new Error('Expected the shared house and torch fixture');
 
+const variantFlame = templateProject.templates.find(
+  (actor) => actor.id === 'lit-house',
+)?.overrides?.['n-torch/n-fire']?.components?.Sprite;
+if (!variantFlame) throw new Error('Expected the shared variant flame');
+variantFlame.opacity = 0.65;
+
 const marker = {
   id: 'marker',
   name: 'Marker',

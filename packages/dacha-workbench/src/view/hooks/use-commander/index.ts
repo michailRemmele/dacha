@@ -1,6 +1,7 @@
 import { useContext, useCallback, useRef } from 'react';
 import type { ReferenceWalker } from 'dacha';
 
+import { useInspectorConfig } from '../use-inspector-config';
 import { useStore } from '../use-store';
 import { CommandScopeContext, SchemasContext } from '../../providers';
 
@@ -36,6 +37,10 @@ export const useCommander: UseCommanderHook = () => {
 
   const store = useStore();
 
+  const inspectorConfig = useInspectorConfig();
+  const inspectorConfigRef = useRef(inspectorConfig);
+  inspectorConfigRef.current = inspectorConfig;
+
   const { walker } = useContext(SchemasContext);
 
   const context = useRef<CommandContext>({ walker });
@@ -47,16 +52,17 @@ export const useCommander: UseCommanderHook = () => {
         store.batch(() =>
           commandOrThunkFn(
             dispatch,
-            (path) => store.get(path),
+            (path) => inspectorConfigRef.current.get(path),
             context.current,
           ),
         );
         return;
       }
 
-      store.dispatch({
-        scope,
-        ...commandOrThunkFn,
+      const commands =
+        inspectorConfigRef.current.toStoreCommands(commandOrThunkFn);
+      store.batch(() => {
+        for (const command of commands) store.dispatch({ scope, ...command });
       });
     },
     [scope, store],

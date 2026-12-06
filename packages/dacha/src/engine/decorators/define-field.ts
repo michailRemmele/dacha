@@ -105,7 +105,8 @@ export interface FieldBaseOptions {
  * On a plain field, the engine sets the value before the constructor body runs. It takes
  * the configuration value under the field's `name`. When that is missing or `null`, it
  * takes the field's initializer, and then a copy of `initialValue`. Without either, the
- * field is `undefined`. Getters, setters and accessors are not filled.
+ * field is `undefined`. A single script field keeps an explicit `null` to clear its selection.
+ * Getters, setters and accessors are not filled.
  *
  * The widget comes from `type`. Without it, it comes from the type of `initialValue`:
  * a number, a string, a boolean, or a point for a vector. Without either, the field is a
@@ -163,8 +164,15 @@ export function DefineField(
     if (context.kind !== 'field') {
       return undefined;
     }
+    const preserveNull = options.type === 'script' && !options.multiple;
     return function fill(this: object, init: unknown): unknown {
-      return resolveFieldValue(this, name, init, options.initialValue);
+      return resolveFieldValue(
+        this,
+        name,
+        init,
+        options.initialValue,
+        preserveNull,
+      );
     };
   };
 }

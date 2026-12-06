@@ -2,7 +2,8 @@ import { useMemo, useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GetFieldOptionsFn } from 'dacha';
 
-import { useStore, useConfig } from '../../../../../../hooks';
+import { useInspectorConfig } from '../../../../../../hooks/use-inspector-config';
+import { useConfig } from '../../../../../../hooks/use-config';
 import { LabelledSelect } from '../../../select';
 import type {
   SelectProps,
@@ -15,7 +16,7 @@ import { NAMESPACE_EDITOR } from '../../../../../../providers/schemas-provider/c
 type SelectFieldProps = {
   options: SelectOption[] | string[] | GetFieldOptionsFn;
 } & Omit<SelectProps, 'options'> &
-  LabelledProps;
+  Omit<LabelledProps, 'children'>;
 
 export const SelectField: FC<SelectFieldProps> = ({
   options,
@@ -23,23 +24,21 @@ export const SelectField: FC<SelectFieldProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
-  const store = useStore();
+  const { get: getConfig } = useInspectorConfig();
   const context = useContext(WidgetFieldContext);
 
   const projectConfig = useConfig([]);
 
   const formattedOptions = useMemo(() => {
     const list =
-      typeof options === 'function'
-        ? options((path) => store.get(path), context)
-        : options;
+      typeof options === 'function' ? options(getConfig, context) : options;
 
     return list.map((option) =>
       typeof option !== 'object'
         ? { title: String(option), value: option }
         : { title: t(option.title), value: option.value },
     );
-  }, [store, context, options, projectConfig]);
+  }, [getConfig, context, options, projectConfig]);
 
   const formattedValue = useMemo(() => {
     const option = formattedOptions.find((opt) => opt.value === value);

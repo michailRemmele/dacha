@@ -1,3 +1,4 @@
+import type { Config } from 'dacha';
 import type { ElectronApplication, Locator, Page } from '@playwright/test';
 
 import type { LaunchedApp } from '../launch-app';
@@ -28,6 +29,15 @@ export class Editor {
     this.explorer = new Explorer(window);
     this.inspector = new Inspector(window);
     this.canvas = new Canvas(window);
+  }
+
+  /** Triggers File > Save. Tests can poll readProject() for the expected config. */
+  save(): Promise<void> {
+    return this.clickMenuItem('File', 'Save');
+  }
+
+  readProject(): Promise<Config> {
+    return this.window.evaluate(() => window.electron.getProjectConfig());
   }
 
   async undo(): Promise<void> {

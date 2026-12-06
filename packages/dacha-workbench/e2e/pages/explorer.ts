@@ -58,6 +58,19 @@ export class Explorer {
     }
   }
 
+  /** Opens each ancestor and selects the last node once the tree has expanded. */
+  async selectBranch(branch: string[]): Promise<void> {
+    for (const [index, ancestor] of branch.slice(0, -1).entries()) {
+      await expect(async () => {
+        await this.expand(ancestor);
+        await expect(this.nodes(branch[index + 1])).toBeVisible({
+          timeout: 800,
+        });
+      }).toPass({ timeout: 6000 });
+    }
+    await this.select(branch[branch.length - 1]);
+  }
+
   /** Expands the node and selects it. */
   async open(title: string): Promise<void> {
     await this.expand(title);

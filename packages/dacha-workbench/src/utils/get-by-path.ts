@@ -23,7 +23,6 @@ export const findIndexByKey = (
 export const getByPath = (data: unknown, path: readonly string[]): unknown => {
   let value = data;
   for (const key of path) {
-    if (!key) break;
     if (Array.isArray(value)) {
       const index = findIndexByKey(value, key);
       if (index === -1) return undefined;

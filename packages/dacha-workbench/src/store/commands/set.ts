@@ -1,24 +1,27 @@
-import { Command } from './command'
-
-import type { DataValue } from '../types'
+import { Command } from './command';
+import type { DataValue } from '../types';
 
 interface SetCommandOptions {
-  path: string[]
-  value: string | number | boolean
+  path: string[];
+  value: DataValue;
 }
 
 export class SetCmd extends Command {
-  execute(options: unknown): () => void {
-    const {
-      path,
-      value,
-    } = options as SetCommandOptions
-
-    const oldValue = this.store.get(path) as DataValue
-    this.store.set(path, value)
+  execute({ path, value }: SetCommandOptions): () => void {
+    const oldValue = this.store.get(path) as DataValue;
+    const parent = this.store.get(path.slice(0, -1));
+    const key = path.at(-1);
+    const createsKey =
+      key !== undefined &&
+      parent !== null &&
+      typeof parent === 'object' &&
+      !Array.isArray(parent) &&
+      !Object.hasOwn(parent, key);
+    this.store.set(path, value);
 
     return () => {
-      this.store.set(path, oldValue)
-    }
+      if (createsKey) this.store.delete(path);
+      else this.store.set(path, oldValue);
+    };
   }
 }

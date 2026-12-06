@@ -25,7 +25,7 @@ interface MaterialSystemOptions {
 }
 
 type MaterialViewComponent = ViewComponent & {
-  material?: MaterialConfig;
+  material?: MaterialConfig | null;
 };
 
 const createShaderBuilders = (
@@ -70,7 +70,7 @@ export class MaterialSystem {
     this.currentVersion = 0;
   }
 
-  private createShader(config?: MaterialConfig): PixiShader {
+  private createShader(config?: MaterialConfig | null): PixiShader {
     const builder = config ? this.shaderBuilders[config.name] : undefined;
 
     const textures: ShaderTextures = {};

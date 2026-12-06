@@ -1,4 +1,4 @@
-export type DataSimpleValue = string | number | boolean;
+export type DataSimpleValue = string | number | boolean | null;
 export interface DataObjectValue {
   [key: string]:
     DataSimpleValue | DataObjectValue | DataSimpleValue[] | DataObjectValue[];

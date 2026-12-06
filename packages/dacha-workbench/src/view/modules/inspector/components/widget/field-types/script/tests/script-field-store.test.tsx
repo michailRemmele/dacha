@@ -29,9 +29,12 @@ jest.mock('../../../../section', () => ({
 }));
 jest.mock('../../../../entity-picker', () => ({
   EntitySelect: (props: {
+    value: string | null;
     onAdd: (value: string | null) => void;
   }): React.ReactElement => (
-    <button onClick={(): void => props.onAdd(null)}>pick none</button>
+    <button onClick={(): void => props.onAdd(null)}>
+      {props.value ?? 'none'}
+    </button>
   ),
   EntityMultiselect: (props: {
     onAdd: (value: string) => void;
@@ -48,6 +51,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { Field } from '../../../../field';
+import { InspectorConfigProvider } from '../../../../../../../providers/inspector-config-provider';
 import { CommandContext } from '../../../../../../../providers';
 import { CommanderStore } from '../../../../../../../../store';
 import type { Data } from '../../../../../../../../store';
@@ -115,18 +119,68 @@ describe('ScriptField through Field and the store', () => {
     ]);
   });
 
-  it('clears a single field', () => {
+  it('persists an explicit clear on one instance and restores inheritance on undo', () => {
     const store = new CommanderStore({
-      mesh: { material: { name: 'Patrol', options: {} } },
-    } as Data);
-    render(
-      <Harness store={store}>
-        <Field name="material" type="script" kind="shader" path={['mesh']} />
-      </Harness>,
+      templates: [
+        {
+          id: 'base',
+          name: 'Base',
+          children: [],
+          components: [
+            {
+              name: 'Mesh',
+              config: { material: { name: 'Wave', options: {} } },
+            },
+          ],
+        },
+      ],
+      scenes: [
+        {
+          id: 's',
+          actors: ['a', 'b'].map((id) => ({
+            id,
+            name: id,
+            templateId: 'base',
+            overrides: {},
+          })),
+        },
+      ],
+    });
+    const path = ['scenes', 'id:s', 'actors', 'id:a'];
+    const inspector = (
+      source: CommanderStore,
+      actorPath = path,
+    ): ReactElement => (
+      <Harness store={source}>
+        <InspectorConfigProvider path={actorPath}>
+          <Field
+            name="material"
+            type="script"
+            kind="shader"
+            path={actorPath.concat('components', 'name:Mesh', 'config')}
+          />
+        </InspectorConfigProvider>
+      </Harness>
     );
+    const { rerender } = render(inspector(store));
+    fireEvent.click(screen.getByText('Wave'));
+    expect(screen.getByText('none')).toBeVisible();
+    const saved = JSON.stringify(store.get([]));
+    const overrides = path.concat('overrides');
+    expect(store.get(overrides)).toEqual({
+      '': { components: { Mesh: { material: null } } },
+    });
 
-    fireEvent.click(screen.getByText('pick none'));
+    act(() => store.undo({ scope: ROOT_SCOPE }));
+    expect(store.get(overrides)).toStrictEqual({});
+    expect(screen.getByText('Wave')).toBeVisible();
+    act(() => store.redo({ scope: ROOT_SCOPE }));
+    expect(JSON.stringify(store.get([]))).toBe(saved);
 
-    expect(store.get(['mesh', 'material'])).toBeUndefined();
+    const reopened = new CommanderStore(JSON.parse(saved) as Data);
+    rerender(inspector(reopened));
+    expect(screen.getByText('none')).toBeVisible();
+    rerender(inspector(reopened, ['scenes', 'id:s', 'actors', 'id:b']));
+    expect(screen.getByText('Wave')).toBeVisible();
   });
 });

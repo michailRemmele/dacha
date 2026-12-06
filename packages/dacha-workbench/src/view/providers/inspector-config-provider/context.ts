@@ -1,10 +1,12 @@
 import { createContext } from 'react';
 
-interface ConfigReader {
-  handles(path: string[]): boolean;
+import type { Command } from '../../hooks/use-commander';
+
+export interface InspectorConfig {
   get(path: string[]): unknown;
+  toStoreCommands(command: Command): Command[];
 }
 
-export const ConfigReaderContext = createContext<ConfigReader | undefined>(
-  undefined,
-);
+export const InspectorConfigContext = createContext<
+  InspectorConfig | undefined
+>(undefined);

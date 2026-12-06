@@ -152,13 +152,13 @@ describe('ScriptField, single', () => {
     expect(onAccept).toHaveBeenCalled();
   });
 
-  it('commits no value when "none" is chosen', () => {
+  it('commits null when "none" is chosen', () => {
     const { onChange, onAccept } = renderField(
       { kind: 'shader', value: { name: 'Patrol', options: {} } },
       fieldPath,
     );
     fireEvent.click(screen.getByText('pick none'));
-    expect(onChange).toHaveBeenCalledWith(undefined);
+    expect(onChange).toHaveBeenCalledWith(null);
     expect(onAccept).toHaveBeenCalled();
   });
 

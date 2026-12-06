@@ -19,6 +19,10 @@ Releases made before this file existed are recorded in the
   instance-qualified IDs. Only instance roots carry `Actor.templateId`.
 - Workbench shows inherited children and effective component values in the scene preview, Explorer
   and inspector. Actor reference fields can select inherited children by runtime ID.
+- Editing an inherited component field in the Workbench inspector saves a local override.
+  Custom widgets and dynamic field options read the effective values. Undoing a field edit
+  preserves edits to other fields made in the animation editor. Clearing a single script
+  field saves an explicit `null` so it stays empty when the project reopens.
 - Each actor keeps its original `Transform`. Removing or replacing it throws.
   Change position, rotation and scale on the existing component.
 - Systems and behaviors spawn detached actors with `options.templates.spawn(id)`.

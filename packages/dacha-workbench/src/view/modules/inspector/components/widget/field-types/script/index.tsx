@@ -8,7 +8,7 @@ import { ScriptListField } from './script-list-field';
 import type { ListEntry } from './sortable-entries';
 
 export interface ScriptFieldProps {
-  value?: SingleEntry | ListEntry[];
+  value?: SingleEntry | ListEntry[] | null;
   onChange: (value: unknown) => void;
   onAccept: () => void;
   label: string;
@@ -51,7 +51,7 @@ export const ScriptField: FC<ScriptFieldProps> = ({
     />
   ) : (
     <SingleScriptField
-      value={value as SingleEntry | undefined}
+      value={value as SingleEntry | null | undefined}
       onCommit={commit}
       path={fieldPath}
       kind={kind}
