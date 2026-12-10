@@ -1,110 +1,86 @@
+import type { ActorConfig, SceneConfig } from 'dacha';
 import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
-import { appendHierarchyValues } from '../hierarchy-values';
-import { uuid } from '../../../utils/uuid';
-import type { SceneConfig, ActorConfig } from 'dacha';
-
-import type { ExplorerEntity } from '../../../types/explorer-entity';
-import type {
-  CommandContext,
-  DispatchFn,
-  GetStateFn,
-} from '../../hooks/use-commander';
-import { getUniqueName } from '../../../utils/get-unique-name';
 import { SCENE_PATH_LENGTH } from '../../../consts/paths';
-import { remapReferences } from '../../../utils/remap-references';
+import { getUniqueName } from '../../../utils/get-unique-name';
+import { uuid } from '../../../utils/uuid';
+import type { ThunkFn } from '../../hooks/use-commander';
+import { appendHierarchyValues } from '../hierarchy-values';
 
-type IdMap = Map<string, string>;
-
-const updateIds = (actor: ActorConfig, idMap: IdMap): void => {
+const renewActorIds = (actor: ActorConfig, ids: Map<string, string>): void => {
   const id = uuid();
-  idMap.set(actor.id, id);
+  ids.set(actor.id, id);
   actor.id = id;
-  for (const entry of Object.values(actor.overrides ?? {})) {
-    entry?.addedChildren?.forEach((child) => updateIds(child, idMap));
+  actor.children?.forEach((child) => renewActorIds(child, ids));
+  for (const override of Object.values(actor.overrides ?? {})) {
+    override?.addedChildren?.forEach((child) => renewActorIds(child, ids));
   }
-  actor.children?.forEach((child) => updateIds(child, idMap));
 };
 
-const getActorDuplicate = (
-  actor: unknown,
-  parent: unknown,
-  idMap: IdMap,
-): ActorConfig => {
-  const duplicate = structuredClone(actor as ActorConfig);
-  duplicate.name = getUniqueName(duplicate.name, parent as ExplorerEntity[]);
-  updateIds(duplicate, idMap);
-
-  return duplicate;
-};
-
-const getSceneDuplicate = (
-  scene: unknown,
-  parent: unknown,
-  idMap: IdMap,
-): SceneConfig => {
-  const duplicate = structuredClone(scene as SceneConfig);
-  duplicate.name = getUniqueName(duplicate.name, parent as ExplorerEntity[]);
-  const id = uuid();
-  idMap.set(duplicate.id, id);
-  duplicate.id = id;
-  duplicate.actors.forEach((actor) => updateIds(actor, idMap));
-
-  return duplicate;
-};
-
-const isPathCorrect = (
-  path: string[],
-  isActorDestination: boolean,
-): boolean => {
-  if (isActorDestination) {
-    return path.length > SCENE_PATH_LENGTH;
+const copiedActorId = (
+  id: string,
+  ids: Map<string, string>,
+): string | undefined => {
+  // The saved actor owns the first segment. Its template owns the remaining path.
+  const slash = id.indexOf('/');
+  if (slash < 0) {
+    return ids.get(id);
   }
-  return path.length === SCENE_PATH_LENGTH;
+  const owner = ids.get(id.slice(0, slash));
+  return owner && owner + id.slice(slash);
 };
 
 export const copyByPaths =
-  (sourcePaths: string[][], destinationPath: string[]) =>
-  (
-    dispatch: DispatchFn,
-    getState: GetStateFn,
-    { walker }: CommandContext,
-  ): void => {
-    const isActorDestination = destinationPath.at(-1) !== 'scenes';
-    const idMap: IdMap = new Map();
-    const destination = resolveHierarchyDestination(getState, destinationPath);
+  (sourcePaths: string[][], destinationPath: string[]): ThunkFn =>
+  (dispatch, read, { walker }) => {
+    const destination = resolveHierarchyDestination(read, destinationPath);
     if (!destination) {
       return;
     }
+    const copyingScenes = destinationPath.at(-1) === 'scenes';
+    const siblings = destination.visibleChildren.slice();
+    const values: (ActorConfig | SceneConfig)[] = [];
+    const sceneIds = new Map<string, string>();
+    const actorsBySourceScene = new Map<string, ActorConfig[]>();
 
-    const { values } = sourcePaths.reduce(
-      (acc, path) => {
-        if (!isPathCorrect(path, isActorDestination)) {
-          return acc;
+    for (const path of sourcePaths) {
+      const isScene = path.length === SCENE_PATH_LENGTH;
+      if (path.length < SCENE_PATH_LENGTH || isScene !== copyingScenes) {
+        continue;
+      }
+      const source = read(path) as ActorConfig | SceneConfig | undefined;
+      if (!source) {
+        continue;
+      }
+      const copy = structuredClone(source);
+      copy.name = getUniqueName(copy.name, siblings);
+      siblings.push(copy);
+      values.push(copy);
+
+      let actors = actorsBySourceScene.get(path[1]);
+      if (!actors) {
+        actors = [];
+        actorsBySourceScene.set(path[1], actors);
+      }
+      if ('actors' in copy) {
+        copy.id = uuid();
+        sceneIds.set(source.id, copy.id);
+        actors.push(...copy.actors);
+      } else {
+        actors.push(copy);
+      }
+    }
+
+    for (const actors of actorsBySourceScene.values()) {
+      const ids = new Map<string, string>();
+      actors.forEach((actor) => renewActorIds(actor, ids));
+      walker.visit({ actors }, ({ type, id }) => {
+        if (type === 'scene') {
+          return sceneIds.get(id);
         }
-        const value = getState(path);
-        if (value) {
-          const duplicate = isActorDestination
-            ? getActorDuplicate(value, acc.parent, idMap)
-            : getSceneDuplicate(value, acc.parent, idMap);
-
-          acc.values.push(duplicate);
-          acc.parent.push(duplicate);
-        }
-        return acc;
-      },
-      { values: [] as unknown[], parent: destination.visibleChildren.slice() },
-    );
-
+        return type === 'actor' ? copiedActorId(id, ids) : undefined;
+      });
+    }
     if (values.length) {
-      remapReferences(
-        walker,
-        {
-          actors: isActorDestination
-            ? (values as ActorConfig[])
-            : (values as SceneConfig[]).flatMap((scene) => scene.actors),
-        },
-        idMap,
-      );
       dispatch(appendHierarchyValues(destination.savedListPath, values));
     }
   };

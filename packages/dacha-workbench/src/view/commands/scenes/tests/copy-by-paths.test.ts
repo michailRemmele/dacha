@@ -6,6 +6,8 @@ jest.mock('dacha', () => ({
 import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { ActorConfig, SceneConfig } from 'dacha';
 
+import fixture from '../../../../../../../tests/fixtures/template-overrides.json';
+import { ROOT_SCOPE } from '../../../../consts/scopes';
 import { copyByPaths } from '../copy-by-paths';
 import { runCommand } from '../../tests/run-command';
 
@@ -14,6 +16,7 @@ import { runCommand } from '../../tests/run-command';
   fields: [
     { name: 'door', type: 'actor' },
     { name: 'restart', type: 'scene' },
+    { name: 'doors', type: 'actor', multiple: true },
   ],
 })
 class Wire {}
@@ -82,6 +85,86 @@ describe('scenes copyByPaths', () => {
 
     expect(door.id).not.toBe('door');
     expect(wire(lever).door).toBe(door.id);
+  });
+
+  it('copies qualified actor references and restores the same IDs on redo', () => {
+    const scene = structuredClone(fixture.scenes[0]) as SceneConfig;
+    const source = scene.actors[0];
+    const target = 'n-torch/n-fire';
+    const doors = [
+      'house-1/n-side-torch/n-fire',
+      'scene-torch/n-fire',
+      'house-2/n-torch/n-fire',
+    ];
+    source.overrides![target]!.addedComponents = [
+      { name: 'Wire', config: { doors } },
+    ];
+    const actorsPath = ['scenes', 'id:village', 'actors'];
+    const store = runCommand(
+      { scenes: [scene], templates: fixture.templates },
+      copyByPaths([[...actorsPath, 'id:house-1']], actorsPath),
+      context,
+    );
+
+    const actors = store.get(actorsPath) as ActorConfig[];
+    const copy = actors[2];
+    const edit = copy.overrides![target]!;
+    const added = edit.addedChildren![0];
+    expect(copy.templateId).toBe('lit-house');
+    expect(copy.id).not.toBe(source.id);
+    expect(added.id).not.toBe('scene-torch');
+    expect(edit.addedComponents![0].config.doors).toEqual([
+      copy.id + '/n-side-torch/n-fire',
+      added.id + '/n-fire',
+      doors[2],
+    ]);
+    const expected = structuredClone(actors);
+    store.undo({ scope: ROOT_SCOPE });
+    expect(store.get(actorsPath)).toEqual(scene.actors);
+    store.redo({ scope: ROOT_SCOPE });
+    expect(store.get(actorsPath)).toEqual(expected);
+  });
+
+  it('scopes actor IDs to their scene and keeps references to other entity types', () => {
+    const scenes = ['one', 'two'].map((id) => ({
+      id,
+      name: id,
+      actors: [
+        {
+          id: 'one',
+          name: 'Instance',
+          templateId: 'one',
+          overrides: {
+            '': { components: { Wire: { door: 'one/flame', restart: 'two' } } },
+          },
+        },
+      ],
+    }));
+    const store = runCommand(
+      {
+        scenes,
+        templates: [
+          {
+            ...wired('one', {}),
+            children: [wired('flame', {})],
+          },
+        ],
+      },
+      copyByPaths(
+        scenes.map(({ id }) => ['scenes', 'id:' + id]),
+        ['scenes'],
+      ),
+      context,
+    );
+    const copies = (store.get(['scenes']) as SceneConfig[]).slice(2);
+    for (const scene of copies) {
+      const actor = scene.actors[0];
+      expect(actor.templateId).toBe('one');
+      expect(actor.overrides!['']!.components!.Wire).toEqual({
+        door: actor.id + '/flame',
+        restart: copies[1].id,
+      });
+    }
   });
 
   it('keeps a reference to an actor that was not copied', () => {

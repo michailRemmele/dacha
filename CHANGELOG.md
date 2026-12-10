@@ -23,6 +23,8 @@ Releases made before this file existed are recorded in the
   New children take inherited sibling names into account. Moving actors between scenes
   keeps the cut selection available when actor IDs collide. Undoing a template deletion
   restores its instances and preserves independent edits to surviving actors.
+- Copying a scene or actor in Workbench remaps references to inherited descendants
+  and locally added actors within the copy.
 - Workbench shows inherited children and effective component values in the scene preview, Explorer
   and inspector. Actor reference fields can select inherited children by runtime ID.
   Removing a selected inherited child clears its selection and canvas frame.

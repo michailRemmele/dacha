@@ -6,6 +6,7 @@ jest.mock('dacha', () => ({
 import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { TemplateConfig } from 'dacha';
 
+import fixture from '../../../../../../../tests/fixtures/template-overrides.json';
 import { copyByPaths } from '../copy-by-paths';
 import { runCommand } from '../../tests/run-command';
 
@@ -51,6 +52,28 @@ describe('templates copyByPaths', () => {
 
     expect(creature.id).not.toBe('creature');
     expect(creatureOf(hive)).toBe(creature.id);
+  });
+
+  it('copies a variant and its base together while preserving relative override targets', () => {
+    const store = runCommand(
+      fixture,
+      copyByPaths(
+        [
+          ['templates', 'id:lit-house'],
+          ['templates', 'id:house'],
+        ],
+        ['templates'],
+      ),
+      context,
+    );
+    const [variant, base] = (
+      store.get(['templates']) as TemplateConfig[]
+    ).slice(fixture.templates.length);
+    expect(base.id).not.toBe('house');
+    expect(variant.id).not.toBe('lit-house');
+    expect(variant.templateId).toBe(base.id);
+    expect(variant.overrides).toEqual(fixture.templates[0].overrides);
+    expect(base.children).toEqual(fixture.templates[1].children);
   });
 
   it('keeps the original creature when only the hive is copied', () => {
