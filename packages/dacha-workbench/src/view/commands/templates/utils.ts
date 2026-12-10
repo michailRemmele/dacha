@@ -34,20 +34,3 @@ export const canNestTemplate = (
   };
   return !reachesDestination(source);
 };
-
-export const canDeleteTemplates = (
-  templates: TemplateConfig[],
-  paths: string[][],
-): boolean => {
-  const roots = new Set(
-    paths.filter((path) => path.length === 2).map((path) => path[1].slice(3)),
-  );
-  if (!roots.size) {
-    return true;
-  }
-  return templates.every(
-    (template) =>
-      roots.has(template.id) ||
-      !referencesTemplate(template, (id) => roots.has(id)),
-  );
-};

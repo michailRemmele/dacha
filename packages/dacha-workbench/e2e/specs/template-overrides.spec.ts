@@ -63,6 +63,41 @@ test('template menu follows keyboard focus and preserves multiple selection', as
   await expect(explorer.nodes('Template')).toBeVisible();
 });
 
+test('template deletion previews dependents, cancels and restores the cascade with one undo', async ({ editor }) => {
+  const { explorer, window } = editor;
+  const errors = editor.collectErrors();
+  await explorer.open('Village');
+  await explorer.openTab('Templates');
+  await explorer.select('House');
+  await editor.save();
+  const original = await editor.readProject();
+  await editor.clickMenuItem('Edit', 'Delete');
+  const dialog = window.getByRole('dialog');
+  await expect(dialog).toContainText('Dependent variants: 1. Scene instances: 2. Nested template instances: 0.');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(explorer.nodes('House')).toBeVisible();
+  await expect(explorer.nodes('Lit house')).toBeVisible();
+
+  await explorer.nodes('Torch').click({ button: 'right' });
+  await window.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(dialog).toContainText('Dependent variants: 0. Scene instances: 1. Nested template instances: 2.');
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(explorer.nodes('Torch')).toHaveCount(0);
+  await editor.save();
+  const torchRefs = async (): Promise<boolean> => {
+    const config = await editor.readProject();
+    return JSON.stringify([config.scenes, config.templates]).includes('"templateId":"torch"');
+  };
+  await expect.poll(torchRefs).toBe(false);
+  await editor.undo();
+  await expect(explorer.nodes('Torch')).toBeVisible();
+  await editor.save();
+  await expect.poll(() => editor.readProject()).toEqual(original);
+  await editor.redo();
+  await expect(explorer.nodes('Torch')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('an inherited child can be removed and restored by undo', async ({
   editor,
 }) => {

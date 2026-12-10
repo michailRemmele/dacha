@@ -3,7 +3,7 @@ import { ROOT_SCOPE } from '../../../consts/scopes';
 import { moveByPaths } from '../scenes/move-by-paths';
 import { setValue } from '../base/set';
 import { addActor } from '../scenes/add-actor';
-import { removeExplorerNodes } from '../remove-explorer-nodes';
+import { prepareExplorerRemoval } from '../remove-explorer-nodes';
 import { runCommand } from './run-command';
 
 jest.mock('i18next', () => ({ t: (): string => 'Actor' }));
@@ -72,10 +72,10 @@ test('one removal of a local and an inherited child can be undone and redone', (
     const [local] = read(added) as ActorConfig[];
     expect(local.name).toBe('Actor 2');
     dispatch(
-      removeExplorerNodes([
+      prepareExplorerRemoval(read, [
         children.concat('id:' + local.id),
         children.concat('id:group/leaf'),
-      ]),
+      ])!.remove,
     );
   });
   expect(store.get(added)).toEqual([]);
@@ -109,7 +109,10 @@ test('undoing template deletion restores instance order and preserves independen
       templates: [base, actor('other')],
       scenes: [{ id: 'to', name: 'To', actors }],
     },
-    removeExplorerNodes([['templates', 'id:base']]),
+    (dispatch, read) =>
+      dispatch(
+        prepareExplorerRemoval(read, [['templates', 'id:base']])!.remove,
+      ),
   );
 
   const added = destination.concat('id:host', 'overrides', '', 'addedChildren');
@@ -126,4 +129,59 @@ test('undoing template deletion restores instance order and preserves independen
   store.redo(history);
   expect(store.get(['templates', 'id:base'])).toBeUndefined();
   expect(store.get(added)).toEqual([{ ...sibling, name: 'Edited' }]);
+});
+
+test('deleting selected roots follows indirect variants and saved references even in stale overrides', () => {
+  const ref = (id: string, templateId: string): ActorConfig => ({
+    id,
+    name: id,
+    templateId,
+    overrides: {},
+  });
+  const unrelated = actor('unrelated');
+  const host = {
+    ...ref('host', 'unrelated'),
+    overrides: {
+      'missing/target': { addedChildren: [ref('nested', 'grandchild')] },
+    },
+  };
+  const templates = [
+    ref('grandchild', 'variant'),
+    host,
+    ref('variant', 'base'),
+    base,
+    unrelated,
+  ];
+  const actors = [
+    ref('a', 'grandchild'),
+    actor('local', [ref('b', 'variant')]),
+    ref('c', 'host'),
+  ];
+  const data = { templates, scenes: [{ id: 'to', name: 'To', actors }] };
+  const store = runCommand(data, (dispatch, read) => {
+    const plan = prepareExplorerRemoval(read, [
+      ['templates', 'id:base'],
+      ['templates', 'id:variant'],
+    ])!;
+    expect(plan.counts).toEqual({ variants: 1, actors: 2, nested: 1 });
+    const baseOnly = prepareExplorerRemoval(read, [['templates', 'id:base']])!;
+    expect(baseOnly.counts).toEqual({ variants: 2, actors: 2, nested: 1 });
+    dispatch(plan.remove);
+  });
+
+  expect(store.get(['templates'])).toEqual([
+    { ...host, overrides: { 'missing/target': { addedChildren: [] } } },
+    unrelated,
+  ]);
+  expect(store.get(destination)).toEqual([actor('local'), actors[2]]);
+  store.undo(history);
+  expect(store.get(['templates'])).toEqual(templates);
+  expect(store.get(destination)).toEqual(actors);
+  store.redo(history);
+  const remaining = store.get(['templates']) as ActorConfig[];
+  expect(() =>
+    new TemplateResolver(remaining).resolveActors(
+      store.get(destination) as ActorConfig[],
+    ),
+  ).not.toThrow();
 });

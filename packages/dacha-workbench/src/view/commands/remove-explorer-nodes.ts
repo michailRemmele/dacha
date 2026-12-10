@@ -1,4 +1,3 @@
-import type { TemplateConfig } from 'dacha';
 import { ActorEdits } from '../../actor-config/edit-list';
 import { SET } from '../../command-types';
 import { getActorOwner } from '../../utils/entity-paths/find-owner';
@@ -6,8 +5,9 @@ import { hasEntity } from '../../utils/entity-paths/has-entity';
 import { filterNestedPaths } from '../../utils/filter-nested-paths';
 import type { GetStateFn, ThunkFn } from '../hooks/use-commander';
 import { deleteByPaths } from './base/delete-by-paths';
-import { deleteTemplates } from './templates/delete-templates';
-import { canDeleteTemplates } from './templates/utils';
+import { deleteValue } from './base/delete';
+import { templateDependents } from './templates/template-dependents';
+import { includesArray } from '../../utils/includes-array';
 
 export function explorerTarget(
   read: GetStateFn,
@@ -25,41 +25,78 @@ export function explorerTarget(
   return undefined;
 }
 
-export const removeExplorerNodes =
-  (paths: string[][]): ThunkFn =>
-  (dispatch, read) => {
-    const saved: string[][] = [];
-    const edits = new ActorEdits(read);
-    for (const path of filterNestedPaths(paths)) {
-      const owner = explorerTarget(read, path);
-      if (!owner) {
-        return;
-      }
-      if (owner.target) {
-        const entry = owner.savedPath.concat('overrides', owner.target);
-        edits.ensure(entry, {});
-        edits.commands.push({
-          command: SET,
-          options: { path: entry.concat('removed'), value: true },
-        });
-      } else {
-        saved.push(owner.savedPath);
-      }
-    }
+export interface ExplorerRemoval {
+  counts?: { variants: number; actors: number; nested: number };
+  remove: ThunkFn;
+}
 
-    if (saved.length) {
-      if (saved[0][0] === 'templates') {
-        if (
-          !canDeleteTemplates(read(['templates']) as TemplateConfig[], saved)
-        ) {
-          return;
-        }
-        dispatch(deleteTemplates(saved));
-      } else {
-        dispatch(deleteByPaths(saved));
-      }
+export function prepareExplorerRemoval(
+  read: GetStateFn,
+  paths: string[][],
+): ExplorerRemoval | undefined {
+  const saved: string[][] = [];
+  const inherited: { savedPath: string[]; target: string }[] = [];
+  for (const path of filterNestedPaths(paths)) {
+    const owner = explorerTarget(read, path);
+    if (!owner) {
+      return;
     }
-    for (const command of edits.toGroupedCommands(saved.length > 0)) {
+    if (owner.target) {
+      inherited.push(owner);
+    } else {
+      saved.push(owner.savedPath);
+    }
+  }
+
+  const roots = saved.filter(
+    (path) => path[0] === 'templates' && path.length === 2,
+  );
+  const dependencies = roots.length
+    ? templateDependents(read, roots)
+    : undefined;
+  const removals = dependencies
+    ? filterNestedPaths([
+        ...saved,
+        ...dependencies.variants,
+        ...dependencies.nested,
+        ...dependencies.actors,
+      ])
+    : saved;
+  const edits = new ActorEdits(read);
+  for (const { savedPath, target } of inherited) {
+    if (removals.some((path) => includesArray(savedPath, path))) {
+      continue;
+    }
+    const entry = savedPath.concat('overrides', target);
+    edits.ensure(entry, {});
+    edits.commands.push({
+      command: SET,
+      options: { path: entry.concat('removed'), value: true },
+    });
+  }
+
+  const remove: ThunkFn = (dispatch) => {
+    if (saved[0]?.[0] === 'templates') {
+      removals.forEach((path, index) => dispatch(deleteValue(path, index > 0)));
+    } else if (saved.length) {
+      dispatch(deleteByPaths(saved));
+    }
+    for (const command of edits.toGroupedCommands(removals.length > 0)) {
       dispatch(command);
     }
   };
+  if (dependencies) {
+    const { variants, actors, nested } = dependencies;
+    if (variants.length || actors.length || nested.length) {
+      return {
+        counts: {
+          variants: variants.length,
+          actors: actors.length,
+          nested: nested.length,
+        },
+        remove,
+      };
+    }
+  }
+  return { remove };
+}

@@ -16,6 +16,9 @@
     "scenes.actionBar.scene.new.title": "Scene",
 
     "templates.actionBar.addTemplate.button.title": "Add New Template",
+    "templates.delete.title": "Delete templates and their dependents?",
+    "templates.delete.counts": "Dependent variants: {{variants}}. Scene instances: {{actors}}. Nested template instances: {{nested}}.",
+    "templates.delete.cancel": "Cancel",
     "templates.addChild": "Add child",
     "templates.createVariant": "Create variant",
     "templates.variantName": "{{name}} Variant",

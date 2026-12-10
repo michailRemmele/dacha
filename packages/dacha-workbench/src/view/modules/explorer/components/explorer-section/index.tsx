@@ -1,6 +1,8 @@
 import {
   useCallback,
   useContext,
+  useState,
+  useEffect,
   type FC,
   type PropsWithChildren,
 } from 'react';
@@ -8,17 +10,19 @@ import {
   SCENE_PATH_LENGTH,
   SCENES_PATH_LENGTH,
 } from '../../../../../consts/paths';
-import type { TemplateConfig } from 'dacha';
+import { Button, Flex } from 'antd';
+import { useTranslation } from 'react-i18next';
+import { Modal } from '../../../../components';
 import { canMoveBetweenScenes } from '../../../../commands/scenes/move-by-paths';
 import * as scenes from '../../../../commands/scenes';
 import * as templates from '../../../../commands/templates';
-import { canDeleteTemplates } from '../../../../commands/templates/utils';
 import { copyAssets } from '../../../../commands/assets';
 import { CHILDREN_FIELD_MAP } from '../../consts';
 import { resolveHierarchyDestination } from '../../../../../actor-config/hierarchy-destination';
 import {
   explorerTarget,
-  removeExplorerNodes,
+  prepareExplorerRemoval,
+  type ExplorerRemoval,
 } from '../../../../commands/remove-explorer-nodes';
 import {
   EntitySelectionContext,
@@ -45,6 +49,8 @@ export const ExplorerSection: FC<
   PropsWithChildren<{ collection: keyof typeof actions }>
 > = ({ collection, children }) => {
   const { paths } = useContext(EntitySelectionContext);
+  const { t } = useTranslation();
+  const [pending, setPending] = useState<ExplorerRemoval>();
   const { copy, move } = actions[collection];
   const store = useStore();
   const { dispatch } = useCommander();
@@ -124,15 +130,7 @@ export const ExplorerSection: FC<
   const canRun = useCallback(
     (action: 'copy' | 'cut' | 'delete', paths: string[][]) => {
       if (action === 'delete') {
-        return (
-          paths.length > 0 &&
-          paths.every((path) => !!resolveTarget(path)) &&
-          (collection !== 'templates' ||
-            canDeleteTemplates(
-              store.get(['templates']) as TemplateConfig[],
-              paths,
-            ))
-        );
+        return paths.length > 0 && paths.every((path) => !!resolveTarget(path));
       }
       if (
         action === 'cut' &&
@@ -142,13 +140,32 @@ export const ExplorerSection: FC<
       }
       return canEditPaths(paths);
     },
-    [store, resolveTarget, canEditPaths, collection, move],
+    [resolveTarget, canEditPaths, move],
   );
 
   const handleRemove = useCallback(
-    (paths: string[][]) => dispatch(removeExplorerNodes(paths)),
-    [dispatch],
+    (paths: string[][]) => {
+      const plan = prepareExplorerRemoval((path) => store.get(path), paths);
+      if (!plan) return;
+      if (plan.counts) {
+        setPending(plan);
+      } else {
+        dispatch(plan.remove);
+      }
+    },
+    [dispatch, store],
   );
+
+  // A project reload can change the dependencies while the confirmation is open.
+  useEffect(() => {
+    if (pending) {
+      return store.subscribe((path) => {
+        if (!path.length || path[0] === 'templates' || path[0] === 'scenes') {
+          setPending(undefined);
+        }
+      });
+    }
+  }, [store, pending]);
 
   const handleCopyTo = useCallback(
     (paths: string[][], destination: string[]) =>
@@ -173,6 +190,33 @@ export const ExplorerSection: FC<
       onMoveTo={move && handleMoveTo}
     >
       {children}
+      {pending?.counts && (
+        <Modal
+          open
+          title={t('explorer.templates.delete.title')}
+          width={400}
+          onCancel={() => setPending(undefined)}
+        >
+          <Flex vertical gap="middle" style={{ padding: 16 }}>
+            <div>{t('explorer.templates.delete.counts', pending.counts)}</div>
+            <Flex justify="end" gap="small">
+              <Button onClick={() => setPending(undefined)}>
+                {t('explorer.templates.delete.cancel')}
+              </Button>
+              <Button
+                danger
+                type="primary"
+                onClick={() => {
+                  setPending(undefined);
+                  dispatch(pending.remove);
+                }}
+              >
+                {t('explorer.actionBar.delete.button.title')}
+              </Button>
+            </Flex>
+          </Flex>
+        </Modal>
+      )}
     </HotkeysSectionProvider>
   );
 };

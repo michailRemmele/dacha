@@ -21,8 +21,10 @@ Releases made before this file existed are recorded in the
   actors, templates and assets where applicable. Paste on empty space targets the collection
   root or the open scene for actors. Template menus also create children and variants.
   New children take inherited sibling names into account. Moving actors between scenes
-  keeps the cut selection available when actor IDs collide. Undoing a template deletion
-  restores its instances and preserves independent edits to surviving actors.
+  keeps the cut selection available when actor IDs collide.
+- Before deleting a template, Workbench shows how many variants, scene instances and
+  nested template instances depend on it. One undo restores the deleted items and
+  preserves independent edits to surviving actors.
 - Copying a scene or actor in Workbench remaps references to inherited descendants
   and locally added actors within the copy.
 - Workbench shows inherited children and effective component values in the scene preview, Explorer
