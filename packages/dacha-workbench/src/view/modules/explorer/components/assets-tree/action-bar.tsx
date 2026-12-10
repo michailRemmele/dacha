@@ -8,7 +8,7 @@ import { useCommander } from '../../../../hooks';
 import { SchemasContext } from '../../../../providers';
 import { addAsset } from '../../../../commands/assets';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
-import { HotkeysBar, Icon, IconButton } from '../../../../components';
+import { Icon, IconButton } from '../../../../components';
 
 import { getAssetIcon } from './utils';
 
@@ -36,10 +36,6 @@ export const ActionBar: FC = () => {
           title={t('explorer.assets.actionBar.addAsset.button.title')}
         />
       </Dropdown>
-
-      <div className={styles.actionDivider} />
-
-      <HotkeysBar />
     </header>
   );
 };

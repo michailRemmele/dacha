@@ -9,7 +9,7 @@ export const parseTemplates = (
   templates: TemplateConfig[],
 ): ExplorerDataNode[] =>
   templates.map((template) =>
-    parseActor(getTemplateResolver(templates).resolve(template), [
+    parseActor(getTemplateResolver(templates).resolveTemplate(template.id), [
       'templates',
     ]),
   );

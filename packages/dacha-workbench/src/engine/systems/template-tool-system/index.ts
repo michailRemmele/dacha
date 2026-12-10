@@ -1,10 +1,10 @@
 import { SceneSystem, Transform } from 'dacha';
 import type {
   World,
+  Point,
   Scene,
   SceneSystemOptions,
   TemplateConfig,
-  ActorConfig,
   Actor,
 } from 'dacha';
 import type { MouseControlEvent } from 'dacha/events';
@@ -15,8 +15,6 @@ import type {
   InspectEntityEvent,
   SelectToolEvent,
 } from '../../../events';
-import { ADD_VALUE } from '../../../command-types';
-import { ROOT_SCOPE } from '../../../consts/scopes';
 import type { CommanderStore } from '../../../store';
 
 import { includesArray } from '../../../utils/includes-array';
@@ -25,14 +23,11 @@ import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene
 import { getSavedInspectedEntity } from '../../../utils/get-saved-inspected-entity';
 import { getActorIdByPath } from '../../../utils/entity-paths/get-actor-id-by-path';
 
+import type { Tool } from '../../components';
 import { SceneViewerAPI } from '../scene-viewer/api';
 import { TOOL_NAME } from './consts';
-import {
-  createFromTemplate,
-  updatePreviewPosition,
-  isActorPath,
-} from './utils';
-import type { Position } from './types';
+import { positionPreview } from './utils';
+import { placeTemplate } from './place-template';
 
 export class TemplateToolSystem extends SceneSystem {
   private world: World;
@@ -41,13 +36,12 @@ export class TemplateToolSystem extends SceneSystem {
   private configStore: CommanderStore;
 
   private selectedSceneId?: string;
-  private selectedActorPath?: string[];
+  private inspectedPath?: string[];
 
-  private cursor: Position;
-
+  private cursor?: Point;
   private preview?: Actor;
 
-  private unsubscribeStore?: () => void;
+  private unsubscribeStore: () => void;
 
   constructor(options: SceneSystemOptions) {
     super();
@@ -60,11 +54,7 @@ export class TemplateToolSystem extends SceneSystem {
     this.configStore = this.world.data.configStore as CommanderStore;
 
     this.selectedSceneId = getSavedSelectedSceneId(this.configStore);
-
-    const entityPath = getSavedInspectedEntity(this.configStore);
-    this.selectedActorPath = isActorPath(entityPath) ? entityPath : undefined;
-
-    this.cursor = { x: null, y: null };
+    this.inspectedPath = getSavedInspectedEntity(this.configStore);
 
     this.world.addEventListener(EventType.SelectScene, this.handleSelectScene);
     this.world.addEventListener(
@@ -111,100 +101,63 @@ export class TemplateToolSystem extends SceneSystem {
       this.handleAddFromTemplate,
     );
     this.world.removeEventListener(EventType.SelectTool, this.handleSelectTool);
-    this.unsubscribeStore?.();
+    this.unsubscribeStore();
+    this.deletePreview();
   }
 
   private handleSelectScene = (event: SelectSceneEvent): void => {
-    const { sceneId } = event;
-    this.selectedSceneId = sceneId;
+    this.selectedSceneId = event.sceneId;
   };
 
   private handleInspectEntity = (event: InspectEntityEvent): void => {
-    this.selectedActorPath = isActorPath(event.path) ? event.path : undefined;
+    this.inspectedPath = event.path;
   };
 
   private handleToolCursorMove = (event: MouseControlEvent): void => {
     const { x, y } = event;
-    this.cursor.x = x;
-    this.cursor.y = y;
+    this.cursor = { x, y };
   };
 
   private handleToolCursorLeave = (): void => {
-    this.cursor.x = null;
-    this.cursor.y = null;
+    this.cursor = undefined;
   };
 
   private handleAddFromTemplate = (event: MouseControlEvent): void => {
-    if (!this.selectedSceneId) {
-      return;
-    }
-
-    const { x, y } = event;
-    this.cursor.x = x;
-    this.cursor.y = y;
-    updatePreviewPosition(this.cursor, this.world, this.preview);
-
+    this.cursor = { x: event.x, y: event.y };
     const tool = getTool(this.world);
+    this.updatePreview(tool);
 
-    const templateId = tool.features.templateId.value as string | undefined;
-    const nestToSelected = tool.features.nestToSelected.value as
-      | string
-      | undefined;
-
-    if (!templateId) {
+    const sceneId = this.selectedSceneId;
+    const templateId = this.preview?.templateId;
+    if (!sceneId || !this.preview || !templateId) {
       return;
     }
 
-    const template = this.configStore.get([
-      'templates',
-      `id:${templateId}`,
-    ]) as TemplateConfig;
+    let offset: Point = this.preview.getComponent(Transform).world.position;
+    const scenePath = ['scenes', 'id:' + sceneId];
+    let destination = scenePath.concat('actors');
 
-    const transform = this.preview?.getComponent(Transform);
-
-    let actorPositionX = transform?.world.position.x ?? 0;
-    let actorPositionY = transform?.world.position.y ?? 0;
-
-    if (nestToSelected && this.selectedActorPath) {
-      const selectedActorId = getActorIdByPath(
-        this.selectedActorPath,
-      ) as string;
-      const parentActor = this.scene.findChildById(selectedActorId);
-      const parentTransform = parentActor?.getComponent(Transform);
-
-      const nestedPosition = parentTransform?.invertedWorldMatrix.apply({
-        x: actorPositionX,
-        y: actorPositionY,
-      });
-
-      actorPositionX = nestedPosition?.x ?? 0;
-      actorPositionY = nestedPosition?.y ?? 0;
+    const parentPath = this.inspectedPath;
+    const parentId = getActorIdByPath(parentPath);
+    const nestToSelected = tool.features.nestToSelected.value;
+    if (
+      nestToSelected &&
+      parentPath &&
+      parentId &&
+      includesArray(parentPath, scenePath)
+    ) {
+      const parent = this.scene.findChildById(parentId);
+      if (!parent) {
+        return;
+      }
+      const transform = parent.getComponent(Transform);
+      offset = transform.invertedWorldMatrix.apply(offset);
+      destination = parentPath.concat('children');
     }
 
-    const path =
-      nestToSelected && this.selectedActorPath
-        ? this.selectedActorPath.concat('children')
-        : ['scenes', `id:${this.selectedSceneId}`, 'actors'];
-
-    const siblings = this.configStore.get(path) as ActorConfig[];
-
-    const actor = createFromTemplate(
-      template,
-      siblings,
-      actorPositionX,
-      actorPositionY,
-    );
-
-    this.configStore.dispatch({
-      command: ADD_VALUE,
-      scope: ROOT_SCOPE,
-      options: { path, value: actor },
-    });
+    placeTemplate(this.configStore, templateId, destination, offset);
   };
 
-  /**
-   * Tries to pick an initial value for template feature once template tool is selected
-   */
   private handleSelectTool = (event: SelectToolEvent): void => {
     const { name } = event;
     if (name !== TOOL_NAME) {
@@ -214,7 +167,11 @@ export class TemplateToolSystem extends SceneSystem {
     const templates = this.configStore.get(['templates']) as TemplateConfig[];
     const tool = getTool(this.world);
 
-    if (tool.features.templateId.value === undefined && templates.length > 0) {
+    const selectedId = tool.features.templateId.value;
+    if (
+      templates.length > 0 &&
+      !templates.some((template) => template.id === selectedId)
+    ) {
       this.world.dispatchEvent(EventType.SetToolFeatureValue, {
         name: 'templateId',
         value: templates[0].id,
@@ -229,21 +186,11 @@ export class TemplateToolSystem extends SceneSystem {
     }
 
     const templates = this.configStore.get(['templates']) as TemplateConfig[];
-    const templateId = tool.features.templateId.value as string | undefined;
-
-    if (
-      templateId &&
-      templates.every((template) => template.id !== templateId)
-    ) {
-      tool.features.templateId.value = templates[0]?.id;
-    }
-    if (!templateId && templates.length > 0) {
-      tool.features.templateId.value = templates[0].id;
+    const selection = tool.features.templateId;
+    if (!templates.some((template) => template.id === selection.value)) {
+      selection.value = templates[0]?.id;
     }
 
-    if (!this.preview) {
-      return;
-    }
     // Editing a base or nested template can also change the current preview.
     this.deletePreview();
   };
@@ -257,45 +204,38 @@ export class TemplateToolSystem extends SceneSystem {
     this.preview = undefined;
   }
 
-  private spawnPreview(templateId: string): Actor {
-    const sceneViewer = this.world.systemApi.get(SceneViewerAPI);
-    const preview = sceneViewer.createTemplatePreview(templateId);
-    this.mainActor.appendChild(preview);
-
-    return preview;
-  }
-
-  private updatePreview(): void {
-    const tool = getTool(this.world);
-
-    const { x, y } = this.cursor;
-
-    if (tool.name !== TOOL_NAME || x === null || y === null) {
+  private updatePreview(tool: Tool): void {
+    if (!this.selectedSceneId || !this.cursor || tool.name !== TOOL_NAME) {
       this.deletePreview();
       return;
     }
 
-    const templateId = tool.features.templateId.value as string | undefined;
-
-    if (!templateId) {
+    const templateId = tool.features.templateId.value;
+    if (typeof templateId !== 'string' || !templateId) {
+      this.deletePreview();
       return;
     }
-    if (this.preview && this.preview.templateId !== templateId) {
+
+    if (this.preview?.templateId !== templateId) {
       this.deletePreview();
+      // The selected template may have been deleted while another tool was active.
+      if (!this.configStore.get(['templates', 'id:' + templateId])) {
+        return;
+      }
+      const sceneViewer = this.world.systemApi.get(SceneViewerAPI);
+      this.preview = sceneViewer.createTemplatePreview(templateId);
+      this.mainActor.appendChild(this.preview);
     }
-    if (!this.preview) {
-      this.preview = this.spawnPreview(templateId);
-    }
+    positionPreview(
+      this.preview,
+      this.cursor,
+      this.world,
+      Boolean(tool.features.grid.value),
+    );
   }
 
   update(): void {
-    if (!this.selectedSceneId) {
-      return;
-    }
-
-    this.updatePreview();
-
-    updatePreviewPosition(this.cursor, this.world, this.preview);
+    this.updatePreview(getTool(this.world));
   }
 }
 

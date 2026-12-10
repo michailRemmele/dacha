@@ -44,7 +44,7 @@ const project = {
 const LEVEL_ACTORS = ['scenes', 'id:level', 'actors'];
 
 const wire = (actor: ActorConfig): Record<string, unknown> =>
-  actor.components[0].config;
+  actor.components?.[0].config ?? {};
 
 const copyActors = (ids: string[]): ActorConfig[] => {
   const store = runCommand(

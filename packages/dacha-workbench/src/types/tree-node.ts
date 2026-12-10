@@ -6,6 +6,11 @@ export interface ExplorerDataNode extends DataNode {
   'data-testid'?: string;
 }
 
+export type TreeContextMenuItems = (
+  node: ExplorerDataNode | undefined,
+  selection: string[][],
+) => NonNullable<import('antd').MenuProps['items']>;
+
 export type ExpandFn = Required<TreeProps>['onExpand'];
 export type SelectFn<T extends DataNode = DataNode> = Required<
   TreeProps<T>

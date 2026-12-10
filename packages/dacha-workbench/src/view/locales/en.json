@@ -16,6 +16,9 @@
     "scenes.actionBar.scene.new.title": "Scene",
 
     "templates.actionBar.addTemplate.button.title": "Add New Template",
+    "templates.addChild": "Add child",
+    "templates.createVariant": "Create variant",
+    "templates.variantName": "{{name}} Variant",
     "templates.actionBar.template.new.title": "Template",
 
     "assets.actionBar.addAsset.button.title": "Add New Asset"

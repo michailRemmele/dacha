@@ -3,13 +3,15 @@ import {
   type ActorConfig,
   type ResolvedActorConfig,
 } from 'dacha';
-import { DELETE_BY_PATHS } from '../../../../command-types';
-import { CommanderStore } from '../../../../store';
-import type { Data } from '../../../../store';
-import { getByPath } from '../../../../utils/get-by-path';
-import { deleteValue } from '../../../commands/base/delete';
-import { setValue } from '../../../commands/base/set';
-import { translateInspectorCommand } from '../translate-inspector-command';
+import { CREATE_IF_MISSING, DELETE_BY_PATHS } from '../../command-types';
+import { createActorConfigView } from '..';
+import { CommanderStore } from '../../store';
+import type { Data } from '../../store';
+import { getByPath } from '../../utils/get-by-path';
+import { deleteValue } from '../../view/commands/base/delete';
+import { setValue } from '../../view/commands/base/set';
+import { translateActorCommand } from '../translate-command';
+import { findOwner } from '../../utils/entity-paths/find-owner';
 
 test('fields on a locally nested instance and its added component go to their saved owner', () => {
   const base: ActorConfig = {
@@ -32,10 +34,10 @@ test('fields on a locally nested instance and its added component go to their sa
     templateId: 'base',
     overrides: { '': { addedChildren: [nested] } },
   };
-  const rootPath = ['templates', 'id:outer'];
+  const rootPath = ['actors', 'id:outer'];
   const children = ['children', 'id:nested', 'children', 'id:nested/leaf'];
   const path = rootPath.concat(children);
-  const store = new CommanderStore({ templates: [root] } as unknown as Data);
+  const store = new CommanderStore({ actors: [root] } as unknown as Data);
   const resolver = new TemplateResolver([base]);
   const edit = (component: string, field: string, value: number): void => {
     const saved = store.get(rootPath) as ActorConfig;
@@ -47,9 +49,13 @@ test('fields on a locally nested instance and its added component go to their sa
       path.concat('components', 'name:' + component, 'config', field),
       value,
     );
-    const commands = translateInspectorCommand(cmd, saved, rootPath, path, selected);
-    for (const command of commands)
-      store.dispatch({ ...command, scope: 'root' });
+    const commands = translateActorCommand(
+      cmd,
+      findOwner(saved, rootPath, path),
+      path,
+      selected,
+    );
+    store.dispatch({ scope: 'root', commands });
   };
   edit('Transform', 'rotation', 2);
   edit('Health', 'hp', 4);
@@ -105,28 +111,25 @@ test('a missing binding and undo of a new binding property both preserve inherit
       store.get(path) as ActorConfig,
     );
 
-  const commands = translateInspectorCommand(
+  const commands = translateActorCommand(
     deleteValue([...path, ...field, 'id:missing']),
-    actor,
-    path,
+    findOwner(actor, path, path),
     path,
     resolve(),
   );
   expect(commands).toEqual([]);
-  for (const command of commands) store.dispatch({ ...command, scope: 'root' });
+  store.dispatch({ scope: 'root', commands });
   expect(store.get([...path, 'overrides'])).toEqual({});
 
   const saved = store.get(path) as ActorConfig;
   const setKey = setValue([...path, ...field, 'id:jump', 'key'], 'Space');
-  for (const edit of translateInspectorCommand(
+  const bindingEdit = translateActorCommand(
     setKey,
-    saved,
-    path,
+    findOwner(saved, path, path),
     path,
     resolve(),
-  )) {
-    store.dispatch({ ...edit, scope: 'root' });
-  }
+  );
+  store.dispatch({ scope: 'root', commands: bindingEdit });
   expect(getByPath(resolve(), field)).toEqual([{ id: 'jump', key: 'Space' }]);
   store.undo({ scope: 'root' });
   expect(store.get([...path, 'overrides'])).toStrictEqual({});
@@ -169,14 +172,13 @@ test('undo and redo of an inherited field preserve animation edits from the moda
       [...path, 'components', 'name:' + component, 'config', field],
       value,
     );
-    const commands = translateInspectorCommand(
+    const commands = translateActorCommand(
       cmd,
-      saved,
-      path,
+      findOwner(saved, path, path),
       path,
       resolver.resolve(saved),
     );
-    for (const command of commands) store.dispatch({ ...command, scope });
+    store.dispatch({ scope, commands });
   };
 
   edit('root', 'Sprite', 'opacity', 0.5);
@@ -215,7 +217,7 @@ test('one bulk edit restores an existing field override and removes a newly crea
   const store = new CommanderStore({ actors: [root] } as unknown as Data);
   const path = ['actors', 'id:actor'];
   const config = [...path, 'components', 'name:Controls', 'config'];
-  const translated = translateInspectorCommand(
+  const translated = translateActorCommand(
     {
       command: DELETE_BY_PATHS,
       options: {
@@ -226,13 +228,11 @@ test('one bulk edit restores an existing field override and removes a newly crea
         ],
       },
     },
-    root,
-    path,
+    findOwner(root, path, path),
     path,
     new TemplateResolver([base]).resolve(root),
   );
-  for (const command of translated)
-    store.dispatch({ ...command, scope: 'root' });
+  store.dispatch({ scope: 'root', commands: translated });
   const expected = {
     '': { components: { Controls: { keys: ['y'], buttons: ['right'] } } },
   };
@@ -256,17 +256,147 @@ test('undo removes a Transform created by editing an implicit default on a plain
     [...path, 'components', 'name:Transform', 'config', 'rotation'],
     2,
   );
-  const commands = translateInspectorCommand(
+  const commands = translateActorCommand(
     edit,
-    root,
-    path,
+    findOwner(root, path, path),
     path,
     new TemplateResolver([]).resolve(root),
   );
-  for (const command of commands) store.dispatch({ ...command, scope: 'root' });
+  store.dispatch({ scope: 'root', commands });
   expect(store.get([...path, 'components'])).toEqual([
     { name: 'Transform', config: { rotation: 2 } },
   ]);
   store.undo({ scope: 'root' });
   expect(store.get(path)).toEqual(root);
+});
+
+test('rename and undo an inherited child whose id is constructor', () => {
+  const instance = {
+    id: 'a',
+    name: 'Instance',
+    templateId: 'base',
+    overrides: {},
+  };
+  const store = new CommanderStore({
+    templates: [
+      {
+        id: 'base',
+        name: 'Base',
+        components: [],
+        children: [
+          { id: 'constructor', name: 'Leaf', components: [], children: [] },
+        ],
+      },
+    ],
+    scenes: [{ id: 's', actors: [instance] }],
+  } as unknown as Data);
+  const root = ['scenes', 'id:s', 'actors', 'id:a'];
+  const child = [...root, 'children', 'id:a/constructor'];
+  const view = createActorConfigView(store, child)!;
+  const name = child.concat('name');
+  store.dispatch({
+    scope: 'root',
+    commands: view.toStoreCommands(setValue(name, 'Renamed')),
+  });
+  expect(store.get(root.concat('overrides'))).toEqual({
+    constructor: { name: 'Renamed' },
+  });
+  expect(view.get(name)).toBe('Renamed');
+  store.undo({ scope: 'root' });
+  expect(store.get(root)).toEqual(instance);
+  expect(view.get(name)).toBe('Leaf');
+});
+
+test('mixed bulk deletion prepares each override once and restores project and actor data together', () => {
+  const base: ActorConfig = {
+    id: 'base',
+    name: 'Base',
+    children: [],
+    components: [
+      {
+        name: 'Controls',
+        config: { keys: ['a', 'b'], buttons: ['left', 'right'] },
+      },
+      { name: 'Health', config: { hp: 3 } },
+    ],
+  };
+  const root: ActorConfig = {
+    id: 'a',
+    name: 'A',
+    templateId: 'base',
+    overrides: {},
+  };
+  const path = ['actors', 'id:a'];
+  const selected = new TemplateResolver([base]).resolve(root);
+  const fields = path.concat('components', 'name:Controls', 'config');
+  const data = { actors: [root], projectValue: 1 };
+  const store = new CommanderStore(data as unknown as Data);
+  const commands = translateActorCommand(
+    {
+      command: DELETE_BY_PATHS,
+      options: {
+        paths: [
+          fields.concat('keys', '0'),
+          fields.concat('buttons', '0'),
+          path.concat('components', 'name:Health'),
+          ['projectValue'],
+        ],
+      },
+    },
+    findOwner(root, path, path),
+    path,
+    selected,
+  );
+  const preparations = commands
+    .filter((cmd) => cmd.command === CREATE_IF_MISSING)
+    .map((cmd) => JSON.stringify((cmd.options as { path: string[] }).path));
+  expect(new Set(preparations).size).toBe(preparations.length);
+  (
+    selected.components.find((component) => component.name === 'Controls')!
+      .config.keys as string[]
+  ).push('later');
+  store.dispatch({ scope: 'root', commands });
+  const expected = {
+    '': {
+      removedComponents: ['Health'],
+      components: { Controls: { keys: ['b'], buttons: ['right'] } },
+    },
+  };
+  expect(store.get(path.concat('overrides'))).toEqual(expected);
+  expect(store.get(['projectValue'])).toBeUndefined();
+  store.undo({ scope: 'root' });
+  expect(store.get([])).toEqual({ actors: [root], projectValue: 1 });
+  store.redo({ scope: 'root' });
+  expect(store.get(path.concat('overrides'))).toEqual(expected);
+});
+
+test('an unchanged local field and an unchanged inherited field both preserve history', () => {
+  const base: ActorConfig = {
+    id: 'base',
+    name: 'Base',
+    components: [{ name: 'Health', config: { hp: 3 } }],
+    children: [],
+  };
+  const instance: ActorConfig = {
+    id: 'a',
+    name: 'A',
+    templateId: 'base',
+    overrides: {},
+  };
+  const resolver = new TemplateResolver([base]);
+  for (const root of [base, instance]) {
+    const path = ['actors', 'id:' + root.id];
+    const command = setValue(
+      path.concat('components', 'name:Health', 'config', 'hp'),
+      3,
+    );
+    expect(
+      translateActorCommand(
+        command,
+        findOwner(root, path, path),
+        path,
+        resolver.resolve(root),
+      ),
+    ).toEqual([]);
+  }
 });

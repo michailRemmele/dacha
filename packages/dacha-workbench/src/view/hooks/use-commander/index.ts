@@ -1,21 +1,12 @@
 import { useContext, useCallback, useRef } from 'react';
 import type { ReferenceWalker } from 'dacha';
 
+import type { Command, GetStateFn } from '../../../store/types';
+export type { Command, GetStateFn } from '../../../store/types';
+
 import { useInspectorConfig } from '../use-inspector-config';
 import { useStore } from '../use-store';
 import { CommandScopeContext, SchemasContext } from '../../providers';
-
-export interface DispatchOptions {
-  isEffect?: boolean;
-}
-
-export interface Command {
-  command: string;
-  options: unknown;
-  isEffect?: boolean;
-}
-
-export type GetStateFn = (path: string[]) => unknown;
 
 export interface CommandContext {
   walker: ReferenceWalker;
@@ -59,11 +50,9 @@ export const useCommander: UseCommanderHook = () => {
         return;
       }
 
-      const commands =
-        inspectorConfigRef.current.toStoreCommands(commandOrThunkFn);
-      store.batch(() => {
-        for (const command of commands) store.dispatch({ scope, ...command });
-      });
+      const { isEffect, ...payload } = commandOrThunkFn;
+      const commands = inspectorConfigRef.current.toStoreCommands(payload);
+      store.dispatch({ scope, commands, isEffect });
     },
     [scope, store],
   );

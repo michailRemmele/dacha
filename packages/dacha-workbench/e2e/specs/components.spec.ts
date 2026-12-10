@@ -55,7 +55,8 @@ test('an added component opens and stays open for its type across actors', async
     .getByRole('spinbutton')
     .first();
 
-  await explorer.select('background_1');
+  await explorer.addActor('space-level');
+  await explorer.select('Actor');
   await inspector.addComponent('Sprite');
 
   await expect(spriteTexture).toBeVisible();
@@ -68,7 +69,7 @@ test('an added component opens and stays open for its type across actors', async
     editor.window.getByRole('button', { name: 'Add New Bind' }),
   ).toBeHidden();
 
-  await explorer.select('background_1');
+  await explorer.select('Actor');
 
   await expect(spriteTexture).toBeVisible();
   await expect(transformField).toBeHidden();

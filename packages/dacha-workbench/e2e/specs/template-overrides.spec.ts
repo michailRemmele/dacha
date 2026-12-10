@@ -1,9 +1,338 @@
-import type { Config } from 'dacha';
+import type { ActorConfig, ActorOverride, Config } from 'dacha';
 import type { Editor } from '../pages/editor';
 import { test, expect } from '../fixtures';
 import { templateProject } from '../fixtures/template-project';
 
 test.use({ projectConfig: templateProject });
+
+test('template menu creates a variant of the clicked root and adds a local child', async ({
+  editor,
+}) => {
+  const { explorer, window } = editor;
+  await explorer.openTab('Templates');
+  await explorer.select('Marker');
+  await explorer.nodes('Torch').click({ button: 'right' });
+  await window.getByRole('menuitem', { name: 'Create variant' }).click();
+  await expect(explorer.nodes('Torch Variant')).toBeVisible();
+  await editor.undo();
+  await expect(explorer.nodes('Torch Variant')).toHaveCount(0);
+  await editor.redo();
+  await explorer.nodes('Torch Variant').click({ button: 'right' });
+  await window.getByRole('menuitem', { name: 'Add child' }).click();
+  await editor.save();
+  await expect
+    .poll(async () =>
+      (await editor.readProject()).templates.find(
+        (t) => t.name === 'Torch Variant',
+      ),
+    )
+    .toEqual({
+      id: expect.any(String),
+      name: 'Torch Variant',
+      templateId: 'torch',
+      overrides: {
+        '': { addedChildren: [expect.objectContaining({ name: 'Template' })] },
+      },
+    });
+});
+
+test('template menu follows keyboard focus and preserves multiple selection', async ({
+  editor,
+}) => {
+  const { explorer, window } = editor;
+  await explorer.openTab('Templates');
+  await explorer.select('Torch');
+  const tree = window.getByRole('tree');
+  await tree.focus();
+  await tree.press('Shift+F10');
+  await expect(
+    window.getByRole('menuitem', { name: 'Create variant' }),
+  ).toBeVisible();
+  await window.keyboard.press('Escape');
+  await expect(window.getByRole('menu')).toHaveCount(0);
+  await expect(tree).toBeFocused();
+  await explorer.select('Marker', { add: true });
+  await explorer.nodes('Torch').click({ button: 'right' });
+  await expect(explorer.selectedNodes()).toHaveCount(2);
+  await expect(window.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
+  await expect(
+    window.getByRole('menuitem', { name: 'Create variant' }),
+  ).toHaveCount(0);
+  await window.keyboard.press('Escape');
+  await explorer.addTemplate();
+  await expect(explorer.nodes('Template')).toBeVisible();
+});
+
+test('an inherited child can be removed and restored by undo', async ({
+  editor,
+}) => {
+  const { explorer, window } = editor;
+  await explorer.open('Village');
+  const unselectedCanvas = await editor.canvas.root.screenshot();
+  await selectBeacon(editor);
+  const canvasMatchesBeforeSelection = async (): Promise<boolean> =>
+    (await editor.canvas.root.screenshot()).equals(unselectedCanvas);
+  await expect.poll(canvasMatchesBeforeSelection).toBe(false);
+  await explorer.delete();
+  await expect(explorer.nodes('Beacon')).toHaveCount(0);
+  await expect(explorer.selectedNodes()).toHaveCount(0);
+  await expect(editor.inspector.header('Shape')).toHaveCount(0);
+  await expect
+    .poll(async () => (await editor.readCache()).entitySelection)
+    .toEqual([]);
+  await expect
+    .poll(async () => (await editor.readCache()).inspectedEntity)
+    .toBeUndefined();
+  await editor.save();
+  await expect
+    .poll(
+      async () =>
+        (await editor.readProject()).scenes[0].actors.find(
+          (actor) => actor.id === 'house-2',
+        )?.overrides?.['n-side-torch/n-smoke']?.removed,
+    )
+    .toBe(true);
+  await editor.undo();
+  await expect(
+    window.getByText('Beacon', { exact: true }).first(),
+  ).toBeVisible();
+  await expect.poll(canvasMatchesBeforeSelection).toBe(true);
+});
+
+test('paste into an inherited child writes a local addition and supports undo', async ({
+  editor,
+}) => {
+  const { explorer } = editor;
+  await explorer.open('Village');
+  await explorer.select('Observer');
+  await explorer.copy();
+  await selectBeacon(editor);
+  await explorer.paste();
+  await editor.save();
+  const added = async (): Promise<ActorConfig[] | undefined> =>
+    (await editor.readProject()).scenes[0].actors.find(
+      (actor) => actor.id === 'house-2',
+    )?.overrides?.['n-side-torch/n-smoke']?.addedChildren;
+  await expect.poll(added).toEqual([
+    expect.objectContaining({
+      name: 'Observer',
+      id: expect.not.stringMatching(/^observer$/),
+    }),
+  ]);
+  await editor.undo();
+  await editor.save();
+  await expect.poll(added).toBeUndefined();
+});
+
+test('pasting on the Templates background creates another root', async ({
+  editor,
+}) => {
+  const { explorer } = editor;
+  await explorer.openTab('Templates');
+  await explorer.select('Marker');
+  await explorer.copy();
+  await explorer.pasteOnBackground();
+  await expect(explorer.nodes('Marker 2')).toBeVisible();
+});
+
+test('author a variant, nest a root template, place it on the canvas and reopen', async ({
+  editor,
+}) => {
+  const { explorer, canvas, window } = editor;
+  const errors = editor.collectErrors();
+  await explorer.openTab('Templates');
+  await explorer.nodes('Marker').click({ button: 'right' });
+  await window.getByRole('menuitem', { name: 'Create variant' }).click();
+  await explorer.dragInto(
+    explorer.nodes('Torch'),
+    explorer.nodes('Marker Variant'),
+  );
+  await editor.save();
+  const readVariant = async (): Promise<ActorConfig | undefined> =>
+    (await editor.readProject()).templates.find(
+      (t) => t.name === 'Marker Variant',
+    );
+  await expect.poll(readVariant).toMatchObject({
+    templateId: 'marker',
+    overrides: {
+      '': {
+        addedChildren: [{ name: 'Torch', templateId: 'torch', overrides: {} }],
+      },
+    },
+  });
+  const variant = await readVariant();
+  await explorer.dragInto(
+    explorer.nodes('Marker Variant'),
+    explorer.nodes('Torch').first(),
+  );
+  await editor.save();
+  await expect
+    .poll(async () =>
+      (await editor.readProject()).templates
+        .find((t) => t.id === 'torch')
+        ?.children?.map((c) => c.name),
+    )
+    .toEqual(['Burner', 'Smoke']);
+  await explorer.openTab('Scenes');
+  await explorer.open('Empty scene');
+  await canvas.selectTool('template');
+  await canvas.chooseTemplate('Marker Variant');
+  await canvas.click();
+  await expect(explorer.nodes('Empty scene')).toHaveAttribute(
+    'aria-expanded',
+    /true|false/,
+  );
+  await editor.save();
+  const readPlacement = async (): Promise<ActorConfig | undefined> =>
+    (await editor.readProject()).scenes.find((s) => s.id === 'empty')
+      ?.actors[0];
+  await expect.poll(readPlacement).toEqual({
+    id: expect.any(String),
+    name: 'Marker Variant',
+    templateId: variant!.id,
+    overrides: {
+      '': {
+        components: {
+          Transform: {
+            offset: { x: expect.any(Number), y: expect.any(Number) },
+          },
+        },
+      },
+    },
+  });
+  await editor.waitForCacheSave();
+  await window.reload();
+  await explorer.selectBranch([
+    'Empty scene',
+    'Marker Variant',
+    'Torch',
+    'Burner',
+    'Flame',
+  ]);
+  await expect(editor.inspector.header('Sprite')).toBeVisible();
+  await canvas.selectTool('template');
+  await canvas.chooseTemplate('Marker');
+  await window.getByRole('checkbox', { name: 'Nesting' }).check();
+  await canvas.click();
+  await expect(explorer.nodes('Flame')).toHaveAttribute(
+    'aria-expanded',
+    /true|false/,
+  );
+  await editor.save();
+  const torchId = variant!.overrides!['']!.addedChildren![0].id;
+  await expect.poll(readPlacement).toMatchObject({
+    overrides: {
+      [torchId + '/n-fire']: { addedChildren: [{ templateId: 'marker' }] },
+    },
+  });
+  await editor.undo();
+  await editor.save();
+  await expect
+    .poll(async () => (await readPlacement())?.overrides?.[torchId + '/n-fire'])
+    .toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('moving an inherited actor on the canvas saves its local offset and supports undo', async ({
+  editor,
+}) => {
+  await selectBeacon(editor);
+  const readOffset = async (): Promise<unknown> =>
+    (await editor.readProject()).scenes[0].actors[1].overrides?.[
+      'n-side-torch/n-smoke'
+    ]?.components?.Transform.offset;
+  const before = await readOffset();
+  const transform = await editor.inspector.expand('Transform');
+  const offsetX = transform.getByRole('spinbutton').first();
+  const initialX = await offsetX.inputValue();
+  await editor.canvas.drag([0.5, 0.5], [0.55, 0.53]);
+  await expect(offsetX).not.toHaveValue(initialX);
+  await editor.save();
+  await expect.poll(readOffset).not.toEqual(before);
+  await editor.undo();
+  await editor.save();
+  await expect.poll(readOffset).toEqual(before);
+});
+
+test('add and remove components of one instance with undo', async ({
+  editor,
+}) => {
+  const { inspector } = editor;
+  await selectBeacon(editor);
+  const added = await inspector.addComponent('Health');
+  const readEntry = async (): Promise<ActorOverride | undefined> =>
+    (await editor.readProject()).scenes[0].actors[1].overrides?.[
+      'n-side-torch/n-smoke'
+    ];
+  await editor.save();
+  await expect.poll(readEntry).toMatchObject({
+    addedComponents: expect.arrayContaining([
+      expect.objectContaining({ name: 'Health' }),
+    ]),
+  });
+  await inspector.header('Health').hover();
+  await added.locator('.ant-collapse-extra button').click();
+  await expect(inspector.header('Health')).toHaveCount(0);
+  await inspector.header('Keyboard Control').hover();
+  await inspector
+    .panel('Keyboard Control')
+    .locator('.ant-collapse-extra button')
+    .click();
+  await expect(inspector.header('Keyboard Control')).toHaveCount(0);
+  await editor.save();
+  await expect
+    .poll(readEntry)
+    .toMatchObject({ removedComponents: ['KeyboardControl'] });
+  await editor.undo();
+  await expect(inspector.header('Keyboard Control')).toBeVisible();
+  await editor.undo();
+  await expect(inspector.header('Health')).toBeVisible();
+});
+
+test.describe('template-scoped IDs', () => {
+  const project = structuredClone(templateProject);
+  const torch = project.templates.find((t) => t.id === 'torch')!;
+  torch.children![0].id = 'torch';
+  test.use({ projectConfig: project });
+  test('rename the child that shares its root ID and edit a nested instance', async ({
+    editor,
+  }) => {
+    const { explorer, window } = editor;
+    await explorer.openTab('Templates');
+    await explorer.selectBranch(['Torch', 'Burner']);
+    const name = window.getByRole('textbox', { name: 'Name' });
+    await name.fill('Renamed child');
+    await name.blur();
+    await editor.save();
+    await expect
+      .poll(async () =>
+        (await editor.readProject()).templates.find((t) => t.id === 'torch'),
+      )
+      .toMatchObject({
+        name: 'Torch',
+        children: expect.arrayContaining([
+          expect.objectContaining({ id: 'torch', name: 'Renamed child' }),
+        ]),
+      });
+    await explorer.collapse('Torch');
+    await explorer.selectBranch([
+      'House',
+      'Stand',
+      'Main torch',
+      'Renamed child',
+    ]);
+    await name.fill('Only in house');
+    await name.blur();
+    await editor.save();
+    await expect
+      .poll(
+        async () =>
+          (await editor.readProject()).templates.find((t) => t.id === 'house')
+            ?.children?.[0].children?.[0].overrides?.torch?.name,
+      )
+      .toBe('Only in house');
+  });
+});
 
 async function selectBeacon({ explorer, canvas }: Editor): Promise<void> {
   await explorer.open('Village');
@@ -31,7 +360,9 @@ async function checkFieldOverride(
   const house = expected.scenes[0].actors.find(
     (actor) => actor.id === 'house-2',
   );
-  if (!house?.overrides) throw new Error('Expected second house instance');
+  if (!house?.overrides) {
+    throw new Error('Expected second house instance');
+  }
   const entry = house.overrides[target];
   house.overrides[target] = {
     ...entry,
@@ -181,7 +512,37 @@ test('editing Sprite opacity on a nested flame only overrides that instance fiel
   );
   await expect(explorer.selectedNodes()).toHaveText('Variant flame');
   const appearance = sprite.getByRole('button', { name: 'Appearance' });
-  if ((await appearance.getAttribute('aria-expanded')) === 'false')
+  if ((await appearance.getAttribute('aria-expanded')) === 'false') {
     await appearance.click();
+  }
   await expect(opacity).toHaveValue('0.25');
+});
+
+test.describe('cut between scenes with overlapping actor IDs', () => {
+  const project = structuredClone(templateProject);
+  project.scenes.push({
+    id: 'occupied',
+    name: 'Occupied',
+    actors: [{ id: 'observer', name: 'Existing', children: [], components: [] }],
+  });
+  test.use({ projectConfig: project });
+
+  test('a rejected paste keeps the cut actor for another scene', async ({ editor }) => {
+    const { explorer, window } = editor;
+    await explorer.selectBranch(['Village', 'Observer']);
+    await explorer.cut();
+    await explorer.select('Occupied');
+    await explorer.nodes('Occupied').click({ button: 'right' });
+    await expect(window.getByRole('menuitem', { name: 'Paste' })).toBeDisabled();
+    await window.keyboard.press('Escape');
+    await editor.clickMenuItem('Edit', 'Paste');
+
+    await explorer.select('Empty scene');
+    await explorer.paste();
+    await editor.save();
+    await expect.poll(async () => {
+      const { scenes } = await editor.readProject();
+      return scenes.find((scene) => scene.id === 'empty')?.actors;
+    }).toEqual([expect.objectContaining({ id: 'observer' })]);
+  });
 });

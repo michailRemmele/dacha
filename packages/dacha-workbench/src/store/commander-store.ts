@@ -1,7 +1,7 @@
 import { Store } from './store';
 import { commands } from './commands';
-import type { Command } from './commands/command';
-import type { Data, DataValue, ListenerFn } from './types';
+import type { Command as CommandHandler } from './commands/command';
+import type { Data, DataValue, ListenerFn, CommandPayload } from './types';
 
 const HISTORY_SIZE = 100;
 
@@ -16,12 +16,16 @@ interface HistoryOperation {
   effects: HistoryOperationEffect[];
 }
 
-interface CommandEvent {
-  command: string;
+// History metadata belongs to the enclosing dispatch, including for a single edit.
+type CommandStep = CommandPayload & { scope?: never; isEffect?: never };
+
+type CommandEvent = {
   scope: string;
   isEffect?: boolean;
-  options: unknown;
-}
+} & (
+  | (CommandPayload & { commands?: never })
+  | { commands: readonly CommandStep[]; command?: never; options?: never }
+);
 
 interface CommandControlEvent {
   scope: string;
@@ -29,14 +33,14 @@ interface CommandControlEvent {
 
 export class CommanderStore {
   private store: Store;
-  private commands: Record<string, Command>;
+  private commands: Record<string, CommandHandler>;
   private undoHistory: Record<string, HistoryOperation[]>;
   private redoHistory: Record<string, HistoryOperation[]>;
 
   constructor(data: Data) {
     this.store = new Store(data);
     this.commands = Object.keys(commands).reduce(
-      (acc: Record<string, Command>, key) => {
+      (acc: Record<string, CommandHandler>, key) => {
         const SomeCommand = commands[key];
         acc[key] = new SomeCommand(this.store);
 
@@ -71,28 +75,47 @@ export class CommanderStore {
     this.store.batch(fn);
   }
 
+  /** Records one undoable action, or appends it to the previous action in the scope. */
   dispatch(event: CommandEvent): void {
-    const { command, scope, isEffect, options } = event;
+    const { scope, isEffect = false } = event;
+    if (event.commands) {
+      this.batch(() => {
+        let joinPrevious = isEffect;
+        for (const step of event.commands) {
+          if (this.record(step, scope, joinPrevious)) {
+            joinPrevious = true;
+          }
+        }
+      });
+    } else {
+      this.record(event, scope, isEffect);
+    }
+  }
 
+  private record(
+    { command, options }: CommandPayload,
+    scope: string,
+    joinPrevious: boolean,
+  ): boolean {
     const cmd = this.commands[command];
 
     if (!cmd) {
-      return;
+      return false;
     }
 
     const undo = cmd.execute(options);
     const redo = cmd.execute.bind(cmd, options);
 
     if (undo === undefined) {
-      return;
+      return false;
     }
 
     this.undoHistory[scope] ??= [];
 
-    if (isEffect && this.undoHistory[scope].length > 0) {
+    if (joinPrevious && this.undoHistory[scope].length > 0) {
       const lastOperation = this.undoHistory[scope].at(-1) as HistoryOperation;
       lastOperation.effects.push({ undo, redo });
-      return;
+      return true;
     }
 
     this.undoHistory[scope].push({ undo, redo, effects: [] });
@@ -102,6 +125,7 @@ export class CommanderStore {
     }
 
     this.redoHistory[scope] = [];
+    return true;
   }
 
   undo(event: CommandControlEvent): void {

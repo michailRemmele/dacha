@@ -63,6 +63,20 @@ test('cut and paste moves an actor to a different scene', async ({
   await expect(explorer.nodes('Actor')).toHaveCount(1);
 });
 
+test('pasting on empty space puts an actor in the open scene', async ({
+  editor,
+}) => {
+  const { explorer } = editor;
+  await explorer.open('space-level');
+  await explorer.addActor('space-level');
+  await explorer.select('Actor');
+  await explorer.copy();
+  await explorer.pasteOnBackground();
+  await expect(explorer.nodes('Actor 2')).toBeVisible();
+  await editor.undo();
+  await expect(explorer.nodes('Actor 2')).toHaveCount(0);
+});
+
 test('undo/redo an actor creation in the explorer', async ({ editor }) => {
   const { explorer } = editor;
   await explorer.addActor('space-level');

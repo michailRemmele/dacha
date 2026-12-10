@@ -1,4 +1,5 @@
 import { hasEntity } from '../../../utils/entity-paths/has-entity'
+import { getActorRootPath } from '../../../utils/entity-paths/actor-path'
 import React, { useEffect, useContext, useState, useRef, FC, ReactElement } from 'react'
 import type { SceneConfig, UIContext } from 'dacha'
 
@@ -118,8 +119,13 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
     }
 
     const unsubscribe = store.subscribe((updatedPath) => {
-      const isPathAffected = (path: string[]): boolean =>
-        updatedPath[0] === 'templates' || includesArray(path, updatedPath) || includesArray(updatedPath, path)
+      const isPathAffected = (path: string[]): boolean => {
+        const actorRoot = getActorRootPath(path)
+        // A displayed descendant can change through its root's overrides or a source template.
+        const source = actorRoot ?? path
+        return (actorRoot !== undefined && updatedPath[0] === 'templates') ||
+          includesArray(source, updatedPath) || includesArray(updatedPath, source)
+      }
       const newSelection = entitySelection.paths.filter((path) => {
         if (!isPathAffected(path)) {
           return true

@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useEffect, useRef, useState, FC } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import { Tree as AntdTree, TreeProps as AntdTreeProps } from 'antd';
 import { CaretDown } from '@gravity-ui/icons';
 
+import { ContextMenu } from '../context-menu';
 import { Icon } from '../icon';
 import { useTreeKeys } from '../../hooks';
 import type {
   ExplorerDataNode,
+  TreeContextMenuItems,
   ExpandFn,
   SelectFn,
   DropFn,
@@ -29,6 +31,8 @@ interface TreeNodeTitleProps {
 }
 
 interface TreeProps {
+  allowDrop?: AntdTreeProps<ExplorerDataNode>['allowDrop'];
+  getContextMenuItems?: TreeContextMenuItems;
   /** Maps a selected path to the matching node's key in treeData. */
   getKeyForPath?: (path: string[]) => string;
   className?: string;
@@ -87,6 +91,8 @@ export const TreeNodeTitle: FC<TreeNodeTitleProps> = ({
 };
 
 export const Tree: FC<TreeProps> = ({
+  getContextMenuItems,
+  allowDrop,
   className,
   treeData,
   inspectedKey,
@@ -102,6 +108,12 @@ export const Tree: FC<TreeProps> = ({
   showIcon = true,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    items: ReturnType<TreeContextMenuItems>;
+  }>();
+  const returnFocus = useRef<HTMLElement | null>(null);
   const [containerHeight, setContainerHeight] = useState<number>();
 
   useEffect(() => {
@@ -153,8 +165,8 @@ export const Tree: FC<TreeProps> = ({
       }
       const { node, dragNode } = info;
 
-      const isWithinSelection = selectedPaths?.some(
-        (path) => arraysEqual(path, dragNode.path),
+      const isWithinSelection = selectedPaths?.some((path) =>
+        arraysEqual(path, dragNode.path),
       );
       const paths = isWithinSelection
         ? (selectedPaths as string[][])
@@ -183,13 +195,105 @@ export const Tree: FC<TreeProps> = ({
     [selectedPaths, onDrop, childrenFieldMap],
   );
 
+  const handleRightClick = useCallback<
+    NonNullable<AntdTreeProps<ExplorerDataNode>['onRightClick']>
+  >(
+    ({ node, event }) => {
+      if (!getContextMenuItems) {
+        return;
+      }
+      event.stopPropagation();
+      const selected = selectedPaths?.some((path) =>
+        arraysEqual(path, node.path),
+      );
+      if (!selected && node.selectable !== false) {
+        onSelect?.([node.path]);
+        onInspect?.(node.path);
+      }
+      const items = getContextMenuItems(
+        node,
+        selected ? selectedPaths! : [node.path],
+      );
+      returnFocus.current =
+        containerRef.current?.querySelector('[role="tree"]') ?? null;
+      setMenu(
+        items.length
+          ? { x: event.clientX, y: event.clientY, items }
+          : undefined,
+      );
+    },
+    [getContextMenuItems, selectedPaths, onSelect, onInspect],
+  );
+
+  const handleBackgroundMenu = useCallback<MouseEventHandler<HTMLDivElement>>(
+    (event) => {
+      if (
+        !getContextMenuItems ||
+        !(event.target instanceof Element) ||
+        !event.currentTarget.contains(event.target) ||
+        event.target.closest('[role="treeitem"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      onClickOutside?.();
+      const items = getContextMenuItems(undefined, []);
+      returnFocus.current =
+        containerRef.current?.querySelector('[role="tree"]') ?? null;
+      setMenu(
+        items.length
+          ? { x: event.clientX, y: event.clientY, items }
+          : undefined,
+      );
+    },
+    [getContextMenuItems, onClickOutside],
+  );
+
+  const handleKeyDown = useCallback<NonNullable<AntdTreeProps['onKeyDown']>>(
+    (event) => {
+      if (!(
+        event.key === 'ContextMenu' ||
+        (event.shiftKey && event.key === 'F10')
+      )) {
+        return;
+      }
+      const tree = containerRef.current?.querySelector('[role="tree"]');
+      const activeId = tree?.getAttribute('aria-activedescendant');
+      const row =
+        (activeId && document.getElementById(activeId)) ||
+        tree?.querySelector('[role="treeitem"][aria-selected="true"]');
+      const title = row && row.querySelector('.ant-tree-node-content-wrapper');
+      if (!title) {
+        return;
+      }
+      event.preventDefault();
+      const rect = title.getBoundingClientRect();
+      title.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: rect.left,
+          clientY: rect.bottom,
+        }),
+      );
+    },
+    [],
+  );
+
+  const handleMenuClose = useCallback(() => setMenu(undefined), []);
+  const focusTree = useCallback(() => returnFocus.current?.focus(), []);
+
   const getContainer = useCallback(
     () => containerRef.current as HTMLDivElement,
     [],
   );
 
   return (
-    <ListWrapper ref={containerRef} onClickOutside={onClickOutside}>
+    <ListWrapper
+      ref={containerRef}
+      onContextMenu={getContextMenuItems && handleBackgroundMenu}
+      onClickOutside={onClickOutside}
+    >
       <AntdTree.DirectoryTree
         className={cx(styles.tree, className)}
         styles={defaultStyles}
@@ -197,7 +301,10 @@ export const Tree: FC<TreeProps> = ({
         expandedKeys={expandedKeys}
         selectedKeys={selectedKeys}
         onSelect={handleSelect}
+        onRightClick={getContextMenuItems && handleRightClick}
+        onKeyDown={getContextMenuItems && handleKeyDown}
         onExpand={handleExpand}
+        allowDrop={allowDrop}
         onDrop={handleDrop}
         treeData={parsedTreeData}
         expandAction="doubleClick"
@@ -213,6 +320,13 @@ export const Tree: FC<TreeProps> = ({
         showIcon={showIcon}
         switcherIcon={<Icon icon={<CaretDown />} />}
       />
+      {menu && (
+        <ContextMenu
+          {...menu}
+          onClose={handleMenuClose}
+          returnFocus={focusTree}
+        />
+      )}
     </ListWrapper>
   );
 };

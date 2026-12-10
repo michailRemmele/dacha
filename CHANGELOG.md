@@ -17,8 +17,18 @@ Releases made before this file existed are recorded in the
 - Engine template instances store a root ID, name, template ID and field overrides.
   Templates can nest other templates and derive variants. Inherited actors have stable
   instance-qualified IDs. Only instance roots carry `Actor.templateId`.
+- The Workbench Explorer offers copy, cut, paste and delete in the context menus of scenes,
+  actors, templates and assets where applicable. Paste on empty space targets the collection
+  root or the open scene for actors. Template menus also create children and variants.
+  New children take inherited sibling names into account. Moving actors between scenes
+  keeps the cut selection available when actor IDs collide. Undoing a template deletion
+  restores its instances and preserves independent edits to surviving actors.
 - Workbench shows inherited children and effective component values in the scene preview, Explorer
   and inspector. Actor reference fields can select inherited children by runtime ID.
+  Removing a selected inherited child clears its selection and canvas frame.
+- Dragging a root template onto another template nests an instance. The canvas places
+  variants and nested templates using the same overrides as the inspector. Instances can add
+  and remove components locally. Undo restores the previous hierarchy or component values.
 - Editing an inherited component field in the Workbench inspector saves a local override.
   Custom widgets and dynamic field options read the effective values. Undoing a field edit
   preserves edits to other fields made in the animation editor. Clearing a single script

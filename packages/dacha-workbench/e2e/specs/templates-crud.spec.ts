@@ -16,7 +16,7 @@ test('deleting a template removes it from the tree', async ({ editor }) => {
   await expect(explorer.nodes('Template')).toHaveCount(0);
 });
 
-test('moving a template with instances keeps the editor working', async ({
+test('moving a template child keeps scene instances working', async ({
   editor,
 }) => {
   const { explorer } = editor;
@@ -27,13 +27,15 @@ test('moving a template with instances keeps the editor working', async ({
   await explorer.open('space-level');
   await explorer.openTab('Templates');
 
-  await explorer.select('player');
+  await explorer.nodes('player').click({ button: 'right' });
+  await editor.window.getByRole('menuitem', { name: 'Add child' }).click();
+  await explorer.open('player');
+  await explorer.select('playerHitBox');
   await explorer.cut();
-  await explorer.select('terrain');
+  await explorer.select('Template');
   await explorer.paste();
-
-  await explorer.expand('terrain');
-  await expect(explorer.nodes('player')).toHaveCount(1);
+  await explorer.expand('Template');
+  await expect(explorer.nodes('playerHitBox')).toHaveCount(1);
 
   await explorer.openTab('Scenes');
   await explorer.select('player_1');

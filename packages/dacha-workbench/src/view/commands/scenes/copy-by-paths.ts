@@ -1,3 +1,5 @@
+import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
+import { appendHierarchyValues } from '../hierarchy-values';
 import { uuid } from '../../../utils/uuid';
 import type { SceneConfig, ActorConfig } from 'dacha';
 
@@ -8,7 +10,6 @@ import type {
   GetStateFn,
 } from '../../hooks/use-commander';
 import { getUniqueName } from '../../../utils/get-unique-name';
-import { addValues } from '..';
 import { SCENE_PATH_LENGTH } from '../../../consts/paths';
 import { remapReferences } from '../../../utils/remap-references';
 
@@ -18,6 +19,9 @@ const updateIds = (actor: ActorConfig, idMap: IdMap): void => {
   const id = uuid();
   idMap.set(actor.id, id);
   actor.id = id;
+  for (const entry of Object.values(actor.overrides ?? {})) {
+    entry?.addedChildren?.forEach((child) => updateIds(child, idMap));
+  }
   actor.children?.forEach((child) => updateIds(child, idMap));
 };
 
@@ -67,8 +71,8 @@ export const copyByPaths =
   ): void => {
     const isActorDestination = destinationPath.at(-1) !== 'scenes';
     const idMap: IdMap = new Map();
-    const destination = getState(destinationPath);
-    if (!Array.isArray(destination)) {
+    const destination = resolveHierarchyDestination(getState, destinationPath);
+    if (!destination) {
       return;
     }
 
@@ -88,7 +92,7 @@ export const copyByPaths =
         }
         return acc;
       },
-      { values: [] as unknown[], parent: destination.slice(0) },
+      { values: [] as unknown[], parent: destination.visibleChildren.slice() },
     );
 
     if (values.length) {
@@ -101,6 +105,6 @@ export const copyByPaths =
         },
         idMap,
       );
-      dispatch(addValues(destinationPath, values));
+      dispatch(appendHierarchyValues(destination.savedListPath, values));
     }
   };

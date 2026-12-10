@@ -1,17 +1,69 @@
-import type { SceneConfig } from 'dacha';
+import type { ActorConfig, SceneConfig, TemplateConfig } from 'dacha';
 
-import { setValue, deleteByPaths } from '..';
+import { deleteValue } from '..';
 import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
-import type { DispatchFn, GetStateFn } from '../../hooks/use-commander';
+import type { ThunkFn } from '../../hooks/use-commander';
+import { canDeleteTemplates } from './utils';
 
-import { removeActors } from './utils';
+function collectInstancePaths(
+  actors: ActorConfig[],
+  listPath: string[],
+  templateIds: Set<string>,
+  paths: string[][],
+): void {
+  for (const actor of actors) {
+    const path = listPath.concat('id:' + actor.id);
+    if (actor.templateId === undefined) {
+      collectInstancePaths(
+        actor.children,
+        path.concat('children'),
+        templateIds,
+        paths,
+      );
+      continue;
+    }
+
+    if (templateIds.has(actor.templateId)) {
+      paths.push(path);
+      continue;
+    }
+
+    for (const [target, override] of Object.entries(actor.overrides)) {
+      if (override?.addedChildren) {
+        const children = path.concat('overrides', target, 'addedChildren');
+        collectInstancePaths(
+          override.addedChildren,
+          children,
+          templateIds,
+          paths,
+        );
+      }
+    }
+  }
+}
 
 export const deleteTemplates =
-  (paths: string[][]) =>
-  (dispatch: DispatchFn, getState: GetStateFn): void => {
-    const templateIds = new Set(paths.map((path) => getIdByPath(path)));
-    const scenes = getState(['scenes']) as SceneConfig[];
+  (paths: string[][]): ThunkFn =>
+  (dispatch, read) => {
+    const templates = read(['templates']) as TemplateConfig[];
+    if (!canDeleteTemplates(templates, paths)) {
+      return;
+    }
 
-    dispatch(setValue(['scenes'], removeActors(scenes, templateIds)));
-    dispatch(deleteByPaths(paths, true));
+    const templateIds = new Set(
+      paths.filter((path) => path.length === 2).map(getIdByPath),
+    );
+    const removals: string[][] = [];
+    if (templateIds.size > 0) {
+      const scenes = read(['scenes']) as SceneConfig[];
+      for (const scene of scenes) {
+        const actors = ['scenes', 'id:' + scene.id, 'actors'];
+        collectInstancePaths(scene.actors, actors, templateIds, removals);
+      }
+    }
+
+    removals.push(...paths);
+    for (const [index, path] of removals.entries()) {
+      dispatch(deleteValue(path, index > 0));
+    }
   };

@@ -12,164 +12,141 @@
         {
           "id": "1",
           "name": "background_1",
-          "children": [],
-          "components": [
-            {
-              "name": "Transform",
-              "config": {
-                "rotation": 0,
-                "offset": {
-                  "x": 1,
-                  "y": 0
-                },
-                "scale": {
-                  "x": 1,
-                  "y": 1
+          "templateId": "b57c1df3-0145-49c8-b400-7fa06931f941",
+          "overrides": {
+            "": {
+              "components": {
+                "Transform": {
+                  "offset": {
+                    "x": 1,
+                    "y": 0
+                  }
                 }
               }
             }
-          ],
-          "templateId": "b57c1df3-0145-49c8-b400-7fa06931f941"
+          }
         },
         {
           "id": "2",
           "name": "terrain_1",
-          "children": [],
-          "components": [
-            {
-              "name": "Transform",
-              "config": {
-                "rotation": 0,
-                "offset": {
-                  "x": 0,
-                  "y": 0
-                },
-                "scale": {
-                  "x": 1,
-                  "y": 1
-                }
-              }
-            }
-          ],
-          "templateId": "02980f67-2d31-4500-9e4f-9062807e4af1"
+          "templateId": "02980f67-2d31-4500-9e4f-9062807e4af1",
+          "overrides": {}
         },
         {
           "id": "3",
           "name": "player_1",
-          "children": [
-            {
-              "id": "3.1",
-              "name": "mainCamera",
-              "children": [],
-              "components": [
+          "templateId": "f5519adc-bcf6-46a6-8eee-ccfde61289a5",
+          "overrides": {
+            "": {
+              "components": {
+                "Transform": {
+                  "offset": {
+                    "x": 55,
+                    "y": 30
+                  }
+                }
+              },
+              "addedComponents": [
                 {
-                  "name": "Transform",
+                  "name": "KeyboardControl",
                   "config": {
-                    "rotation": 0,
-                    "offset": {
-                      "x": 0,
-                      "y": 0
+                    "inputEventBindings": [
+                      {
+                        "id": "926f76fd-50e2-4783-a6ff-8cbede1c3fce",
+                        "key": "KeyW",
+                        "pressed": true,
+                        "keepEmit": true,
+                        "eventType": "Movement",
+                        "attrs": [
+                          {
+                            "id": "996ba61b-507a-4030-aa89-009854b928e5",
+                            "name": "angle",
+                            "type": "number",
+                            "value": 270
+                          }
+                        ]
+                      },
+                      {
+                        "id": "33cded5b-f3e8-41f2-9c0c-bc473e79e0e2",
+                        "key": "KeyA",
+                        "pressed": true,
+                        "keepEmit": true,
+                        "eventType": "Movement",
+                        "attrs": [
+                          {
+                            "id": "46a78e5f-0872-4ae0-b7cd-bafe5938ed5d",
+                            "name": "angle",
+                            "type": "number",
+                            "value": 180
+                          }
+                        ]
+                      },
+                      {
+                        "id": "de0cda01-8c99-493c-88ff-efac3c80c0e5",
+                        "key": "KeyS",
+                        "pressed": true,
+                        "keepEmit": true,
+                        "eventType": "Movement",
+                        "attrs": [
+                          {
+                            "id": "c9508922-69c8-4fb5-8717-3a3eb7b799b3",
+                            "name": "angle",
+                            "type": "number",
+                            "value": 90
+                          }
+                        ]
+                      },
+                      {
+                        "id": "e13331a9-59eb-4412-9292-bd743e3b14fd",
+                        "key": "KeyD",
+                        "pressed": true,
+                        "keepEmit": true,
+                        "eventType": "Movement",
+                        "attrs": [
+                          {
+                            "id": "50539a91-0f39-436c-9efc-a5ac0f766e3d",
+                            "name": "angle",
+                            "type": "number",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "addedChildren": [
+                {
+                  "id": "3.1",
+                  "name": "mainCamera",
+                  "children": [],
+                  "components": [
+                    {
+                      "name": "Transform",
+                      "config": {
+                        "rotation": 0,
+                        "offset": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "scale": {
+                          "x": 1,
+                          "y": 1
+                        }
+                      }
                     },
-                    "scale": {
-                      "x": 1,
-                      "y": 1
+                    {
+                      "name": "Camera",
+                      "config": {
+                        "zoom": 4,
+                        "current": true
+                      }
                     }
-                  }
-                },
-                {
-                  "name": "Camera",
-                  "config": {
-                    "zoom": 4,
-                    "current": true
-                  }
+                  ]
                 }
               ]
             }
-          ],
-          "components": [
-            {
-              "name": "Transform",
-              "config": {
-                "rotation": 0,
-                "offset": {
-                  "x": 55,
-                  "y": 30
-                },
-                "scale": {
-                  "x": 1,
-                  "y": 1
-                }
-              }
-            },
-            {
-              "name": "KeyboardControl",
-              "config": {
-                "inputEventBindings": [
-                  {
-                    "id": "926f76fd-50e2-4783-a6ff-8cbede1c3fce",
-                    "key": "KeyW",
-                    "pressed": true,
-                    "keepEmit": true,
-                    "eventType": "Movement",
-                    "attrs": [
-                      {
-                        "id": "996ba61b-507a-4030-aa89-009854b928e5",
-                        "name": "angle",
-                        "type": "number",
-                        "value": 270
-                      }
-                    ]
-                  },
-                  {
-                    "id": "33cded5b-f3e8-41f2-9c0c-bc473e79e0e2",
-                    "key": "KeyA",
-                    "pressed": true,
-                    "keepEmit": true,
-                    "eventType": "Movement",
-                    "attrs": [
-                      {
-                        "id": "46a78e5f-0872-4ae0-b7cd-bafe5938ed5d",
-                        "name": "angle",
-                        "type": "number",
-                        "value": 180
-                      }
-                    ]
-                  },
-                  {
-                    "id": "de0cda01-8c99-493c-88ff-efac3c80c0e5",
-                    "key": "KeyS",
-                    "pressed": true,
-                    "keepEmit": true,
-                    "eventType": "Movement",
-                    "attrs": [
-                      {
-                        "id": "c9508922-69c8-4fb5-8717-3a3eb7b799b3",
-                        "name": "angle",
-                        "type": "number",
-                        "value": 90
-                      }
-                    ]
-                  },
-                  {
-                    "id": "e13331a9-59eb-4412-9292-bd743e3b14fd",
-                    "key": "KeyD",
-                    "pressed": true,
-                    "keepEmit": true,
-                    "eventType": "Movement",
-                    "attrs": [
-                      {
-                        "id": "50539a91-0f39-436c-9efc-a5ac0f766e3d",
-                        "name": "angle",
-                        "type": "number",
-                        "value": 0
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ],
-          "templateId": "f5519adc-bcf6-46a6-8eee-ccfde61289a5"
+          }
         }
       ]
     },

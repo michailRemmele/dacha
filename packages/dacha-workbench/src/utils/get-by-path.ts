@@ -28,6 +28,7 @@ export const getByPath = (data: unknown, path: readonly string[]): unknown => {
       if (index === -1) return undefined;
       value = value[index];
     } else if (isObject(value)) {
+      if (!Object.hasOwn(value, key)) return undefined;
       value = value[key];
     } else {
       return undefined;

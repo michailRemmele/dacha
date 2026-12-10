@@ -1,51 +1,89 @@
-import type { ExplorerEntity } from '../../../types/explorer-entity'
-import type { DispatchFn, GetStateFn } from '../../hooks/use-commander'
-import { getUniqueName } from '../../../utils/get-unique-name'
-import { addValues, deleteByPaths } from '..'
-import { SCENE_PATH_LENGTH } from '../../../consts/paths'
+import type {
+  ActorConfig,
+  ResolvedActorConfig,
+  SceneConfig,
+  TemplateConfig,
+} from 'dacha';
+import { SCENE_PATH_LENGTH } from '../../../consts/paths';
+import { getTemplateResolver } from '../../../utils/get-template-resolver';
+import { getUniqueName } from '../../../utils/get-unique-name';
+import type { GetStateFn, ThunkFn } from '../../hooks/use-commander';
+import { deleteByPaths } from '../base/delete-by-paths';
+import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
+import { appendHierarchyValues } from '../hierarchy-values';
 
-const getDuplicate = (entity: unknown, parent: unknown): unknown => {
-  const duplicate = structuredClone(entity as ExplorerEntity)
-  duplicate.name = getUniqueName(duplicate.name, parent as ExplorerEntity[])
-
-  return duplicate
-}
-
-const isPathCorrect = (path: string[], isActorDestination: boolean): boolean => {
-  if (isActorDestination) {
-    return path.length > SCENE_PATH_LENGTH
+function collectIds(actor: ResolvedActorConfig, ids: Set<string>): boolean {
+  if (ids.has(actor.id)) {
+    return false;
   }
-  return path.length === SCENE_PATH_LENGTH
+  ids.add(actor.id);
+  return actor.children.every((child) => collectIds(child, ids));
 }
 
-export const moveByPaths = (
+export function canMoveBetweenScenes(
+  read: GetStateFn,
   sourcePaths: string[][],
   destinationPath: string[],
-) => (
-  dispatch: DispatchFn,
-  getState: GetStateFn,
-): void => {
-  const isActorDestination = destinationPath.at(-1) !== 'scenes'
-  const destination = getState(destinationPath)
-  if (!Array.isArray(destination)) {
-    return
-  }
-
-  const filteredPaths = sourcePaths.filter((path) => isPathCorrect(path, isActorDestination))
-
-  const { values } = filteredPaths.reduce((acc, path) => {
-    const value = getState(path)
-    if (value) {
-      const duplicate = getDuplicate(value, acc.parent)
-
-      acc.values.push(duplicate)
-      acc.parent.push(duplicate)
+): boolean {
+  const incoming: ActorConfig[] = [];
+  for (const path of sourcePaths) {
+    if (path.length > SCENE_PATH_LENGTH && path[1] !== destinationPath[1]) {
+      const actor = read(path) as ActorConfig | undefined;
+      if (!actor) {
+        return false;
+      }
+      incoming.push(actor);
     }
-    return acc
-  }, { values: [] as unknown[], parent: destination.slice(0) })
-
-  if (values.length) {
-    dispatch(deleteByPaths(filteredPaths))
-    dispatch(addValues(destinationPath, values, true))
   }
+  if (incoming.length === 0) {
+    return true;
+  }
+
+  const scenePath = destinationPath.slice(0, SCENE_PATH_LENGTH);
+  const scene = read(scenePath) as SceneConfig | undefined;
+  if (!scene) {
+    return false;
+  }
+
+  const resolver = getTemplateResolver(read(['templates']) as TemplateConfig[]);
+  const ids = new Set<string>();
+  for (const actor of [...scene.actors, ...incoming]) {
+    if (!collectIds(resolver.resolve(actor), ids)) {
+      return false;
+    }
+  }
+  return true;
 }
+
+export const moveByPaths =
+  (sourcePaths: string[][], destinationPath: string[]): ThunkFn =>
+  (dispatch, read) => {
+    const destination = resolveHierarchyDestination(read, destinationPath);
+    if (!destination) {
+      return;
+    }
+    const movingScenes = destinationPath.length === 1;
+    const siblings = destination.visibleChildren.slice();
+    const paths: string[][] = [];
+    const moved: (SceneConfig | ActorConfig)[] = [];
+
+    for (const path of sourcePaths) {
+      if ((path.length === SCENE_PATH_LENGTH) !== movingScenes) {
+        continue;
+      }
+      const entity = read(path) as SceneConfig | ActorConfig | undefined;
+      if (!entity) {
+        continue;
+      }
+      const value = { ...entity, name: getUniqueName(entity.name, siblings) };
+      paths.push(path);
+      siblings.push(value);
+      moved.push(value);
+    }
+
+    if (!paths.length || !canMoveBetweenScenes(read, paths, destinationPath)) {
+      return;
+    }
+    dispatch(deleteByPaths(paths));
+    dispatch(appendHierarchyValues(destination.savedListPath, moved, true));
+  };

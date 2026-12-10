@@ -1,10 +1,9 @@
 import { uuid } from './uuid'
-import type { TemplateConfig, ActorConfig } from 'dacha'
+import type { TemplateConfig, TemplatedActorConfig } from 'dacha'
 
-export const buildActorConfig = (template: TemplateConfig): ActorConfig => ({
+export const buildActorConfig = (template: TemplateConfig): TemplatedActorConfig => ({
   id: uuid(),
   templateId: template.id,
   name: template.name,
-  components: [],
-  children: template.children?.map((child) => buildActorConfig(child)),
+  overrides: {},
 })

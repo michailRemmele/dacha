@@ -18,7 +18,12 @@ export const setByKey = (
     return true;
   }
   if (typeof container === 'object' && container !== null) {
-    (container as Data)[key] = value;
+    Object.defineProperty(container, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
     return true;
   }
   return false;
@@ -37,7 +42,11 @@ export const deleteByKey = (
     container.splice(index, 1);
     return true;
   }
-  if (typeof container === 'object' && container !== null && key in container) {
+  if (
+    typeof container === 'object' &&
+    container !== null &&
+    Object.hasOwn(container, key)
+  ) {
     delete (container as Data)[key];
     return true;
   }
@@ -80,7 +89,11 @@ export const getImmutable = (
         index + 1,
       );
     }
-  } else if (typeof copyData === 'object' && copyData !== null) {
+  } else if (
+    typeof copyData === 'object' &&
+    copyData !== null &&
+    Object.hasOwn(copyData, key)
+  ) {
     return getImmutable(copyData[key], path, copyData, key, index + 1);
   }
 

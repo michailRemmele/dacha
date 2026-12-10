@@ -43,7 +43,7 @@ const copy = (ids: string[]): TemplateConfig[] => {
 };
 
 const creatureOf = (template: TemplateConfig): unknown =>
-  template.components[0].config.creature;
+  template.components?.[0].config.creature;
 
 describe('templates copyByPaths', () => {
   it('points a copied hive at the creature copied with it', () => {
