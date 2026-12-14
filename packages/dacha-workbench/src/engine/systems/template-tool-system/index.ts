@@ -4,7 +4,7 @@ import type {
   Point,
   Scene,
   SceneSystemOptions,
-  TemplateConfig,
+  TemplateDefinition,
   Actor,
 } from 'dacha';
 import type { MouseControlEvent } from 'dacha/events';
@@ -164,7 +164,7 @@ export class TemplateToolSystem extends SceneSystem {
       return;
     }
 
-    const templates = this.configStore.get(['templates']) as TemplateConfig[];
+    const templates = this.configStore.get(['templates']) as TemplateDefinition[];
     const tool = getTool(this.world);
 
     const selectedId = tool.features.templateId.value;
@@ -185,7 +185,7 @@ export class TemplateToolSystem extends SceneSystem {
       return;
     }
 
-    const templates = this.configStore.get(['templates']) as TemplateConfig[];
+    const templates = this.configStore.get(['templates']) as TemplateDefinition[];
     const selection = tool.features.templateId;
     if (!templates.some((template) => template.id === selection.value)) {
       selection.value = templates[0]?.id;

@@ -1,4 +1,4 @@
-import type { Point, TemplateConfig } from 'dacha';
+import type { Point, TemplateDefinition } from 'dacha';
 import { ROOT_SCOPE } from '../../../consts/scopes';
 import type { CommanderStore } from '../../../store';
 import { ActorEdits } from '../../../actor-config/edit-list';
@@ -14,7 +14,7 @@ export function placeTemplate(
 ): void {
   const read = (path: string[]): unknown => store.get(path);
   const template = store.get(['templates', 'id:' + templateId]) as
-    TemplateConfig | undefined;
+    TemplateDefinition | undefined;
   const destination = resolveHierarchyDestination(read, childrenPath);
   if (!template || !destination) {
     return;

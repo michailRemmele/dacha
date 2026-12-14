@@ -1,7 +1,7 @@
 import { uuid } from './uuid'
-import type { TemplateConfig, TemplatedActorConfig } from 'dacha'
+import type { TemplateDefinition, TemplatedActorDefinition } from 'dacha'
 
-export const buildActorConfig = (template: TemplateConfig): TemplatedActorConfig => ({
+export const buildActorConfig = (template: TemplateDefinition): TemplatedActorDefinition => ({
   id: uuid(),
   templateId: template.id,
   name: template.name,

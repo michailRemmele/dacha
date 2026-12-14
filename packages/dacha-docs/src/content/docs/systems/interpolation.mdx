@@ -29,7 +29,7 @@ between its previous and current physics positions, so movement appears continuo
 import { Engine, Interpolator, Interpolation } from 'dacha';
 
 const engine = new Engine({
-  config,
+  game,
   systems: [Interpolator, ...gameSystems],
   components: [Interpolation, ...gameComponents],
   assets: [],

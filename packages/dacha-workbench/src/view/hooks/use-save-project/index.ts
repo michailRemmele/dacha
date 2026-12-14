@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { Config } from 'dacha'
+import type { GameDefinition } from 'dacha'
 
 import { useStore } from '../use-store'
 
@@ -11,8 +11,8 @@ export const useSaveProject = (): UseSaveProjectReturn => {
   const store = useStore()
 
   const save = useCallback(() => {
-    const projectConfig = store.get([]) as Config
-    window.electron.saveProjectConfig(projectConfig)
+    const game = store.get([]) as GameDefinition
+    window.electron.saveGameDefinition(game)
   }, [store])
 
   return { save }

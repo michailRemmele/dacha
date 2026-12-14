@@ -1,4 +1,4 @@
-import type { ResolvedActorConfig, Scene } from 'dacha';
+import type { ResolvedActorDefinition, Scene } from 'dacha';
 
 import { ALLOWED_COMPONENTS } from './consts';
 
@@ -10,8 +10,8 @@ const ALLOWED_COMPONENT_NAMES = new Set(
  * Leaves only necessary components to display actor in scene viewer
  */
 export const filterPreviewComponents = (
-  entity: ResolvedActorConfig,
-): ResolvedActorConfig => ({
+  entity: ResolvedActorDefinition,
+): ResolvedActorDefinition => ({
   ...entity,
   children: entity.children.map(filterPreviewComponents),
   components: entity.components.filter((component) =>

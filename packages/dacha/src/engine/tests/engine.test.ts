@@ -1,5 +1,5 @@
 import type {
-  Config,
+  GameDefinition,
   Scene,
   ComponentConfig,
   BehaviorConfig,
@@ -75,12 +75,12 @@ describe('Engine', () => {
         entered = scene;
       }
     }
-    const config: Config = {
+    const game: GameDefinition = {
       ...fixture,
       systems: [{ name: 'Probe', options: {} }],
     };
     const engine = new Engine({
-      config,
+      game,
       systems: [Probe],
       components: [Sprite, AudioSource],
       assets: [],
@@ -115,9 +115,22 @@ describe('Engine', () => {
     }
   });
 
+  it('rejects a game without a start scene', async () => {
+    const engine = new Engine({
+      game: { ...fixture, startSceneId: null },
+      systems: [],
+      components: [],
+      assets: [],
+    });
+
+    await expect(engine.play()).rejects.toThrow(
+      "Can't start the engine without starting scene. Please specify start scene id.",
+    );
+  });
+
   it('throws if an asset class is missing assetName', async () => {
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [],
         templates: [],
         systems: [],
@@ -135,9 +148,9 @@ describe('Engine', () => {
     );
   });
 
-  it('registers config asset records into the registry handed to systems', async () => {
+  it('registers game asset records into the registry handed to systems', async () => {
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [{ id: 'scene-1', name: 'Scene 1', actors: [] }],
         templates: [],
         systems: [{ name: 'assets-capturing-system', options: {} }],
@@ -181,7 +194,7 @@ describe('Engine', () => {
 
     const dependencies = { value: 1 };
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [{ id: 'scene-1', name: 'Scene 1', actors: [] }],
         templates: [],
         systems: [{ name: 'dependencies-capturing-system', options: {} }],
@@ -209,7 +222,7 @@ describe('Engine', () => {
       { name: 'Behaviors', config: { list: list(sound) } },
     ];
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [
           {
             id: 'level',
@@ -286,7 +299,7 @@ describe('Engine', () => {
 
   it('loads assets referenced by scripts passed to a system with with()', async () => {
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [
           {
             id: 'scene-1',

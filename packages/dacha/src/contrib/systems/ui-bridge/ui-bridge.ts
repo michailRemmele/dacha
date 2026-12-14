@@ -34,7 +34,7 @@ export interface UIBridgeDependencies {
  * @example
  * ```ts
  * const engine = new Engine({
- *   config,
+ *   game,
  *   systems: [
  *     UIBridge.with({ loadUI: () => import('./ui') }),
  *     ...gameSystems,

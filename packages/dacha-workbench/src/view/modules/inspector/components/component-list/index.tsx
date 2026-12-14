@@ -5,7 +5,7 @@ import {
   FC,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ActorConfig } from 'dacha'
+import type { ActorDefinition } from 'dacha'
 
 import { EntityList } from '../entity-list'
 import { InspectedEntityContext, SchemasContext } from '../../../../providers'
@@ -17,7 +17,7 @@ export const ComponentList: FC = () => {
   const { path = [] } = useContext(InspectedEntityContext)
   const { components: availableComponents } = useContext(SchemasContext)
 
-  const { components = [] } = useConfig(path) as ActorConfig
+  const { components = [] } = useConfig(path) as ActorDefinition
 
   const addedComponents = useMemo(() => components.reduce(
     (acc, component) => acc.add(component.name),

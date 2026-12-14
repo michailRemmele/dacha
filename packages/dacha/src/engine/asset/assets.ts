@@ -1,7 +1,7 @@
-import type { AssetConfig, SystemConfig } from '../types';
+import type { AssetDefinition, SystemConfig } from '../types';
 import type { ReferenceType } from '../decorators';
 import type { Reference, ReferenceWalker } from '../reference';
-import type { ResolvedActorConfig } from '../template/resolve';
+import type { ResolvedActorDefinition } from '../template/resolve';
 import type { Templates } from '../template';
 
 import { Asset } from './asset';
@@ -21,7 +21,7 @@ export interface AssetSources {
    */
   templates?: string[];
   /** @internal */
-  actors?: ResolvedActorConfig[];
+  actors?: ResolvedActorDefinition[];
   /** @internal */
   systems?: SystemConfig[];
 }
@@ -66,14 +66,14 @@ export interface AssetAcquireOptions {
  */
 export interface AssetsOptions {
   assetClasses?: AssetConstructor[];
-  configs?: AssetConfig[];
+  configs?: AssetDefinition[];
   templates: Templates;
   walker: ReferenceWalker;
 }
 
 interface AssetEntry {
   asset: Asset;
-  config: AssetConfig;
+  config: AssetDefinition;
 }
 
 const PRELOAD_TYPES: ReferenceType[] = ['asset', 'template'];
@@ -126,7 +126,7 @@ export class Assets {
    *
    * @internal
    */
-  register(config: AssetConfig): void {
+  register(config: AssetDefinition): void {
     const previous = this.storage.get(config.id)?.asset;
     const asset = this.createAsset(config);
 
@@ -413,7 +413,7 @@ export class Assets {
     });
   }
 
-  private createAsset(config: AssetConfig): Asset {
+  private createAsset(config: AssetDefinition): Asset {
     const AssetClass = this.assetClasses.get(config.kind);
 
     if (!AssetClass) {

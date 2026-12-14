@@ -1,32 +1,28 @@
 const fs = require('fs')
-const path = require('path')
 const crypto = require('crypto')
 
 const { saveFile, readFile } = require('./file-system')
-const getEditorConfig = require('./get-editor-config')
+const getWorkbenchConfig = require('./get-workbench-config')
 
-const { projectConfig } = getEditorConfig()
+const { gameFile } = getWorkbenchConfig()
 
 const PROJECT_UPDATE_HASH_PATH = '.dacha/hash'
 
-const saveProjectConfig = (config) => {
-  const data = JSON.stringify(config, null, 2)
+const saveGameDefinition = (game) => {
+  const data = JSON.stringify(game, null, 2)
 
   const hashSum = crypto.createHash('sha256')
   hashSum.update(Buffer.from(data))
 
   saveFile(PROJECT_UPDATE_HASH_PATH, hashSum.digest('hex'))
 
-  fs.writeFileSync(
-    path.resolve(projectConfig),
-    data,
-  )
+  fs.writeFileSync(gameFile, data)
 }
 
-const getProjectConfig = () => {
-  const configData = fs.readFileSync(path.resolve(projectConfig))
+const getGameDefinition = () => {
+  const data = fs.readFileSync(gameFile)
 
-  return JSON.parse(configData)
+  return JSON.parse(data)
 }
 
 const getLastUpdateHash = () => {
@@ -36,10 +32,10 @@ const getLastUpdateHash = () => {
 }
 
 const getCurrentHash = () => {
-  const fileBuffer = fs.readFileSync(path.resolve(projectConfig))
+  const fileBuffer = fs.readFileSync(gameFile)
 
   if (fileBuffer.length === 0) {
-    throw new Error('Error while calculating project config hash. File is empty')
+    throw new Error('Error while calculating game file hash. File is empty')
   }
 
   const hashSum = crypto.createHash('sha256')
@@ -49,8 +45,8 @@ const getCurrentHash = () => {
 }
 
 module.exports = {
-  saveProjectConfig,
-  getProjectConfig,
+  saveGameDefinition,
+  getGameDefinition,
   getLastUpdateHash,
   getCurrentHash,
 }

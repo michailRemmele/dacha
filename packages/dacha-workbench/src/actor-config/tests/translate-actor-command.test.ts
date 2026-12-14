@@ -1,7 +1,7 @@
 import {
   TemplateResolver,
-  type ActorConfig,
-  type ResolvedActorConfig,
+  type ActorDefinition,
+  type ResolvedActorDefinition,
 } from 'dacha';
 import { CREATE_IF_MISSING, DELETE_BY_PATHS } from '../../command-types';
 import { createActorConfigView } from '..';
@@ -14,13 +14,13 @@ import { translateActorCommand } from '../translate-command';
 import { findOwner } from '../../utils/entity-paths/find-owner';
 
 test('fields on a locally nested instance and its added component go to their saved owner', () => {
-  const base: ActorConfig = {
+  const base: ActorDefinition = {
     id: 'base',
     name: 'Base',
     components: [],
     children: [{ id: 'leaf', name: 'Leaf', components: [], children: [] }],
   };
-  const nested: ActorConfig = {
+  const nested: ActorDefinition = {
     id: 'nested',
     name: 'Nested',
     templateId: 'base',
@@ -28,7 +28,7 @@ test('fields on a locally nested instance and its added component go to their sa
       leaf: { addedComponents: [{ name: 'Health', config: { hp: 3 } }] },
     },
   };
-  const root: ActorConfig = {
+  const root: ActorDefinition = {
     id: 'outer',
     name: 'Outer',
     templateId: 'base',
@@ -40,11 +40,11 @@ test('fields on a locally nested instance and its added component go to their sa
   const store = new CommanderStore({ actors: [root] } as unknown as Data);
   const resolver = new TemplateResolver([base]);
   const edit = (component: string, field: string, value: number): void => {
-    const saved = store.get(rootPath) as ActorConfig;
+    const saved = store.get(rootPath) as ActorDefinition;
     const selected = getByPath(
       resolver.resolve(saved),
       children,
-    ) as ResolvedActorConfig;
+    ) as ResolvedActorDefinition;
     const cmd = setValue(
       path.concat('components', 'name:' + component, 'config', field),
       value,
@@ -81,7 +81,7 @@ test('fields on a locally nested instance and its added component go to their sa
 
 test('a missing binding and undo of a new binding property both preserve inheritance', () => {
   const bindings = [{ id: 'jump' }];
-  const template: ActorConfig = {
+  const template: ActorDefinition = {
     id: 'base',
     name: 'Base',
     components: [
@@ -89,7 +89,7 @@ test('a missing binding and undo of a new binding property both preserve inherit
     ],
     children: [],
   };
-  const actor: ActorConfig = {
+  const actor: ActorDefinition = {
     id: 'a',
     name: 'Actor',
     templateId: 'base',
@@ -106,9 +106,9 @@ test('a missing binding and undo of a new binding property both preserve inherit
     'config',
     'inputEventBindings',
   ];
-  const resolve = (): ResolvedActorConfig =>
-    new TemplateResolver(store.get(['templates']) as ActorConfig[]).resolve(
-      store.get(path) as ActorConfig,
+  const resolve = (): ResolvedActorDefinition =>
+    new TemplateResolver(store.get(['templates']) as ActorDefinition[]).resolve(
+      store.get(path) as ActorDefinition,
     );
 
   const commands = translateActorCommand(
@@ -121,7 +121,7 @@ test('a missing binding and undo of a new binding property both preserve inherit
   store.dispatch({ scope: 'root', commands });
   expect(store.get([...path, 'overrides'])).toEqual({});
 
-  const saved = store.get(path) as ActorConfig;
+  const saved = store.get(path) as ActorDefinition;
   const setKey = setValue([...path, ...field, 'id:jump', 'key'], 'Space');
   const bindingEdit = translateActorCommand(
     setKey,
@@ -143,7 +143,7 @@ test('a missing binding and undo of a new binding property both preserve inherit
 });
 
 test('undo and redo of an inherited field preserve animation edits from the modal scope', () => {
-  const template: ActorConfig = {
+  const template: ActorDefinition = {
     id: 'base',
     name: 'Base',
     children: [],
@@ -152,7 +152,7 @@ test('undo and redo of an inherited field preserve animation edits from the moda
       { name: 'Animatable', config: { states: [] } },
     ],
   };
-  const actor: ActorConfig = {
+  const actor: ActorDefinition = {
     id: 'a',
     name: 'Actor',
     templateId: 'base',
@@ -167,7 +167,7 @@ test('undo and redo of an inherited field preserve animation edits from the moda
     field: string,
     value: unknown,
   ): void => {
-    const saved = store.get(path) as ActorConfig;
+    const saved = store.get(path) as ActorDefinition;
     const cmd = setValue(
       [...path, 'components', 'name:' + component, 'config', field],
       value,
@@ -197,7 +197,7 @@ test('undo and redo of an inherited field preserve animation edits from the moda
 
 test('one bulk edit restores an existing field override and removes a newly created one', () => {
   const component = 'Controls';
-  const base: ActorConfig = {
+  const base: ActorDefinition = {
     id: 'base',
     name: 'Base',
     children: [],
@@ -208,7 +208,7 @@ test('one bulk edit restores an existing field override and removes a newly crea
       },
     ],
   };
-  const root: ActorConfig = {
+  const root: ActorDefinition = {
     id: 'actor',
     name: 'Actor',
     templateId: 'base',
@@ -244,7 +244,7 @@ test('one bulk edit restores an existing field override and removes a newly crea
 });
 
 test('undo removes a Transform created by editing an implicit default on a plain actor', () => {
-  const root: ActorConfig = {
+  const root: ActorDefinition = {
     id: 'plain',
     name: 'Plain',
     components: [],
@@ -308,7 +308,7 @@ test('rename and undo an inherited child whose id is constructor', () => {
 });
 
 test('mixed bulk deletion prepares each override once and restores project and actor data together', () => {
-  const base: ActorConfig = {
+  const base: ActorDefinition = {
     id: 'base',
     name: 'Base',
     children: [],
@@ -320,7 +320,7 @@ test('mixed bulk deletion prepares each override once and restores project and a
       { name: 'Health', config: { hp: 3 } },
     ],
   };
-  const root: ActorConfig = {
+  const root: ActorDefinition = {
     id: 'a',
     name: 'A',
     templateId: 'base',
@@ -371,13 +371,13 @@ test('mixed bulk deletion prepares each override once and restores project and a
 });
 
 test('an unchanged local field and an unchanged inherited field both preserve history', () => {
-  const base: ActorConfig = {
+  const base: ActorDefinition = {
     id: 'base',
     name: 'Base',
     components: [{ name: 'Health', config: { hp: 3 } }],
     children: [],
   };
-  const instance: ActorConfig = {
+  const instance: ActorDefinition = {
     id: 'a',
     name: 'A',
     templateId: 'base',

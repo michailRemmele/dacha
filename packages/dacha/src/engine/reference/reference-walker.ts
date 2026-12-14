@@ -1,4 +1,4 @@
-import type { ResolvedActorConfig } from '../template/resolve';
+import type { ResolvedActorDefinition } from '../template/resolve';
 import { getSchema } from '../decorators';
 import type {
   Field,
@@ -7,11 +7,11 @@ import type {
   Schema,
 } from '../decorators';
 import type {
-  ActorConfig,
+  ActorDefinition,
   ComponentConfig,
-  AssetConfig,
+  AssetDefinition,
   SystemConfig,
-  TemplateConfig,
+  TemplateDefinition,
 } from '../types';
 
 const REFERENCE_TYPES = new Set<string>([
@@ -45,11 +45,11 @@ export interface ReferenceSources {
   /** System configurations; their options are read. */
   systems?: SystemConfig[];
   /** Saved or resolved actor configurations, including their children. */
-  actors?: (ActorConfig | ResolvedActorConfig)[];
+  actors?: (ActorDefinition | ResolvedActorDefinition)[];
   /** Template configurations, with their children. */
-  templates?: TemplateConfig[];
+  templates?: TemplateDefinition[];
   /** Asset configurations; their data is read. */
-  assets?: AssetConfig[];
+  assets?: AssetDefinition[];
 }
 
 /**
@@ -133,7 +133,7 @@ export class ReferenceWalker {
   }
 
   private visitEntity(
-    actor: ActorConfig | ResolvedActorConfig,
+    actor: ActorDefinition | ResolvedActorDefinition,
     visitor: ReferenceVisitor,
   ): void {
     if (actor.components !== undefined) {

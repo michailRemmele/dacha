@@ -1,9 +1,9 @@
 const { saveFile } = require('../file-system');
 
-const createBehavior = (editorConfig) => (name, path, type) => {
+const createBehavior = (workbenchConfig) => (name, path, type) => {
   const template = type
-    ? editorConfig.templates[type](name)
-    : editorConfig.templates.behavior(name);
+    ? workbenchConfig.templates[type](name)
+    : workbenchConfig.templates.behavior(name);
   saveFile(path, template);
 };
 

@@ -14,7 +14,7 @@ import {
 } from '../../decorators';
 import { Time } from '../../time';
 import { SceneLoadProgress } from '../../events';
-import type { SceneConfig, TemplateConfig } from '../../types';
+import type { SceneDefinition, TemplateDefinition } from '../../types';
 
 const events: string[] = [];
 
@@ -35,7 +35,7 @@ class View extends Component {
   @DefineField({ type: 'asset', kind: 'picture' }) picture!: string;
 }
 
-const template = (id: string, picture: string): TemplateConfig => ({
+const template = (id: string, picture: string): TemplateDefinition => ({
   id,
   name: id,
   components: [{ name: 'View', config: { picture } }],
@@ -77,7 +77,7 @@ class Probe extends SceneSystem {
 })
 class Backdrop extends SceneSystem {}
 
-const scene = (id: string, picture: string): SceneConfig => ({
+const scene = (id: string, picture: string): SceneDefinition => ({
   id,
   name: id,
   actors: [

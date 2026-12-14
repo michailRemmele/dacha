@@ -1,7 +1,7 @@
-import type { Config } from 'dacha';
+import type { GameDefinition } from 'dacha';
 import fixture from '../../../../tests/fixtures/template-overrides.json';
 
-export const templateProject: Config = structuredClone(fixture);
+export const templateProject: GameDefinition = structuredClone(fixture);
 const village = templateProject.scenes[0];
 const secondHouse = village.actors.find((actor) => actor.id === 'house-2');
 const smoke = templateProject.templates

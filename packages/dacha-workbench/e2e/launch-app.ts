@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { _electron as electron } from '@playwright/test';
-import type { Config } from 'dacha';
+import type { GameDefinition } from 'dacha';
 import type { ElectronApplication, Page } from '@playwright/test';
 
 const WORKBENCH_ROOT = path.resolve(__dirname, '..');
@@ -19,7 +19,7 @@ export interface LaunchedApp {
 }
 
 export const launchApp = async (
-  projectConfig?: Config,
+  game?: GameDefinition,
 ): Promise<LaunchedApp> => {
   // realpath: on macOS the temp dir is a symlink (/var → /private/var), and webpack
   // resolves the extension entry to the real path, missing the virtual module.
@@ -30,10 +30,10 @@ export const launchApp = async (
   const fixtureCopy = path.join(originalCwd, 'fixture');
   cpSync(SOURCE_FIXTURE, fixtureCopy, { recursive: true });
 
-  if (projectConfig) {
+  if (game) {
     writeFileSync(
       path.join(fixtureCopy, 'config.json'),
-      JSON.stringify(projectConfig),
+      JSON.stringify(game),
     );
   }
 
@@ -53,11 +53,11 @@ export const launchApp = async (
     }),
   );
 
-  const editorConfigPath = path.join(originalCwd, 'editor-config.json');
+  const workbenchConfigPath = path.join(originalCwd, 'editor-config.json');
   writeFileSync(
-    editorConfigPath,
+    workbenchConfigPath,
     JSON.stringify({
-      projectConfig: path.join(fixtureCopy, 'config.json'),
+      gameFile: path.join(fixtureCopy, 'config.json'),
       assetsRoot: fixtureCopy,
       contextRoot: path.join(fixtureCopy, 'src'),
       autoSave: false,
@@ -72,7 +72,7 @@ export const launchApp = async (
   const env = {
     ...process.env,
     NODE_ENV: 'production',
-    EDITOR_CONFIG: editorConfigPath,
+    EDITOR_CONFIG: workbenchConfigPath,
     ORIGINAL_CWD: originalCwd,
     DACHA_E2E: '1',
   } as Record<string, string>;

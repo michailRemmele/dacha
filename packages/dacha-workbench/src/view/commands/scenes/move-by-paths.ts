@@ -1,8 +1,8 @@
 import type {
-  ActorConfig,
-  ResolvedActorConfig,
-  SceneConfig,
-  TemplateConfig,
+  ActorDefinition,
+  ResolvedActorDefinition,
+  SceneDefinition,
+  TemplateDefinition,
 } from 'dacha';
 import { SCENE_PATH_LENGTH } from '../../../consts/paths';
 import { getTemplateResolver } from '../../../utils/get-template-resolver';
@@ -12,7 +12,7 @@ import { deleteByPaths } from '../base/delete-by-paths';
 import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
 import { appendHierarchyValues } from '../hierarchy-values';
 
-function collectIds(actor: ResolvedActorConfig, ids: Set<string>): boolean {
+function collectIds(actor: ResolvedActorDefinition, ids: Set<string>): boolean {
   if (ids.has(actor.id)) {
     return false;
   }
@@ -25,10 +25,10 @@ export function canMoveBetweenScenes(
   sourcePaths: string[][],
   destinationPath: string[],
 ): boolean {
-  const incoming: ActorConfig[] = [];
+  const incoming: ActorDefinition[] = [];
   for (const path of sourcePaths) {
     if (path.length > SCENE_PATH_LENGTH && path[1] !== destinationPath[1]) {
-      const actor = read(path) as ActorConfig | undefined;
+      const actor = read(path) as ActorDefinition | undefined;
       if (!actor) {
         return false;
       }
@@ -40,12 +40,12 @@ export function canMoveBetweenScenes(
   }
 
   const scenePath = destinationPath.slice(0, SCENE_PATH_LENGTH);
-  const scene = read(scenePath) as SceneConfig | undefined;
+  const scene = read(scenePath) as SceneDefinition | undefined;
   if (!scene) {
     return false;
   }
 
-  const resolver = getTemplateResolver(read(['templates']) as TemplateConfig[]);
+  const resolver = getTemplateResolver(read(['templates']) as TemplateDefinition[]);
   const ids = new Set<string>();
   for (const actor of [...scene.actors, ...incoming]) {
     if (!collectIds(resolver.resolve(actor), ids)) {
@@ -65,13 +65,13 @@ export const moveByPaths =
     const movingScenes = destinationPath.length === 1;
     const siblings = destination.visibleChildren.slice();
     const paths: string[][] = [];
-    const moved: (SceneConfig | ActorConfig)[] = [];
+    const moved: (SceneDefinition | ActorDefinition)[] = [];
 
     for (const path of sourcePaths) {
       if ((path.length === SCENE_PATH_LENGTH) !== movingScenes) {
         continue;
       }
-      const entity = read(path) as SceneConfig | ActorConfig | undefined;
+      const entity = read(path) as SceneDefinition | ActorDefinition | undefined;
       if (!entity) {
         continue;
       }

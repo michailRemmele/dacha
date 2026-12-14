@@ -27,7 +27,7 @@ export const SelectField: FC<SelectFieldProps> = ({
   const { get: getConfig } = useInspectorConfig();
   const context = useContext(WidgetFieldContext);
 
-  const projectConfig = useConfig([]);
+  const game = useConfig([]);
 
   const formattedOptions = useMemo(() => {
     const list =
@@ -38,7 +38,7 @@ export const SelectField: FC<SelectFieldProps> = ({
         ? { title: String(option), value: option }
         : { title: t(option.title), value: option.value },
     );
-  }, [getConfig, context, options, projectConfig]);
+  }, [getConfig, context, options, game]);
 
   const formattedValue = useMemo(() => {
     const option = formattedOptions.find((opt) => opt.value === value);

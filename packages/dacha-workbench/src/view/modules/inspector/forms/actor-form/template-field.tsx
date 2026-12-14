@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Input, Button, Space, ConfigProvider } from 'antd';
 import { ArrowRight } from '@gravity-ui/icons';
 import { Icon } from '../../../../components';
-import type { ActorConfig, TemplateConfig } from 'dacha';
+import type { ActorDefinition, TemplateDefinition } from 'dacha';
 
 import { Labelled } from '../../components';
 import { useConfig } from '../../../../hooks';
@@ -24,12 +24,12 @@ interface TemplateFieldProps {
 
 export const TemplateField: FC<TemplateFieldProps> = ({ path }) => {
   const { t } = useTranslation();
-  const { templateId } = useConfig(path) as ActorConfig;
+  const { templateId } = useConfig(path) as ActorDefinition;
 
   const { world } = useContext(EngineContext);
 
   const templatePath = useMemo(() => ['templates', `id:${templateId}`], [templateId]);
-  const { name } = useConfig(templatePath) as TemplateConfig;
+  const { name } = useConfig(templatePath) as TemplateDefinition;
 
   const handleTemplateInspect = useCallback(() => {
     world.dispatchEvent(EventType.SelectEntities, { paths: [templatePath] });

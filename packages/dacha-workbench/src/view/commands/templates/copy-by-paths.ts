@@ -1,7 +1,7 @@
 import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
 import { appendHierarchyValues } from '../hierarchy-values';
 import { uuid } from '../../../utils/uuid';
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 
 import type {
   CommandContext,
@@ -12,7 +12,7 @@ import { getUniqueName } from '../../../utils/get-unique-name';
 
 type IdMap = Map<string, string>;
 
-const renewNodeIds = (node: TemplateConfig): void => {
+const renewNodeIds = (node: TemplateDefinition): void => {
   node.id = uuid();
   node.children?.forEach(renewNodeIds);
   for (const entry of Object.values(node.overrides ?? {})) {
@@ -35,7 +35,7 @@ export const copyByPaths =
 
     const { values } = sourcePaths.reduce(
       (acc, path) => {
-        const value = getState(path) as TemplateConfig | undefined;
+        const value = getState(path) as TemplateDefinition | undefined;
         if (value) {
           const duplicate = structuredClone(value);
           duplicate.name = getUniqueName(value.name, acc.parent);
@@ -53,7 +53,7 @@ export const copyByPaths =
         return acc;
       },
       {
-        values: [] as TemplateConfig[],
+        values: [] as TemplateDefinition[],
         parent: destination.visibleChildren.slice(),
       },
     );

@@ -1,17 +1,17 @@
 import { ActorCreator } from '../../actor/actor-creator';
-import type { TemplatedActorConfig, TemplateConfig } from '../../types';
+import type { TemplatedActorDefinition, TemplateDefinition } from '../../types';
 import { Templates } from '../templates';
-import { TemplateResolver, type ResolvedActorConfig } from '../resolve';
+import { TemplateResolver, type ResolvedActorDefinition } from '../resolve';
 
 import fixture from '../../../../../../tests/fixtures/template-overrides.json';
 
-const templates: TemplateConfig[] = fixture.templates;
-const [first, second]: TemplatedActorConfig[] = fixture.scenes[0].actors;
+const templates: TemplateDefinition[] = fixture.templates;
+const [first, second]: TemplatedActorDefinition[] = fixture.scenes[0].actors;
 
 const findActor = (
-  root: ResolvedActorConfig,
+  root: ResolvedActorDefinition,
   id: string,
-): ResolvedActorConfig | undefined => {
+): ResolvedActorDefinition | undefined => {
   if (root.id === id) {
     return root;
   }
@@ -24,9 +24,9 @@ const findActor = (
 };
 
 const getActor = (
-  root: ResolvedActorConfig,
+  root: ResolvedActorDefinition,
   id: string,
-): ResolvedActorConfig => {
+): ResolvedActorDefinition => {
   const found = findActor(root, id);
   if (!found) {
     throw new Error(`Could not find actor "${id}"`);
@@ -36,8 +36,8 @@ const getActor = (
 
 const makeInstance = (
   templateId: string,
-  overrides: TemplatedActorConfig['overrides'] = {},
-): TemplatedActorConfig => ({
+  overrides: TemplatedActorDefinition['overrides'] = {},
+): TemplatedActorDefinition => ({
   id: 'instance',
   name: 'Instance',
   templateId,

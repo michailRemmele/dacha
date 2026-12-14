@@ -1,4 +1,4 @@
-import type { ActorConfig, SceneConfig } from 'dacha';
+import type { ActorDefinition, SceneDefinition } from 'dacha';
 import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
 import { SCENE_PATH_LENGTH } from '../../../consts/paths';
 import { getUniqueName } from '../../../utils/get-unique-name';
@@ -6,7 +6,7 @@ import { uuid } from '../../../utils/uuid';
 import type { ThunkFn } from '../../hooks/use-commander';
 import { appendHierarchyValues } from '../hierarchy-values';
 
-const renewActorIds = (actor: ActorConfig, ids: Map<string, string>): void => {
+const renewActorIds = (actor: ActorDefinition, ids: Map<string, string>): void => {
   const id = uuid();
   ids.set(actor.id, id);
   actor.id = id;
@@ -38,16 +38,16 @@ export const copyByPaths =
     }
     const copyingScenes = destinationPath.at(-1) === 'scenes';
     const siblings = destination.visibleChildren.slice();
-    const values: (ActorConfig | SceneConfig)[] = [];
+    const values: (ActorDefinition | SceneDefinition)[] = [];
     const sceneIds = new Map<string, string>();
-    const actorsBySourceScene = new Map<string, ActorConfig[]>();
+    const actorsBySourceScene = new Map<string, ActorDefinition[]>();
 
     for (const path of sourcePaths) {
       const isScene = path.length === SCENE_PATH_LENGTH;
       if (path.length < SCENE_PATH_LENGTH || isScene !== copyingScenes) {
         continue;
       }
-      const source = read(path) as ActorConfig | SceneConfig | undefined;
+      const source = read(path) as ActorDefinition | SceneDefinition | undefined;
       if (!source) {
         continue;
       }

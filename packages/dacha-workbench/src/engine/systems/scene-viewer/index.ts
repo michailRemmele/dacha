@@ -4,9 +4,9 @@ import type {
   World,
   Scene,
   SceneSystemOptions,
-  TemplateConfig,
+  TemplateDefinition,
   TemplateResolver,
-  SceneConfig,
+  SceneDefinition,
 } from 'dacha';
 
 import { getTemplateResolver } from '../../../utils/get-template-resolver';
@@ -94,7 +94,7 @@ export class SceneViewer extends SceneSystem {
 
   private get resolver(): TemplateResolver {
     return getTemplateResolver(
-      this.configStore.get(['templates']) as TemplateConfig[],
+      this.configStore.get(['templates']) as TemplateDefinition[],
     );
   }
 
@@ -106,7 +106,7 @@ export class SceneViewer extends SceneSystem {
   private rebuildActors = (): void => {
     const scene = this.sceneId
       ? (this.configStore.get(['scenes', `id:${this.sceneId}`]) as
-          SceneConfig | undefined)
+          SceneDefinition | undefined)
       : undefined;
 
     const actors = this.resolver.resolveActors(scene?.actors ?? []);

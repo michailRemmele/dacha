@@ -4,7 +4,7 @@ jest.mock('dacha', () => ({
 }));
 
 import { DefineAsset, ReferenceWalker } from 'dacha';
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 
 import { copyAssets } from '../copy-assets';
 import { runCommand } from '../../tests/run-command';
@@ -24,13 +24,13 @@ const project = {
   ],
 };
 
-const copy = (ids: string[]): AssetConfig[] => {
+const copy = (ids: string[]): AssetDefinition[] => {
   const store = runCommand(
     project,
     copyAssets(ids.map((id) => ['assets', `id:${id}`])),
     context,
   );
-  return store.get(['assets']) as AssetConfig[];
+  return store.get(['assets']) as AssetDefinition[];
 };
 
 describe('copyAssets', () => {

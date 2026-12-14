@@ -1,6 +1,6 @@
 import { useMemo, FC } from 'react';
 import { useTranslation, I18nextProvider } from 'react-i18next';
-import type { SceneConfig } from 'dacha';
+import type { SceneDefinition } from 'dacha';
 
 import { useConfig } from '../../../../hooks';
 import { InputField, Form } from '../../components';
@@ -15,7 +15,7 @@ import { formatWidgetName } from '../../../../../utils/format-widget-name';
 export const ProjectSettings: FC = () => {
   const { t, i18n } = useTranslation();
 
-  const scenes = useConfig('scenes') as SceneConfig[];
+  const scenes = useConfig('scenes') as SceneDefinition[];
 
   const sceneOptions = useMemo(
     () =>

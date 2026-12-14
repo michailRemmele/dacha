@@ -22,8 +22,8 @@ export const CommandProvider = ({
   children,
 }: UndoRedoProviderProviderProps): ReactElement => {
   const store = useMemo(() => {
-    const projectConfig = window.electron.getProjectConfig()
-    return new CommanderStore(projectConfig as unknown as Data)
+    const game = window.electron.getGameDefinition()
+    return new CommanderStore(game as unknown as Data)
   }, [])
 
   const [activeScope, setActiveScope] = useState(ROOT_SCOPE)

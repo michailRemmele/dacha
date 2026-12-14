@@ -1,4 +1,4 @@
-import type { ActorConfig, TemplateConfig, ResolvedActorConfig } from 'dacha';
+import type { ActorDefinition, TemplateDefinition, ResolvedActorDefinition } from 'dacha';
 import type { ExplorerEntity } from '../types/explorer-entity';
 import { getByPath } from '../utils/get-by-path';
 import { getActorRootPath } from '../utils/entity-paths/actor-path';
@@ -24,14 +24,14 @@ export function resolveHierarchyDestination(
   if (!rootPath || path.at(-1) !== 'children') {
     return undefined;
   }
-  const root = read(rootPath) as ActorConfig | undefined;
+  const root = read(rootPath) as ActorDefinition | undefined;
   if (!root) {
     return undefined;
   }
-  const templates = read(['templates']) as TemplateConfig[];
+  const templates = read(['templates']) as TemplateDefinition[];
   const resolved = resolveAuthoringRoot(templates, root, rootPath);
   const children = getByPath(resolved, path.slice(rootPath.length)) as
-    ResolvedActorConfig[] | undefined;
+    ResolvedActorDefinition[] | undefined;
   if (!children) {
     return undefined;
   }

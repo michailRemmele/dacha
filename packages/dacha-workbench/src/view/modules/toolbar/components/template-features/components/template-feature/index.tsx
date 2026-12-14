@@ -1,7 +1,7 @@
 import { useCallback, useContext, useMemo, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select } from 'antd';
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 
 import { FeatureLabel } from '../../../feature-label';
 import { ToolFeature } from '../../../tool-feature';
@@ -20,7 +20,7 @@ export const TemplateFeature: FC<TemplateFeatureProps> = ({ value }) => {
   const { t } = useTranslation();
   const { world } = useContext(EngineContext);
 
-  const templates = useConfig('templates') as TemplateConfig[];
+  const templates = useConfig('templates') as TemplateDefinition[];
 
   const options = useMemo(
     () =>

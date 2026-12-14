@@ -32,7 +32,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'electron', {
     writable: true,
     value: {
-      getEditorConfig: () => ({ formatWidgetNames: true }),
+      getWorkbenchConfig: () => ({ formatWidgetNames: true }),
     },
   });
 });

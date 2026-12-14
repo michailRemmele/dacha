@@ -6,7 +6,7 @@ import {
   useEffect,
   FC,
 } from 'react';
-import type { SceneConfig, TemplateConfig } from 'dacha';
+import type { SceneDefinition, TemplateDefinition } from 'dacha';
 
 import {
   EngineContext,
@@ -36,8 +36,8 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext);
   const store = useStore();
 
-  const templates = useConfig('templates') as TemplateConfig[];
-  const scenes = useConfig('scenes') as SceneConfig[];
+  const templates = useConfig('templates') as TemplateDefinition[];
+  const scenes = useConfig('scenes') as SceneDefinition[];
 
   const [selectedScene, setSelectedScene] = useState<string | undefined>(() =>
     getSavedSelectedSceneId(store),

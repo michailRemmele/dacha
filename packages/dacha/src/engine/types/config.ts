@@ -1,5 +1,5 @@
 /**
- * A game-wide setting in {@link Config}, such as `sorting` or `physics`.
+ * A game-wide setting in {@link GameDefinition}, such as `sorting` or `physics`.
  * Systems read it from `options.globalOptions[name]`.
  *
  * @category Engine
@@ -28,7 +28,7 @@ export interface ComponentConfig {
  *
  * @category Engine
  */
-export interface InlineActorConfig {
+export interface InlineActorDefinition {
   /** The saved actor ID. Use a nonempty string without slashes. */
   id: string;
   /** The actor's name. */
@@ -36,7 +36,7 @@ export interface InlineActorConfig {
   /** The actor's own components. */
   components: ComponentConfig[];
   /** The actor's own children. */
-  children: ActorConfig[];
+  children: ActorDefinition[];
   /** @internal */
   templateId?: never;
   /** @internal */
@@ -48,7 +48,7 @@ export interface InlineActorConfig {
  *
  * @category Engine
  */
-export interface TemplatedActorConfig {
+export interface TemplatedActorDefinition {
   /** The saved actor ID. Use a nonempty string without slashes. */
   id: string;
   /** The actor's name. */
@@ -68,14 +68,14 @@ export interface TemplatedActorConfig {
  *
  * @category Engine
  */
-export type ActorConfig = InlineActorConfig | TemplatedActorConfig;
+export type ActorDefinition = InlineActorDefinition | TemplatedActorDefinition;
 
 /**
  * A reusable actor definition registered at the root of the template collection.
  *
  * @category Engine
  */
-export type TemplateConfig = ActorConfig;
+export type TemplateDefinition = ActorDefinition;
 
 /**
  * Changes keyed by relative actor ID. The empty string targets the root.
@@ -100,7 +100,7 @@ export interface ActorOverride {
   /** Names of inherited components to remove. Removing `Transform` throws. */
   removedComponents?: string[];
   /** Children to append after the inherited children. */
-  addedChildren?: ActorConfig[];
+  addedChildren?: ActorDefinition[];
   /** Removes an inherited descendant and its subtree. */
   removed?: boolean;
 }
@@ -108,7 +108,7 @@ export interface ActorOverride {
 /**
  * A system that runs in the game, with its options.
  *
- * The order of `systems` in {@link Config} is the order in which the systems
+ * The order of `systems` in {@link GameDefinition} is the order in which the systems
  * run every frame.
  *
  * @category Engine
@@ -125,13 +125,13 @@ export interface SystemConfig {
  *
  * @category Engine
  */
-export interface SceneConfig {
+export interface SceneDefinition {
   /** A unique id. Use it to load the scene. */
   id: string;
   /** The name of the scene. */
   name: string;
   /** The top-level actors of the scene. */
-  actors: ActorConfig[];
+  actors: ActorDefinition[];
 }
 
 /**
@@ -139,7 +139,7 @@ export interface SceneConfig {
  *
  * @category Engine
  */
-export interface AssetConfig {
+export interface AssetDefinition {
   /** A unique id. Use it with {@link Assets.get}. */
   id: string;
   /** The name of the asset. */
@@ -157,15 +157,15 @@ export interface AssetConfig {
  *
  * @category Engine
  */
-export interface Config {
+export interface GameDefinition {
   /** The scenes of the game. */
-  scenes: SceneConfig[];
+  scenes: SceneDefinition[];
   /** The actor templates. */
-  templates: TemplateConfig[];
+  templates: TemplateDefinition[];
   /** The systems that run, in the order they run. */
   systems: SystemConfig[];
   /** The project assets. */
-  assets: AssetConfig[];
+  assets: AssetDefinition[];
   /** The id of the scene the engine loads first. {@link Engine.play} throws without it. */
   startSceneId: string | null;
   /** Game-wide settings. */

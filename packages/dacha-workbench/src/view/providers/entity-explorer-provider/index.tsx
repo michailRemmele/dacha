@@ -1,7 +1,7 @@
 import { hasEntity } from '../../../utils/entity-paths/has-entity'
 import { getActorRootPath } from '../../../utils/entity-paths/actor-path'
 import React, { useEffect, useContext, useState, useRef, FC, ReactElement } from 'react'
-import type { SceneConfig, UIContext } from 'dacha'
+import type { SceneDefinition, UIContext } from 'dacha'
 
 import { EngineContext } from '../engine-provider'
 import { useStore, useConfig } from '../../hooks'
@@ -51,7 +51,7 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
     paths: getSavedEntitySelection(store),
   }))
 
-  const scenes = useConfig('scenes') as SceneConfig[] | undefined
+  const scenes = useConfig('scenes') as SceneDefinition[] | undefined
 
   useEffect(() => {
     if (world === undefined || scenes === undefined) {

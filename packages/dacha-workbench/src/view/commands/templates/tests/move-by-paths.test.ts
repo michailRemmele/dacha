@@ -1,12 +1,12 @@
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 
 import { moveByPaths } from '../move-by-paths';
 import { runCommand } from '../../tests/run-command';
 
 const template = (
   id: string,
-  children: TemplateConfig[] = [],
-): TemplateConfig => ({ id, name: id, components: [], children });
+  children: TemplateDefinition[] = [],
+): TemplateDefinition => ({ id, name: id, components: [], children });
 
 const project = {
   templates: [

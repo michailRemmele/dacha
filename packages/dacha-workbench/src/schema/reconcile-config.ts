@@ -1,11 +1,11 @@
 import type {
-  Config,
+  GameDefinition,
   ComponentConfig,
   GlobalOption,
-  TemplateConfig,
-  ActorConfig,
+  TemplateDefinition,
+  ActorDefinition,
   SystemConfig,
-  AssetConfig,
+  AssetDefinition,
   Field,
   ScriptFieldKind,
 } from 'dacha';
@@ -176,7 +176,7 @@ const reconcileComponents = (
 
 const reconcileActors = (
   basePath: string[],
-  actors: ActorConfig[] | TemplateConfig[],
+  actors: ActorDefinition[] | TemplateDefinition[],
   schemas: ReconcileSchemas,
   fixes: ReconcileFix[],
 ): void => {
@@ -198,7 +198,7 @@ const reconcileActors = (
 };
 
 const reconcileAssets = (
-  assets: AssetConfig[] | undefined,
+  assets: AssetDefinition[] | undefined,
   schemas: ReconcileSchemas,
   fixes: ReconcileFix[],
 ): void => {
@@ -229,10 +229,10 @@ export const reconcileConfig = (
   config: unknown,
   schemas: ReconcileSchemas,
 ): ReconcileFix[] => {
-  const projectConfig = (config ?? {}) as Config;
+  const game = (config ?? {}) as GameDefinition;
   const fixes: ReconcileFix[] = [];
 
-  projectConfig.scenes?.forEach((scene) => {
+  game.scenes?.forEach((scene) => {
     reconcileActors(
       ['scenes', `id:${scene.id}`, 'actors'],
       scene.actors ?? [],
@@ -241,13 +241,13 @@ export const reconcileConfig = (
     );
   });
 
-  reconcileActors(['templates'], projectConfig.templates, schemas, fixes);
+  reconcileActors(['templates'], game.templates, schemas, fixes);
 
-  reconcileSystems(projectConfig.systems, schemas, fixes);
+  reconcileSystems(game.systems, schemas, fixes);
 
-  reconcileGlobalOptions(projectConfig.globalOptions, schemas, fixes);
+  reconcileGlobalOptions(game.globalOptions, schemas, fixes);
 
-  reconcileAssets(projectConfig.assets, schemas, fixes);
+  reconcileAssets(game.assets, schemas, fixes);
 
   return fixes;
 };

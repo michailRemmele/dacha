@@ -1,7 +1,7 @@
 import type { ActorCreator } from '../actor';
 import { uuid } from '../utils/uuid';
 
-import type { SceneConfig, SystemConfig } from '../types';
+import type { SceneDefinition, SystemConfig } from '../types';
 import type { Templates } from '../template';
 import type { Assets } from '../asset';
 import type {
@@ -47,7 +47,7 @@ interface SystemEntry extends SystemBinding {
 
 interface SceneManagerOptions {
   actorCreator: ActorCreator;
-  sceneConfigs: SceneConfig[];
+  sceneConfigs: SceneDefinition[];
   systemConfigs: SystemConfig[];
   systems: SystemBinding[];
   templates: Templates;
@@ -58,7 +58,7 @@ interface SceneManagerOptions {
 
 export class SceneManager {
   private readonly actorCreator: ActorCreator;
-  private sceneConfigs: Record<string, SceneConfig>;
+  private sceneConfigs: Record<string, SceneDefinition>;
   private systems: SystemEntry[];
   private templates: Templates;
   private assets: Assets;
@@ -81,7 +81,7 @@ export class SceneManager {
     time,
   }: SceneManagerOptions) {
     this.sceneConfigs = sceneConfigs.reduce(
-      (acc: Record<string, SceneConfig>, scene) => {
+      (acc: Record<string, SceneDefinition>, scene) => {
         acc[scene.id] = scene;
         return acc;
       },

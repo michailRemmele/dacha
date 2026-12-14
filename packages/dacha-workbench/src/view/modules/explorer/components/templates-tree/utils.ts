@@ -1,12 +1,12 @@
 import { getTemplateResolver } from '../../../../../utils/get-template-resolver';
 import { parseActor } from '../tree/parse-actor';
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 
 import { ExplorerDataNode } from '../../../../../types/tree-node';
 import { getExplorerKey } from '../tree/key';
 
 export const parseTemplates = (
-  templates: TemplateConfig[],
+  templates: TemplateDefinition[],
 ): ExplorerDataNode[] =>
   templates.map((template) =>
     parseActor(getTemplateResolver(templates).resolveTemplate(template.id), [

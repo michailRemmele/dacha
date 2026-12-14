@@ -1,12 +1,12 @@
 import { WorldSystem, RendererAPI } from 'dacha';
-import type { World, Config, WorldSystemOptions, Time } from 'dacha';
+import type { World, GameDefinition, WorldSystemOptions, Time } from 'dacha';
 import * as Events from 'dacha/events';
 
 import { widgetRegistry } from '../../../hocs/widget-registry';
 import { EventType } from '../../../events';
 import { CommanderStore } from '../../../store';
 import type { DataValue } from '../../../store/types';
-import type { EditorConfig, Extension } from '../../../types/global';
+import type { WorkbenchConfig, Extension } from '../../../types/global';
 import { globalOptionsSchema } from '../../../view/modules/inspector/widgets';
 import { reconcileConfig } from '../../../schema';
 import {
@@ -25,7 +25,7 @@ interface ProjectLoaderDependencies {
 export class ProjectLoader extends WorldSystem {
   private world: World;
   private time: Time;
-  private editorConfig: EditorConfig;
+  private workbenchConfig: WorkbenchConfig;
   private commanderStore: CommanderStore;
 
   private extensionScript?: HTMLScriptElement;
@@ -40,7 +40,7 @@ export class ProjectLoader extends WorldSystem {
 
     this.world = options.world;
     this.time = options.time;
-    this.editorConfig = window.electron.getEditorConfig();
+    this.workbenchConfig = window.electron.getWorkbenchConfig();
     const store = dependencies?.store;
     if (store === undefined) {
       throw new Error('ProjectLoader requires a store.');
@@ -48,13 +48,13 @@ export class ProjectLoader extends WorldSystem {
     this.commanderStore = store;
 
     this.world.data.configStore = this.commanderStore;
-    this.world.data.editorConfig = this.editorConfig;
+    this.world.data.workbenchConfig = this.workbenchConfig;
 
     this.autoSaveInterval =
-      this.editorConfig.autoSaveInterval ?? DEFAULT_AUTO_SAVE_INTERVAL;
+      this.workbenchConfig.autoSaveInterval ?? DEFAULT_AUTO_SAVE_INTERVAL;
 
     window.electron.onSave(() => {
-      this.saveProjectConfig();
+      this.saveGameDefinition();
     });
 
     window.electron.onNeedsUpdate(() => {
@@ -73,7 +73,7 @@ export class ProjectLoader extends WorldSystem {
 
     this.setUpData({ ...(window.extension as Window['extension'])?.default });
 
-    if (this.reconcileProjectConfig() > 0) {
+    if (this.reconcileGameDefinition() > 0) {
       this.commanderStore.clear();
     }
 
@@ -85,7 +85,7 @@ export class ProjectLoader extends WorldSystem {
 
     this.setUpData({ ...window.extension?.default });
 
-    this.reconcileProjectConfig();
+    this.reconcileGameDefinition();
   }
 
   private async loadScript(src: string): Promise<void> {
@@ -120,7 +120,7 @@ export class ProjectLoader extends WorldSystem {
     rendererApi.reloadShaders(schemas.shaders.map((entry) => entry.class));
   }
 
-  private reconcileProjectConfig(): number {
+  private reconcileGameDefinition(): number {
     const schemas = this.world.data.schemas as CollectedSchemas;
     const toMap = (entries: SchemaEntry[]): Record<string, WidgetSchema> =>
       Object.fromEntries(entries.map((entry) => [entry.name, entry.schema]));
@@ -144,23 +144,23 @@ export class ProjectLoader extends WorldSystem {
     return fixes.length;
   }
 
-  private saveProjectConfig(): void {
-    const projectConfig = this.commanderStore.get([]) as Config;
-    window.electron.saveProjectConfig(projectConfig);
+  private saveGameDefinition(): void {
+    const game = this.commanderStore.get([]) as GameDefinition;
+    window.electron.saveGameDefinition(game);
 
     this.world.dispatchEvent(EventType.SaveProject);
   }
 
   update(): void {
-    if (!this.editorConfig.autoSave) {
+    if (!this.workbenchConfig.autoSave) {
       return;
     }
 
     this.autoSaveInterval -= this.time.deltaTime;
     if (this.autoSaveInterval <= 0) {
-      this.saveProjectConfig();
+      this.saveGameDefinition();
       this.autoSaveInterval =
-        this.editorConfig.autoSaveInterval ?? DEFAULT_AUTO_SAVE_INTERVAL;
+        this.workbenchConfig.autoSaveInterval ?? DEFAULT_AUTO_SAVE_INTERVAL;
     }
   }
 }

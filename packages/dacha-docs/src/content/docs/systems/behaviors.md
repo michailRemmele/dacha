@@ -17,7 +17,7 @@ Game Code.
 import { Engine, BehaviorSystem, Behaviors } from 'dacha';
 
 const engine = new Engine({
-  config,
+  game,
   systems: [BehaviorSystem.with({ behaviors: gameBehaviors }), ...gameSystems],
   components: [Behaviors, ...gameComponents],
   assets: [],

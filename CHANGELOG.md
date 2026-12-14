@@ -14,6 +14,13 @@ Releases made before this file existed are recorded in the
 
 ### Changed
 
+- **Breaking:** Import `GameDefinition` in place of `Config`. The scene, actor
+  (including inline, templated and resolved actors), template and asset types now
+  end in `Definition`. Keep `ComponentConfig` and `SystemConfig`.
+  Pass the game object as `new Engine({ game, systems, components, assets })`.
+  In `dacha-workbench.config.cjs`, rename `projectConfig` to `gameFile` and keep
+  the same path. The game JSON format is unchanged.
+
 - Engine template instances store a root ID, name, template ID and field overrides.
   Templates can nest other templates and derive variants. Inherited actors have stable
   instance-qualified IDs. Only instance roots carry `Actor.templateId`.

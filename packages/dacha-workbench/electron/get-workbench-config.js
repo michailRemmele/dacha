@@ -7,13 +7,17 @@ const getFilterEffectTemplate = require('./script-templates/get-filter-effect-te
 const getShaderTemplate = require('./script-templates/get-shader-template');
 const normalizePath = require('./utils/normilize-path');
 
-const getEditorConfig = () => {
+const getWorkbenchConfig = () => {
   const config = require(path.resolve(process.env.EDITOR_CONFIG));
+
+  if (typeof config.gameFile !== 'string' || !config.gameFile.trim()) {
+    throw new Error('Workbench requires "gameFile" to be a non-empty path to the game JSON file.');
+  }
 
   return {
     ...config,
     projectName: path.basename(process.cwd()),
-    projectConfig: normalizePath(config.projectConfig),
+    gameFile: normalizePath(config.gameFile),
     assetsRoot: normalizePath(config.assetsRoot),
     contextRoot: config.contextRoot ?? './src',
     systems: config.systems ?? [/\.system\.ts$/],
@@ -37,4 +41,4 @@ const getEditorConfig = () => {
   };
 };
 
-module.exports = getEditorConfig;
+module.exports = getWorkbenchConfig;

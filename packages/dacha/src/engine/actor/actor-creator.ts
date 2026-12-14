@@ -1,5 +1,5 @@
 import type { ComponentConstructor } from '../component';
-import type { ResolvedActorConfig } from '../template/resolve';
+import type { ResolvedActorDefinition } from '../template/resolve';
 import { Transform, type TransformConfig } from '../../contrib/components/transform';
 import { Actor } from './actor';
 
@@ -13,7 +13,7 @@ export class ActorCreator {
     );
   }
 
-  create(config: ResolvedActorConfig): Actor {
+  create(config: ResolvedActorDefinition): Actor {
     const transform = config.components.find(
       (component) => component.name === Transform.componentName,
     );

@@ -1,8 +1,8 @@
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 
 import { AssetsWatcher } from '../assets-watcher';
 
-const texture = (id: string, src: string): AssetConfig => ({
+const texture = (id: string, src: string): AssetDefinition => ({
   id,
   name: id,
   kind: 'texture',
@@ -23,15 +23,15 @@ const createAssets = (): AssetsMock => ({
 
 interface StoreMock {
   get: jest.Mock;
-  put: (configs: AssetConfig[]) => void;
+  put: (configs: AssetDefinition[]) => void;
 }
 
 // Stands for the project store: `put` replaces the `assets` section.
-const createStore = (configs: AssetConfig[]): StoreMock => {
+const createStore = (configs: AssetDefinition[]): StoreMock => {
   let current = configs;
   return {
     get: jest.fn(() => current),
-    put: (next: AssetConfig[]): void => {
+    put: (next: AssetDefinition[]): void => {
       current = next;
     },
   };
@@ -40,7 +40,7 @@ const createStore = (configs: AssetConfig[]): StoreMock => {
 describe('AssetsWatcher', () => {
   it('registers known kinds on creation and skips unknown ones', () => {
     const assets = createAssets();
-    const tileset: AssetConfig = {
+    const tileset: AssetDefinition = {
       id: 'x',
       name: 'x',
       kind: 'tileset',

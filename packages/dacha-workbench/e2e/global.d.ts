@@ -4,7 +4,7 @@ declare global {
   interface Window {
     electron: {
       setUnsavedChanges: (unsavedChanges: boolean) => void;
-      getProjectConfig: () => import('dacha').Config;
+      getGameDefinition: () => import('dacha').GameDefinition;
       triggerUndo: () => void;
       triggerRedo: () => void;
       openSettings: (type: string) => void;

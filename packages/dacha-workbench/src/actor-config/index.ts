@@ -1,4 +1,4 @@
-import type { ActorConfig, ResolvedActorConfig, TemplateConfig } from 'dacha';
+import type { ActorDefinition, ResolvedActorDefinition, TemplateDefinition } from 'dacha';
 import type { CommanderStore } from '../store';
 import type { CommandPayload } from '../store/types';
 import { getByPath } from '../utils/get-by-path';
@@ -22,15 +22,15 @@ export const createActorConfigView = (
   if (!path || !rootPath) {
     return undefined;
   }
-  let root: ActorConfig | undefined;
-  let templates: TemplateConfig[] | undefined;
-  let resolved: ResolvedActorConfig | undefined;
+  let root: ActorDefinition | undefined;
+  let templates: TemplateDefinition[] | undefined;
+  let resolved: ResolvedActorDefinition | undefined;
   const read = (requested: string[]): unknown => {
-    const current = store.get(rootPath) as ActorConfig | undefined;
+    const current = store.get(rootPath) as ActorDefinition | undefined;
     if (!current) {
       return undefined;
     }
-    const sources = store.get(['templates']) as TemplateConfig[] | undefined;
+    const sources = store.get(['templates']) as TemplateDefinition[] | undefined;
     if (current !== root || sources !== templates) {
       root = current;
       templates = sources;
@@ -42,7 +42,7 @@ export const createActorConfigView = (
     get: (requested): unknown =>
       includesArray(requested, path) ? read(requested) : store.get(requested),
     toStoreCommands: (command): CommandPayload[] => {
-      const selected = read(path) as ResolvedActorConfig | undefined;
+      const selected = read(path) as ResolvedActorDefinition | undefined;
       if (!selected || !root) {
         return [];
       }

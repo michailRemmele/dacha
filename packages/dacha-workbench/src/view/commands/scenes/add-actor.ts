@@ -1,5 +1,5 @@
 import { t } from 'i18next';
-import type { ActorConfig } from 'dacha';
+import type { ActorDefinition } from 'dacha';
 
 import { uuid } from '../../../utils/uuid';
 import { getUniqueName } from '../../../utils/get-unique-name';
@@ -18,7 +18,7 @@ export const addActor =
     if (!destination) {
       return;
     }
-    const child: ActorConfig = {
+    const child: ActorDefinition = {
       id: uuid(),
       name: getUniqueName(t(nameKey), destination.visibleChildren),
       components: [getTransformConfig()],

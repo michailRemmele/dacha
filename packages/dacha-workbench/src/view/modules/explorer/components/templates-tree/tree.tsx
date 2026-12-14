@@ -1,5 +1,5 @@
 import { useCallback, useContext, useMemo, FC } from 'react';
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 
 import {
   InspectedEntityContext,
@@ -20,7 +20,7 @@ export const TemplatesTree: FC = () => {
 
   const { t } = useTranslation();
   const { dispatch } = useCommander();
-  const templates = useConfig('templates') as TemplateConfig[];
+  const templates = useConfig('templates') as TemplateDefinition[];
   const treeData = useMemo(() => parseTemplates(templates), [templates]);
 
   const getContextMenuItems = useCallback<TreeContextMenuItems>(

@@ -1,4 +1,4 @@
-import type { ComponentConfig, ResolvedActorConfig } from 'dacha';
+import type { ComponentConfig, ResolvedActorDefinition } from 'dacha';
 import { ADD_VALUE, DELETE, DELETE_BY_PATHS, SET } from '../command-types';
 import type { ActorOwner } from '../utils/entity-paths/find-owner';
 import { getByPath } from '../utils/get-by-path';
@@ -35,7 +35,7 @@ type ActorTarget =
     };
 
 function resolveActorTarget(
-  actor: ResolvedActorConfig,
+  actor: ResolvedActorDefinition,
   relativePath: string[],
 ): ActorTarget {
   const [property, selector, config, field, ...tail] = relativePath;
@@ -66,7 +66,7 @@ function deleteByPaths(
   edits: ActorEdits,
   owner: ActorOwner,
   actorPath: string[],
-  selected: ResolvedActorConfig,
+  selected: ResolvedActorDefinition,
   command: CommandPayload,
   paths: string[][],
 ): void {
@@ -121,7 +121,7 @@ export function translateActorCommand(
   command: CommandPayload,
   owner: ActorOwner,
   actorPath: string[],
-  selected: ResolvedActorConfig,
+  selected: ResolvedActorDefinition,
 ): CommandPayload[] {
   const edits = new ActorEdits((path) =>
     getByPath(owner.actor, path.slice(owner.savedPath.length)),

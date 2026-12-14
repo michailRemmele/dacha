@@ -47,7 +47,17 @@ npm install --save-dev dacha-workbench
 The editor is an Electron app and runs on macOS, Windows and Linux. Installing it builds
 that app, so the first install takes a while.
 
-Write a `dacha-workbench.config.cjs` in the project root, then launch the editor:
+Write a `dacha-workbench.config.cjs` in the project root. Set `gameFile` to the path of
+the JSON file that your game loads as a `GameDefinition`.
+
+```js
+module.exports = {
+  gameFile: 'data/data.json',
+  assetsRoot: 'data/assets',
+};
+```
+
+Launch the editor from the project root.
 
 ```bash
 npx dacha-workbench

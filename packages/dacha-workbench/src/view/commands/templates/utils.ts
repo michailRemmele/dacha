@@ -1,10 +1,10 @@
-import type { ActorConfig, TemplateConfig } from 'dacha';
+import type { ActorDefinition, TemplateDefinition } from 'dacha';
 
 const referencesTemplate = (
-  actor: ActorConfig,
+  actor: ActorDefinition,
   matches: (id: string) => boolean,
 ): boolean => {
-  const visit = (child: ActorConfig): boolean =>
+  const visit = (child: ActorDefinition): boolean =>
     referencesTemplate(child, matches);
   return actor.templateId === undefined
     ? actor.children.some(visit)
@@ -16,7 +16,7 @@ const referencesTemplate = (
 
 /** Adding source below destination creates a cycle if source already reaches destination. */
 export const canNestTemplate = (
-  templates: TemplateConfig[],
+  templates: TemplateDefinition[],
   source: string,
   destination: string,
 ): boolean => {

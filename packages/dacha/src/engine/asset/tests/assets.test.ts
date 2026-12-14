@@ -1,7 +1,7 @@
 import { ActorCreator } from '../../actor/actor-creator';
 import { Assets } from '../assets';
 import { Asset } from '../asset';
-import type { ActorConfig, AssetConfig, TemplateConfig } from '../../types';
+import type { ActorDefinition, AssetDefinition, TemplateDefinition } from '../../types';
 import { MediaAsset } from '../media-asset';
 import {
   DefineAsset,
@@ -42,19 +42,19 @@ class ItemKind extends Asset {
   @DefineField({ initialValue: 0 }) damage!: number;
 }
 
-const textureConfig: AssetConfig = {
+const textureConfig: AssetDefinition = {
   id: 'a1',
   name: 'Hero',
   kind: 'texture',
   data: { src: 'img/hero.png' },
 };
-const audioConfig: AssetConfig = {
+const audioConfig: AssetDefinition = {
   id: 'a2',
   name: 'Jump',
   kind: 'audio',
   data: { src: 'sfx/jump.wav' },
 };
-const itemConfig: AssetConfig = {
+const itemConfig: AssetDefinition = {
   id: 'a3',
   name: 'Sword',
   kind: 'item',
@@ -126,13 +126,13 @@ class Bundle extends Asset {
 }
 
 describe('Assets -> refs and lifecycle', () => {
-  const sound = (id: string): AssetConfig => ({
+  const sound = (id: string): AssetDefinition => ({
     id,
     name: id,
     kind: 'sound',
     data: {},
   });
-  const item = (id: string, refs: string[]): AssetConfig => ({
+  const item = (id: string, refs: string[]): AssetDefinition => ({
     id,
     name: id,
     kind: 'bundle',
@@ -415,14 +415,14 @@ describe('Assets -> templates', () => {
   const template = (
     id: string,
     { sound = '', prefab = '' }: { sound?: string; prefab?: string },
-    children: TemplateConfig[] = [],
-  ): TemplateConfig => ({
+    children: TemplateDefinition[] = [],
+  ): TemplateDefinition => ({
     id,
     name: id,
     components: [{ name: 'Spawner', config: { sound, prefab } }],
     children,
   });
-  const actor = (templateId: string): ActorConfig => ({
+  const actor = (templateId: string): ActorDefinition => ({
     id: `actor-${templateId}`,
     name: 'actor',
     templateId,

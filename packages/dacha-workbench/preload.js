@@ -1,11 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const MESSAGES = require('./electron/messages');
-const getEditorConfig = require('./electron/get-editor-config');
+const getWorkbenchConfig = require('./electron/get-workbench-config');
 const {
-  saveProjectConfig,
-  getProjectConfig,
-} = require('./electron/project-config');
+  saveGameDefinition,
+  getGameDefinition,
+} = require('./electron/game-file');
 const {
   savePersistentStorage,
   loadPersistentStorage,
@@ -14,18 +14,18 @@ const createSystem = require('./electron/script-templates/create-system');
 const createComponent = require('./electron/script-templates/create-component');
 const createBehavior = require('./electron/script-templates/create-behavior');
 
-const editorConfig = getEditorConfig();
+const workbenchConfig = getWorkbenchConfig();
 
 contextBridge.exposeInMainWorld('electron', {
-  getEditorConfig: () => editorConfig,
+  getWorkbenchConfig: () => workbenchConfig,
   getPlatform: () => process.platform,
-  getProjectConfig,
-  saveProjectConfig,
+  getGameDefinition,
+  saveGameDefinition,
   loadPersistentStorage,
   savePersistentStorage,
-  createSystem: createSystem(editorConfig),
-  createComponent: createComponent(editorConfig),
-  createBehavior: createBehavior(editorConfig),
+  createSystem: createSystem(workbenchConfig),
+  createComponent: createComponent(workbenchConfig),
+  createBehavior: createBehavior(workbenchConfig),
   openAssetsDialog: (extensions) =>
     ipcRenderer.invoke(MESSAGES.ASSETS_DIALOG, extensions),
   openPathSelectionDialog: () => ipcRenderer.invoke(MESSAGES.PATH_DIALOG),

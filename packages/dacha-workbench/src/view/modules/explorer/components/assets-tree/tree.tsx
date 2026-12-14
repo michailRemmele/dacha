@@ -1,5 +1,5 @@
 import { useCallback, useContext, useMemo, FC } from 'react';
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 
 import {
   InspectedEntityContext,
@@ -18,7 +18,7 @@ export const AssetsTree: FC = () => {
   const { path: inspectedEntityPath } = useContext(InspectedEntityContext);
   const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext);
 
-  const assets = useConfig('assets') as AssetConfig[];
+  const assets = useConfig('assets') as AssetDefinition[];
   const treeData = useMemo(() => parseAssets(assets), [assets]);
 
   const { t } = useTranslation();

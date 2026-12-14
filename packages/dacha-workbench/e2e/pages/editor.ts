@@ -1,4 +1,4 @@
-import type { Config } from 'dacha';
+import type { GameDefinition } from 'dacha';
 import type { ElectronApplication, Locator, Page } from '@playwright/test';
 
 import type { LaunchedApp } from '../launch-app';
@@ -36,8 +36,8 @@ export class Editor {
     return this.clickMenuItem('File', 'Save');
   }
 
-  readProject(): Promise<Config> {
-    return this.window.evaluate(() => window.electron.getProjectConfig());
+  readProject(): Promise<GameDefinition> {
+    return this.window.evaluate(() => window.electron.getGameDefinition());
   }
 
   async undo(): Promise<void> {

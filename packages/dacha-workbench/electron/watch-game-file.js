@@ -1,8 +1,8 @@
 const fs = require('fs')
 
-const { getCurrentHash, getLastUpdateHash } = require('./project-config')
+const { getCurrentHash, getLastUpdateHash } = require('./game-file')
 
-const watchProjectConfig = (path, window) => {
+const watchGameFile = (path, window) => {
   fs.watch(path, (eventType) => {
     if (eventType !== 'change') {
       return
@@ -18,4 +18,4 @@ const watchProjectConfig = (path, window) => {
   })
 }
 
-module.exports = watchProjectConfig
+module.exports = watchGameFile

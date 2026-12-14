@@ -1,4 +1,4 @@
-import type { Config } from 'dacha';
+import type { GameDefinition } from 'dacha';
 import type { Resource } from 'i18next';
 
 import type { ThemePreference } from '../view/providers/theme-provider/types';
@@ -10,9 +10,9 @@ export interface Extension {
   modules?: unknown[];
 }
 
-export interface EditorConfig {
+export interface WorkbenchConfig {
   projectName: string;
-  projectConfig: string;
+  gameFile: string;
   assetsRoot: string;
   contextRoot: string;
   systems: string[];
@@ -37,12 +37,12 @@ export interface EditorConfig {
 }
 
 export interface ElectronAPI {
-  getProjectConfig: () => Config;
-  getEditorConfig: () => EditorConfig;
+  getGameDefinition: () => GameDefinition;
+  getWorkbenchConfig: () => WorkbenchConfig;
   getPlatform: () => NodeJS.Platform;
   openAssetsDialog: (extensions?: string[]) => Promise<string | undefined>;
   openPathSelectionDialog: () => Promise<string | undefined>;
-  saveProjectConfig: (config: Config) => void;
+  saveGameDefinition: (game: GameDefinition) => void;
   setUnsavedChanges: (unsavedChanges: boolean) => void;
   triggerSave: () => void;
   triggerUndo: () => void;

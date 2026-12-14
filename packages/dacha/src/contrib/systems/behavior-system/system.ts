@@ -27,7 +27,7 @@ import type {
  * @example
  * ```ts
  * const engine = new Engine({
- *   config,
+ *   game,
  *   systems: [
  *     BehaviorSystem.with({ behaviors: gameBehaviors }),
  *     ...gameSystems,

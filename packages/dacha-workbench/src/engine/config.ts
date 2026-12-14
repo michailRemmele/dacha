@@ -1,4 +1,4 @@
-import type { Config, TemplateConfig } from 'dacha';
+import type { GameDefinition, TemplateDefinition } from 'dacha';
 import { type Sorting } from 'dacha/renderer';
 
 import {
@@ -12,7 +12,7 @@ import { EDITOR_MARKER_ICONS_ASSET_ID } from '../consts/editor-assets';
 import { persistentStorage } from '../persistent-storage';
 import type { CommanderStore } from '../store';
 
-interface EditorConfigOptions {
+interface EditorGameOptions {
   sorting: Sorting;
   store: CommanderStore;
 }
@@ -26,13 +26,13 @@ const getTemplateId = (store: CommanderStore): string | undefined => {
   }
   return store.get(['templates', `id:${templateId}`])
     ? templateId
-    : (store.get(['templates']) as TemplateConfig[])[0]?.id;
+    : (store.get(['templates']) as TemplateDefinition[])[0]?.id;
 };
 
-export const getEditorConfig = ({
+export const createEditorGameDefinition = ({
   sorting,
   store,
-}: EditorConfigOptions): Config => ({
+}: EditorGameOptions): GameDefinition => ({
   scenes: [
     {
       id: '0481caa3-c28c-40cc-a1f8-0f2496f1c403',

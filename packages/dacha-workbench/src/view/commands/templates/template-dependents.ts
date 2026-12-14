@@ -1,4 +1,4 @@
-import type { ActorConfig, SceneConfig, TemplateConfig } from 'dacha';
+import type { ActorDefinition, SceneDefinition, TemplateDefinition } from 'dacha';
 import type { GetStateFn } from '../../hooks/use-commander';
 import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 
@@ -12,7 +12,7 @@ export function templateDependents(
   read: GetStateFn,
   roots: string[][],
 ): TemplateDependents {
-  const templates = read(['templates']) as TemplateConfig[];
+  const templates = read(['templates']) as TemplateDefinition[];
   const ids = new Set(roots.map(getIdByPath));
   const variants: string[][] = [];
   const nested: string[][] = [];
@@ -29,7 +29,7 @@ export function templateDependents(
   }
 
   function visit(
-    actor: ActorConfig,
+    actor: ActorDefinition,
     path: string[],
     matches: string[][],
   ): void {
@@ -57,7 +57,7 @@ export function templateDependents(
   for (const template of templates) {
     visit(template, ['templates', 'id:' + template.id], nested);
   }
-  for (const scene of read(['scenes']) as SceneConfig[]) {
+  for (const scene of read(['scenes']) as SceneDefinition[]) {
     for (const actor of scene.actors) {
       visit(
         actor,

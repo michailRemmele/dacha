@@ -1,6 +1,6 @@
 import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
 import { appendHierarchyValues } from '../hierarchy-values';
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 
 import { includesArray } from '../../../utils/includes-array';
 import type { DispatchFn, GetStateFn } from '../../hooks/use-commander';
@@ -26,7 +26,7 @@ export const moveByPaths =
 
     const siblings = destination.visibleChildren.slice();
     const values = paths.reduce((acc, path) => {
-      const value = getState(path) as TemplateConfig | undefined;
+      const value = getState(path) as TemplateDefinition | undefined;
       if (value) {
         const moved = structuredClone(value);
         moved.name = getUniqueName(moved.name, siblings);
@@ -34,7 +34,7 @@ export const moveByPaths =
         siblings.push(moved);
       }
       return acc;
-    }, [] as TemplateConfig[]);
+    }, [] as TemplateDefinition[]);
 
     if (!values.length) {
       return;

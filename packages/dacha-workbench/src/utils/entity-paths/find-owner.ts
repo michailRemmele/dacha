@@ -1,18 +1,18 @@
-import type { ActorConfig } from 'dacha';
+import type { ActorDefinition } from 'dacha';
 import { getByPath } from '../get-by-path';
 import { getActorRootPath } from './actor-path';
 
 type ReadConfig = (path: string[]) => unknown;
 
 export interface ActorOwner {
-  actor: ActorConfig;
+  actor: ActorDefinition;
   savedPath: string[];
   target: string;
 }
 
 /** Find the saved actor and relative override key for a displayed actor. */
 export function findOwner(
-  root: ActorConfig,
+  root: ActorDefinition,
   rootPath: string[],
   path: string[],
 ): ActorOwner {
@@ -26,7 +26,7 @@ export function findOwner(
     const children = childList(actor, target);
     const selector = 'id:' + id.slice(scope.length);
     const local = getByPath(actor, [...children, selector]) as
-      ActorConfig | undefined;
+      ActorDefinition | undefined;
     if (local) {
       actor = local;
       savedPath = savedPath.concat(children, selector);
@@ -42,7 +42,7 @@ export function findOwner(
   return { actor, savedPath, target };
 }
 
-const childList = (actor: ActorConfig, target: string): string[] =>
+const childList = (actor: ActorDefinition, target: string): string[] =>
   actor.templateId === undefined
     ? ['children']
     : ['overrides', target, 'addedChildren'];
@@ -52,7 +52,7 @@ export const getActorOwner = (
   path: string[],
 ): ActorOwner | undefined => {
   const rootPath = getActorRootPath(path);
-  const root = rootPath && (read(rootPath) as ActorConfig | undefined);
+  const root = rootPath && (read(rootPath) as ActorDefinition | undefined);
   return root && rootPath ? findOwner(root, rootPath, path) : undefined;
 };
 

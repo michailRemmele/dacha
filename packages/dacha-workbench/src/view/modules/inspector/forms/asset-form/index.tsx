@@ -1,6 +1,6 @@
 import { useMemo, useContext, FC } from 'react';
 import { useTranslation, I18nextProvider } from 'react-i18next';
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 
 import { useConfig } from '../../../../hooks';
 import { SchemasContext } from '../../../../providers';
@@ -12,7 +12,7 @@ export const AssetForm: FC<FormComponentProps> = ({ path }) => {
   const { t, i18n } = useTranslation();
   const { assets } = useContext(SchemasContext);
 
-  const asset = useConfig(path) as AssetConfig | undefined;
+  const asset = useConfig(path) as AssetDefinition | undefined;
 
   const schemaEntry = useMemo(
     () => assets.find((entry) => entry.name === asset?.kind),

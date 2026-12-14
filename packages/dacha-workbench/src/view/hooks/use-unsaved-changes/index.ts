@@ -10,7 +10,7 @@ import { persistentStorage } from '../../../persistent-storage';
 export const useUnsavedChanges = (): boolean => {
   const context = useContext(EngineContext);
 
-  const projectConfig = useConfig([]);
+  const game = useConfig([]);
   const { save } = useSaveProject();
 
   const didMountRef = useRef(false);
@@ -18,7 +18,7 @@ export const useUnsavedChanges = (): boolean => {
   const [unsavedChanges, setUnsavedChanges] = useState(false);
 
   useEffect(() => {
-    if (projectConfig === undefined) {
+    if (game === undefined) {
       return;
     }
     if (!didMountRef.current) {
@@ -31,7 +31,7 @@ export const useUnsavedChanges = (): boolean => {
       unsavedChangesRef.current = true;
       setUnsavedChanges(true);
     }
-  }, [projectConfig]);
+  }, [game]);
 
   useEffect(() => {
     const handleUnload = (): void => {

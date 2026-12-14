@@ -26,7 +26,7 @@ import {
 } from 'dacha/renderer';
 
 import { CommandContext } from '../command-provider';
-import { getEditorConfig } from '../../../engine/config';
+import { createEditorGameDefinition } from '../../../engine/config';
 import {
   ProjectLoader,
   SceneViewer,
@@ -59,8 +59,8 @@ export const EngineProvider: FC<EngineProviderProps> = ({
   const [context, setContext] = useState<UIContext>();
 
   const sorting = useMemo<Sorting>(() => {
-    const projectConfig = window.electron.getProjectConfig();
-    const projectSorting = projectConfig.globalOptions.find(
+    const game = window.electron.getGameDefinition();
+    const projectSorting = game.globalOptions.find(
       (option) => option.name === 'sorting',
     );
     return {
@@ -72,7 +72,7 @@ export const EngineProvider: FC<EngineProviderProps> = ({
   const editorEngine = useMemo(
     () =>
       new Engine({
-        config: getEditorConfig({ sorting, store }),
+        game: createEditorGameDefinition({ sorting, store }),
         systems: [
           MouseInputSystem,
           MouseControlSystem,

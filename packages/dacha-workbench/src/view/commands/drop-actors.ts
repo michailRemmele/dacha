@@ -1,4 +1,4 @@
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 import { getIdByPath } from '../../utils/entity-paths/get-id-by-path';
 import { getActorOwner } from '../../utils/entity-paths/find-owner';
 import { getUniqueName } from '../../utils/get-unique-name';
@@ -12,7 +12,7 @@ import { moveByPaths as moveTemplates } from './templates/move-by-paths';
 import { canNestTemplate } from './templates/utils';
 
 type DropOperation =
-  | { kind: 'nestTemplates'; templates: TemplateConfig[] }
+  | { kind: 'nestTemplates'; templates: TemplateDefinition[] }
   | { kind: 'moveActors'; paths: string[][] }
   | { kind: 'moveTemplateChildren'; paths: string[][] };
 
@@ -22,7 +22,7 @@ export function resolveDrop(
   parent: string[],
 ): DropOperation | undefined {
   const paths: string[][] = [];
-  const templatesToNest: TemplateConfig[] = [];
+  const templatesToNest: TemplateDefinition[] = [];
 
   for (const source of sources) {
     if (source[0] !== parent[0] || includesArray(parent, source)) {
@@ -32,8 +32,8 @@ export function resolveDrop(
     if (source[0] === 'templates') {
       const destinationTemplate = parent.slice(0, 2);
       if (source.length === 2) {
-        const templates = read(['templates']) as TemplateConfig[];
-        const template = read(source) as TemplateConfig | undefined;
+        const templates = read(['templates']) as TemplateDefinition[];
+        const template = read(source) as TemplateDefinition | undefined;
         if (
           !template ||
           !canNestTemplate(

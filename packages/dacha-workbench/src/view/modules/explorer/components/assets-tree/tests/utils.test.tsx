@@ -1,5 +1,5 @@
 import { isValidElement, ReactElement } from 'react';
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 
 jest.mock('../../../../../../utils/format-widget-name', () => ({
   formatWidgetName: (name: string): string => name,
@@ -23,7 +23,7 @@ jest.mock('../../tree/render-folder-icon', () => ({
 import type { ExplorerDataNode } from '../../../../../../types/tree-node';
 import { parseAssets, getInspectedKey, getSelectedPaths } from '../utils';
 
-const assets: AssetConfig[] = [
+const assets: AssetDefinition[] = [
   { id: 'a1', name: 'Hero', kind: 'texture', data: {} },
   { id: 'a2', name: 'Coin', kind: 'texture', data: {} },
   { id: 'a3', name: 'Sword', kind: 'item', data: {} },

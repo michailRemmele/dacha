@@ -1,11 +1,11 @@
-import type { ResolvedActorConfig } from 'dacha';
+import type { ResolvedActorDefinition } from 'dacha';
 import { Box } from '@gravity-ui/icons';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
 import { Icon } from '../../../../components';
 import { getExplorerKey } from './key';
 
 export const parseActor = (
-  actor: ResolvedActorConfig,
+  actor: ResolvedActorDefinition,
   path: string[],
   parent?: ExplorerDataNode,
 ): ExplorerDataNode => {

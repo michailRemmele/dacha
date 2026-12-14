@@ -23,7 +23,7 @@ import type {
 
 import { importAll } from './import-all';
 
-import config from '../data/data.json';
+import game from '../data/data.json';
 
 const gameComponents = importAll(
   import.meta.glob('./**/*.component.ts', { eager: true }),
@@ -36,7 +36,7 @@ const gameBehaviors = importAll(
 ) as BehaviorConstructor[];
 
 const engine = new Engine({
-  config,
+  game,
   systems: [
     Renderer,
     CameraSystem,

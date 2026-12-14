@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 import { FileCode, VolumeLow, Picture, Font } from '@gravity-ui/icons';
 
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
@@ -22,8 +22,8 @@ export const getAssetIcon = (kind: string): ReactElement => {
   }
 };
 
-export const parseAssets = (assets: AssetConfig[]): ExplorerDataNode[] => {
-  const groups = new Map<string, AssetConfig[]>();
+export const parseAssets = (assets: AssetDefinition[]): ExplorerDataNode[] => {
+  const groups = new Map<string, AssetDefinition[]>();
 
   assets.forEach((asset) => {
     const list = groups.get(asset.kind) ?? [];

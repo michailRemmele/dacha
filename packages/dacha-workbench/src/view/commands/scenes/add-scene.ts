@@ -1,6 +1,6 @@
 import { uuid } from '../../../utils/uuid'
 import { t } from 'i18next'
-import type { SceneConfig } from 'dacha'
+import type { SceneDefinition } from 'dacha'
 
 import { getUniqueName } from '../../../utils/get-unique-name'
 import { addValue } from '..'
@@ -10,9 +10,9 @@ export const addScene = () => (
   dispatch: DispatchFn,
   getState: GetStateFn,
 ): void => {
-  const scenes = getState(['scenes']) as SceneConfig[]
+  const scenes = getState(['scenes']) as SceneDefinition[]
 
-  dispatch(addValue<SceneConfig>(['scenes'], {
+  dispatch(addValue<SceneDefinition>(['scenes'], {
     id: uuid(),
     name: getUniqueName(t('explorer.scenes.actionBar.scene.new.title'), scenes),
     actors: [],

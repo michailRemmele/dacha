@@ -101,7 +101,7 @@ export abstract class System {
    * @example
    * ```ts
    * const engine = new Engine({
-   *   config,
+   *   game,
    *   systems: [
    *     Renderer.with({ shaders: [WaveShader] }),
    *     BehaviorSystem.with({ behaviors: [PlayerScript] }),

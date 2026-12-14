@@ -1,6 +1,6 @@
 import { getTemplateResolver } from '../../../../../utils/get-template-resolver';
 import { parseActor } from '../tree/parse-actor';
-import type { SceneConfig, TemplateConfig } from 'dacha';
+import type { SceneDefinition, TemplateDefinition } from 'dacha';
 import { Boxes3 } from '@gravity-ui/icons';
 
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
@@ -8,9 +8,9 @@ import { getExplorerKey } from '../tree/key';
 import { Icon } from '../../../../components';
 
 export const parseScenes = (
-  scenes: SceneConfig[],
+  scenes: SceneDefinition[],
   inactiveSelectedSceneId?: string,
-  templates?: TemplateConfig[],
+  templates?: TemplateDefinition[],
 ): ExplorerDataNode[] =>
   scenes.map((scene) => {
     const node: ExplorerDataNode = {

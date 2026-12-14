@@ -329,12 +329,21 @@ watches the engine.
 
 ## Working agreements
 
+- Prefer readable, sequential code. Use braces and multiline bodies for every
+  control statement, including early returns. Name intermediate results when they
+  clarify a decision. Avoid nested ternaries and expressions with several effects.
+- Name ordinary functions and methods for the action they perform. Distinguish
+  lookup, resolution, construction and mutation. Keep conventional predicate and
+  hook names, and use nouns for types and values.
 - When adding a feature, trace one real caller from reading data through editing it
   and observing the result. Check which existing module owns the rules that change.
 - If callers repeat the same orchestration, pass the same context through several
   modules, or branch on storage details and special cases, consider extending the
   domain abstraction that owns those decisions. Introduce a new boundary when it
   removes decisions from callers and gives reads and edits a consistent meaning.
+  Split code by independent responsibilities. Keep a sequential algorithm together
+  when extracting helpers would only forward arguments. After a substantial change,
+  revisit the existing boundaries and remove mechanisms the new model supersedes.
   Keep the review proportional to the change.
 - Do **not** auto-commit. Implement and verify, then let the user review and commit —
   including merges, tags and pushes. This holds for every task, plan-driven or not.

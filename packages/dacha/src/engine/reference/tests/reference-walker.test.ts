@@ -12,10 +12,10 @@ import { Behavior } from '../../../contrib/systems/behavior-system';
 import { ReferenceWalker } from '../reference-walker';
 import type { Reference } from '../reference-walker';
 import type {
-  ActorConfig,
-  InlineActorConfig,
-  SceneConfig,
-  TemplateConfig,
+  ActorDefinition,
+  InlineActorDefinition,
+  SceneDefinition,
+  TemplateDefinition,
 } from '../../types';
 
 @DefineComponent({ name: 'Picture' })
@@ -66,10 +66,10 @@ class Item extends Asset {
 }
 
 const actor = (
-  components: InlineActorConfig['components'],
-  children: ActorConfig[] = [],
+  components: InlineActorDefinition['components'],
+  children: ActorDefinition[] = [],
   name = 'x',
-): InlineActorConfig => ({ id: name, name, components, children });
+): InlineActorDefinition => ({ id: name, name, components, children });
 
 describe('ReferenceWalker', () => {
   const walker = new ReferenceWalker([
@@ -93,7 +93,7 @@ describe('ReferenceWalker', () => {
   };
 
   it('collects asset fields of actors and their children by configuration key', () => {
-    const scene: SceneConfig = {
+    const scene: SceneDefinition = {
       id: 's',
       name: 's',
       actors: [
@@ -110,7 +110,7 @@ describe('ReferenceWalker', () => {
   });
 
   it('collects templates', () => {
-    const template: TemplateConfig = {
+    const template: TemplateDefinition = {
       id: 'tpl',
       name: 'tpl',
       components: [{ name: 'Picture', config: { texture: 't9' } }],

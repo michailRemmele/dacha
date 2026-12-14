@@ -1,9 +1,9 @@
-import type { ActorConfig, ActorOverride, Config } from 'dacha';
+import type { ActorDefinition, ActorOverride, GameDefinition } from 'dacha';
 import type { Editor } from '../pages/editor';
 import { test, expect } from '../fixtures';
 import { templateProject } from '../fixtures/template-project';
 
-test.use({ projectConfig: templateProject });
+test.use({ game: templateProject });
 
 test('template menu creates a variant of the clicked root and adds a local child', async ({
   editor,
@@ -144,7 +144,7 @@ test('paste into an inherited child writes a local addition and supports undo', 
   await selectBeacon(editor);
   await explorer.paste();
   await editor.save();
-  const added = async (): Promise<ActorConfig[] | undefined> =>
+  const added = async (): Promise<ActorDefinition[] | undefined> =>
     (await editor.readProject()).scenes[0].actors.find(
       (actor) => actor.id === 'house-2',
     )?.overrides?.['n-side-torch/n-smoke']?.addedChildren;
@@ -183,7 +183,7 @@ test('author a variant, nest a root template, place it on the canvas and reopen'
     explorer.nodes('Marker Variant'),
   );
   await editor.save();
-  const readVariant = async (): Promise<ActorConfig | undefined> =>
+  const readVariant = async (): Promise<ActorDefinition | undefined> =>
     (await editor.readProject()).templates.find(
       (t) => t.name === 'Marker Variant',
     );
@@ -218,7 +218,7 @@ test('author a variant, nest a root template, place it on the canvas and reopen'
     /true|false/,
   );
   await editor.save();
-  const readPlacement = async (): Promise<ActorConfig | undefined> =>
+  const readPlacement = async (): Promise<ActorDefinition | undefined> =>
     (await editor.readProject()).scenes.find((s) => s.id === 'empty')
       ?.actors[0];
   await expect.poll(readPlacement).toEqual({
@@ -328,7 +328,7 @@ test.describe('template-scoped IDs', () => {
   const project = structuredClone(templateProject);
   const torch = project.templates.find((t) => t.id === 'torch')!;
   torch.children![0].id = 'torch';
-  test.use({ projectConfig: project });
+  test.use({ game: project });
   test('rename the child that shares its root ID and edit a nested instance', async ({
     editor,
   }) => {
@@ -384,7 +384,7 @@ async function checkFieldOverride(
   edit: () => Promise<void>,
   checkUndone: () => Promise<void>,
 ): Promise<void> {
-  const saved = (): Promise<Config> => editor.readProject();
+  const saved = (): Promise<GameDefinition> => editor.readProject();
   // Persist the defaults Workbench adds when opening the fixture.
   await editor.save();
   await expect
@@ -560,7 +560,7 @@ test.describe('cut between scenes with overlapping actor IDs', () => {
     name: 'Occupied',
     actors: [{ id: 'observer', name: 'Existing', children: [], components: [] }],
   });
-  test.use({ projectConfig: project });
+  test.use({ game: project });
 
   test('a rejected paste keeps the cut actor for another scene', async ({ editor }) => {
     const { explorer, window } = editor;

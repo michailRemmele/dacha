@@ -32,7 +32,7 @@ export type { Scene } from './engine/scene';
 export type { World, SystemAPIRegistry } from './engine/world';
 
 /**
- * Config types of the animation state machine that {@link Animatable} reads.
+ * Configuration types of the animation state machine that {@link Animatable} reads.
  *
  * @category Animation
  */
@@ -40,7 +40,7 @@ export * as Animation from './contrib/components/animatable/types';
 
 export {
   TemplateResolver,
-  type ResolvedActorConfig,
+  type ResolvedActorDefinition,
 } from './engine/template/resolve';
 export {
   Actor,

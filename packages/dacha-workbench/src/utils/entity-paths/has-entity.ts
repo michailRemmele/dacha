@@ -1,4 +1,4 @@
-import type { ActorConfig, TemplateConfig } from 'dacha';
+import type { ActorDefinition, TemplateDefinition } from 'dacha';
 import type { CommanderStore } from '../../store';
 import { getByPath } from '../get-by-path';
 import { resolveAuthoringRoot } from '../get-template-resolver';
@@ -10,14 +10,14 @@ export const hasEntity = (
 ): boolean => {
   // An inherited child can be selected even though its path exists only in the resolved tree.
   const root = getActorRootPath(path);
-  const actor = root && (store.get(root) as ActorConfig | undefined);
+  const actor = root && (store.get(root) as ActorDefinition | undefined);
   if (!root || root.length === path.length) {
     return store.get(path) !== undefined;
   }
   if (!actor) {
     return false;
   }
-  const templates = store.get(['templates']) as TemplateConfig[];
+  const templates = store.get(['templates']) as TemplateDefinition[];
   return (
     getByPath(
       resolveAuthoringRoot(templates, actor, root),

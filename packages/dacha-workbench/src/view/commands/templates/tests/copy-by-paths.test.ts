@@ -4,7 +4,7 @@ jest.mock('dacha', () => ({
 }));
 
 import { DefineComponent, ReferenceWalker } from 'dacha';
-import type { TemplateConfig } from 'dacha';
+import type { TemplateDefinition } from 'dacha';
 
 import fixture from '../../../../../../../tests/fixtures/template-overrides.json';
 import { copyByPaths } from '../copy-by-paths';
@@ -31,7 +31,7 @@ const project = {
   scenes: [],
 };
 
-const copy = (ids: string[]): TemplateConfig[] => {
+const copy = (ids: string[]): TemplateDefinition[] => {
   const store = runCommand(
     project,
     copyByPaths(
@@ -40,10 +40,10 @@ const copy = (ids: string[]): TemplateConfig[] => {
     ),
     context,
   );
-  return (store.get(['templates']) as TemplateConfig[]).slice(2);
+  return (store.get(['templates']) as TemplateDefinition[]).slice(2);
 };
 
-const creatureOf = (template: TemplateConfig): unknown =>
+const creatureOf = (template: TemplateDefinition): unknown =>
   template.components?.[0].config.creature;
 
 describe('templates copyByPaths', () => {
@@ -67,7 +67,7 @@ describe('templates copyByPaths', () => {
       context,
     );
     const [variant, base] = (
-      store.get(['templates']) as TemplateConfig[]
+      store.get(['templates']) as TemplateDefinition[]
     ).slice(fixture.templates.length);
     expect(base.id).not.toBe('house');
     expect(variant.id).not.toBe('lit-house');

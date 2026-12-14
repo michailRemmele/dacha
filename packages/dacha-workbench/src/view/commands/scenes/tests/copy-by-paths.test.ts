@@ -4,7 +4,7 @@ jest.mock('dacha', () => ({
 }));
 
 import { DefineComponent, ReferenceWalker } from 'dacha';
-import type { ActorConfig, SceneConfig } from 'dacha';
+import type { ActorDefinition, SceneDefinition } from 'dacha';
 
 import fixture from '../../../../../../../tests/fixtures/template-overrides.json';
 import { ROOT_SCOPE } from '../../../../consts/scopes';
@@ -23,7 +23,7 @@ class Wire {}
 
 const context = { walker: new ReferenceWalker([Wire]) };
 
-const wired = (id: string, config: Record<string, unknown>): ActorConfig => ({
+const wired = (id: string, config: Record<string, unknown>): ActorDefinition => ({
   id,
   name: id,
   children: [],
@@ -46,10 +46,10 @@ const project = {
 
 const LEVEL_ACTORS = ['scenes', 'id:level', 'actors'];
 
-const wire = (actor: ActorConfig): Record<string, unknown> =>
+const wire = (actor: ActorDefinition): Record<string, unknown> =>
   actor.components?.[0].config ?? {};
 
-const copyActors = (ids: string[]): ActorConfig[] => {
+const copyActors = (ids: string[]): ActorDefinition[] => {
   const store = runCommand(
     project,
     copyByPaths(
@@ -58,7 +58,7 @@ const copyActors = (ids: string[]): ActorConfig[] => {
     ),
     context,
   );
-  return (store.get(LEVEL_ACTORS) as ActorConfig[]).slice(2);
+  return (store.get(LEVEL_ACTORS) as ActorDefinition[]).slice(2);
 };
 
 describe('scenes copyByPaths', () => {
@@ -69,7 +69,7 @@ describe('scenes copyByPaths', () => {
       context,
     );
 
-    const [original, copy] = store.get(['scenes']) as SceneConfig[];
+    const [original, copy] = store.get(['scenes']) as SceneDefinition[];
     const [lever, door] = copy.actors;
     expect(copy.id).not.toBe('level');
     expect(door.id).not.toBe('door');
@@ -88,7 +88,7 @@ describe('scenes copyByPaths', () => {
   });
 
   it('copies qualified actor references and restores the same IDs on redo', () => {
-    const scene = structuredClone(fixture.scenes[0]) as SceneConfig;
+    const scene = structuredClone(fixture.scenes[0]) as SceneDefinition;
     const source = scene.actors[0];
     const target = 'n-torch/n-fire';
     const doors = [
@@ -106,7 +106,7 @@ describe('scenes copyByPaths', () => {
       context,
     );
 
-    const actors = store.get(actorsPath) as ActorConfig[];
+    const actors = store.get(actorsPath) as ActorDefinition[];
     const copy = actors[2];
     const edit = copy.overrides![target]!;
     const added = edit.addedChildren![0];
@@ -156,7 +156,7 @@ describe('scenes copyByPaths', () => {
       ),
       context,
     );
-    const copies = (store.get(['scenes']) as SceneConfig[]).slice(2);
+    const copies = (store.get(['scenes']) as SceneDefinition[]).slice(2);
     for (const scene of copies) {
       const actor = scene.actors[0];
       expect(actor.templateId).toBe('one');

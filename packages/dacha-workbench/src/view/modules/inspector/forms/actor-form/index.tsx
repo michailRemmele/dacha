@@ -1,6 +1,6 @@
 import { useMemo, FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ActorConfig } from 'dacha'
+import type { ActorDefinition } from 'dacha'
 
 import {
   InputField,
@@ -18,7 +18,7 @@ export const ActorForm: FC<FormComponentProps> = ({ path }) => {
 
   const namePath = useMemo(() => path.concat('name'), [path])
 
-  const { templateId } = useConfig(path) as ActorConfig
+  const { templateId } = useConfig(path) as ActorDefinition
 
   return (
     <Form>

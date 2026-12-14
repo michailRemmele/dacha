@@ -1,11 +1,11 @@
 import { getTemplateResolver } from '../../../../../../../utils/get-template-resolver';
 import { useMemo } from 'react';
 import type {
-  ActorConfig,
-  AssetConfig,
-  ResolvedActorConfig,
-  SceneConfig,
-  TemplateConfig,
+  ActorDefinition,
+  AssetDefinition,
+  ResolvedActorDefinition,
+  SceneDefinition,
+  TemplateDefinition,
 } from 'dacha';
 
 import { useConfig } from '../../../../../../hooks';
@@ -33,7 +33,7 @@ const toOption = ({
 });
 
 const collectActors = (
-  actors: ResolvedActorConfig[],
+  actors: ResolvedActorDefinition[],
   parentTitle: string | undefined,
   options: SelectOption[],
 ): SelectOption[] => {
@@ -50,7 +50,7 @@ const collectActors = (
 const NOT_AVAILABLE: ReferenceOptions = { options: [], available: false };
 
 export const useAssetOptions = (kind: string | undefined): ReferenceOptions => {
-  const assets = useConfig(['assets']) as AssetConfig[] | undefined;
+  const assets = useConfig(['assets']) as AssetDefinition[] | undefined;
   return useMemo(
     () => ({
       available: true,
@@ -63,7 +63,7 @@ export const useAssetOptions = (kind: string | undefined): ReferenceOptions => {
 };
 
 export const useTemplateOptions = (): ReferenceOptions => {
-  const templates = useConfig(['templates']) as TemplateConfig[] | undefined;
+  const templates = useConfig(['templates']) as TemplateDefinition[] | undefined;
   return useMemo(
     () => ({ available: true, options: (templates ?? []).map(toOption) }),
     [templates],
@@ -71,7 +71,7 @@ export const useTemplateOptions = (): ReferenceOptions => {
 };
 
 export const useSceneOptions = (): ReferenceOptions => {
-  const scenes = useConfig(['scenes']) as SceneConfig[] | undefined;
+  const scenes = useConfig(['scenes']) as SceneDefinition[] | undefined;
   return useMemo(
     () => ({ available: true, options: (scenes ?? []).map(toOption) }),
     [scenes],
@@ -84,8 +84,8 @@ export const useActorOptions = (fieldPath: string[]): ReferenceOptions => {
     () => (sceneId ? ['scenes', `id:${sceneId}`, 'actors'] : undefined),
     [sceneId],
   );
-  const templates = useConfig('templates') as TemplateConfig[];
-  const actors = useConfig(path) as ActorConfig[] | undefined;
+  const templates = useConfig('templates') as TemplateDefinition[];
+  const actors = useConfig(path) as ActorDefinition[] | undefined;
 
   return useMemo(
     () =>

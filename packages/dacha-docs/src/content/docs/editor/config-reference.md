@@ -11,7 +11,7 @@ This is the [starter project](/getting-started/installation/)'s file:
 
 ```js
 module.exports = {
-  projectConfig: 'data/data.json',
+  gameFile: 'data/data.json',
   assetsRoot: 'data/assets',
   autoSave: true,
 };
@@ -21,7 +21,7 @@ module.exports = {
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `projectConfig` | required | The game configuration file the editor reads and writes |
+| `gameFile` | required | Path to the JSON file that the editor reads and writes. Pass its contents to the engine as `game` |
 | `assetsRoot` | required | The directory the editor serves assets from, and the root of the file pickers in the inspector |
 | `contextRoot` | `'./src'` | The directory the editor scans for your classes |
 
@@ -87,7 +87,7 @@ Each is a function that takes the class name and returns the text of the file. S
 
 ```js
 module.exports = {
-  projectConfig: 'data/data.json',
+  gameFile: 'data/data.json',
   assetsRoot: 'data/assets',
   templates: {
     component: (name) => `export default class ${name} {}\n`,

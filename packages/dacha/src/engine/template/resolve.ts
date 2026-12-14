@@ -1,19 +1,19 @@
 import { DEFAULT_TRANSFORM } from '../../contrib/components/transform/defaults';
 import { Transform } from '../../contrib/components/transform';
 import type {
-  ActorConfig,
+  ActorDefinition,
   ActorOverride,
   Overrides,
   ComponentConfig,
-  TemplateConfig,
+  TemplateDefinition,
 } from '../types';
 
 /** @internal */
-export interface ResolvedActorConfig {
+export interface ResolvedActorDefinition {
   id: string;
   name: string;
   components: ComponentConfig[];
-  children: ResolvedActorConfig[];
+  children: ResolvedActorDefinition[];
   templateId?: string;
 }
 
@@ -29,9 +29,9 @@ const checkSourceId = (id: string): void => {
   }
 };
 
-const checkUniqueIds = (roots: ResolvedActorConfig[]): void => {
+const checkUniqueIds = (roots: ResolvedActorDefinition[]): void => {
   const seen = new Set<string>();
-  const visit = (actor: ResolvedActorConfig): void => {
+  const visit = (actor: ResolvedActorDefinition): void => {
     if (seen.has(actor.id)) {
       throw new Error(`Duplicate resolved actor ID "${actor.id}"`);
     }
@@ -80,10 +80,10 @@ const resolveComponents = (
  * @internal
  */
 export class TemplateResolver {
-  private readonly sources = new Map<string, TemplateConfig>();
-  private readonly compiled = new Map<string, ResolvedActorConfig>();
+  private readonly sources = new Map<string, TemplateDefinition>();
+  private readonly compiled = new Map<string, ResolvedActorDefinition>();
 
-  constructor(templates: readonly TemplateConfig[]) {
+  constructor(templates: readonly TemplateDefinition[]) {
     for (const source of structuredClone(templates)) {
       if (this.sources.has(source.id)) {
         throw new Error(`Duplicate template ID "${source.id}"`);
@@ -93,7 +93,7 @@ export class TemplateResolver {
 
     // Compile dependencies first so a placement can reuse the complete relative tree.
     const chain: string[] = [];
-    const visit = (actor: ActorConfig): void => {
+    const visit = (actor: ActorDefinition): void => {
       checkSourceId(actor.id);
       if (actor.templateId === undefined) {
         actor.children.forEach(visit);
@@ -105,7 +105,7 @@ export class TemplateResolver {
         override?.addedChildren?.forEach(visit);
       }
     };
-    const compile = (source: TemplateConfig): void => {
+    const compile = (source: TemplateDefinition): void => {
       if (this.compiled.has(source.id)) {
         return;
       }
@@ -125,7 +125,7 @@ export class TemplateResolver {
     this.sources.forEach(compile);
   }
 
-  private requireSource(id: string, actorId?: string): TemplateConfig {
+  private requireSource(id: string, actorId?: string): TemplateDefinition {
     const source = this.sources.get(id);
     if (!source) {
       throw new Error(
@@ -141,38 +141,38 @@ export class TemplateResolver {
     return this.sources.has(id);
   }
 
-  get(id: string): TemplateConfig {
+  get(id: string): TemplateDefinition {
     return structuredClone(this.requireSource(id));
   }
 
-  getAll(): TemplateConfig[] {
+  getAll(): TemplateDefinition[] {
     return structuredClone([...this.sources.values()]);
   }
 
-  resolveInstance(templateId: string, id: string): ResolvedActorConfig {
+  resolveInstance(templateId: string, id: string): ResolvedActorDefinition {
     const { name } = this.requireSource(templateId);
     return this.resolve({ id, name, templateId, overrides: {} });
   }
 
-  resolveTemplate(id: string): ResolvedActorConfig {
+  resolveTemplate(id: string): ResolvedActorDefinition {
     this.requireSource(id);
     return structuredClone(this.compiled.get(id)!);
   }
 
-  resolveActors(actors: readonly ActorConfig[]): ResolvedActorConfig[] {
+  resolveActors(actors: readonly ActorDefinition[]): ResolvedActorDefinition[] {
     const roots = actors.map((actor) => this.resolveActor(actor));
     checkUniqueIds(roots);
     return roots;
   }
 
-  resolve(actor: ActorConfig): ResolvedActorConfig {
+  resolve(actor: ActorDefinition): ResolvedActorDefinition {
     return this.resolveActors([actor])[0];
   }
 
   private resolveActor(
-    actor: ActorConfig,
+    actor: ActorDefinition,
     scopeId?: string,
-  ): ResolvedActorConfig {
+  ): ResolvedActorDefinition {
     checkSourceId(actor.id);
     const id = scopeId ? `${scopeId}/${actor.id}` : actor.id;
     return this.expand(actor, id, scopeId);
@@ -183,10 +183,10 @@ export class TemplateResolver {
    * A torch added by a variant gets the defining instance's prefix (`scopeId`).
    */
   private expand(
-    actor: ActorConfig,
+    actor: ActorDefinition,
     id: string,
     scopeId?: string,
-  ): ResolvedActorConfig {
+  ): ResolvedActorDefinition {
     if (actor.templateId === undefined) {
       return {
         id,
@@ -200,9 +200,9 @@ export class TemplateResolver {
     this.requireSource(actor.templateId, actor.id);
     const base = this.compiled.get(actor.templateId)!;
     // Cached IDs start with the template root ID. The root itself has an empty key.
-    const getOverridePath = (node: ResolvedActorConfig): string =>
+    const getOverridePath = (node: ResolvedActorDefinition): string =>
       node.id.slice(base.id.length + 1);
-    const apply = (node: ResolvedActorConfig): ResolvedActorConfig => {
+    const apply = (node: ResolvedActorDefinition): ResolvedActorDefinition => {
       const path = getOverridePath(node);
       const override = getOverride(actor.overrides, path);
       const children = node.children

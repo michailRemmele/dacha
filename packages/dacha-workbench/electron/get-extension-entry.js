@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const normalizePath = require('./utils/normilize-path');
-const getEditorConfig = require('./get-editor-config');
+const getWorkbenchConfig = require('./get-workbench-config');
 
 const getImportPath = (entry) => {
   const entryExt = path.extname(entry);
@@ -30,7 +30,7 @@ module.exports = () => {
     locales,
     libraries,
     contextRoot,
-  } = getEditorConfig();
+  } = getWorkbenchConfig();
 
   const {
     widgets: libWidgets,

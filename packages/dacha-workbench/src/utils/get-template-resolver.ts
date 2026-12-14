@@ -1,13 +1,13 @@
 import {
   TemplateResolver,
-  type ActorConfig,
-  type ResolvedActorConfig,
-  type TemplateConfig,
+  type ActorDefinition,
+  type ResolvedActorDefinition,
+  type TemplateDefinition,
 } from 'dacha';
 
 // The store replaces this array on any template edit, including edits to descendants.
-const resolvers = new WeakMap<TemplateConfig[], TemplateResolver>();
-const emptyTemplates: TemplateConfig[] = [];
+const resolvers = new WeakMap<TemplateDefinition[], TemplateResolver>();
+const emptyTemplates: TemplateDefinition[] = [];
 
 export const getTemplateResolver = (
   templates = emptyTemplates,
@@ -22,10 +22,10 @@ export const getTemplateResolver = (
 
 /** Template descendants have IDs scoped to the template being edited. */
 export const resolveAuthoringRoot = (
-  templates: TemplateConfig[] | undefined,
-  root: ActorConfig,
+  templates: TemplateDefinition[] | undefined,
+  root: ActorDefinition,
   path: string[],
-): ResolvedActorConfig => {
+): ResolvedActorDefinition => {
   const resolver = getTemplateResolver(templates);
   return path[0] === 'templates'
     ? resolver.resolveTemplate(root.id)

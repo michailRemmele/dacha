@@ -5,10 +5,10 @@ description: "The configuration tree the engine consumes, key by key."
 
 import ConfigToRuntime from '../../../components/diagrams/ConfigToRuntime.astro';
 
-Everything the previous pages describe has to be declared somewhere. Actors, the scenes that
-hold them, the systems that run over them, and the settings the loop runs under all live in one
-JSON-shaped configuration. The engine reads it at startup. By default it is `data/data.json`,
-and it is the file the editor reads and writes.
+A `GameDefinition` describes your scenes, actors, templates, systems, assets and global settings.
+In the [starter project](/getting-started/installation/), the editor reads and writes
+`data/data.json`. Set [`gameFile`](/editor/config-reference/) to the path of this file.
+In your entry point, import the JSON as `game` and pass the object to `new Engine({ game, systems, components, assets })`.
 
 ```json
 {

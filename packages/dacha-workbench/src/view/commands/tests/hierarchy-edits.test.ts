@@ -1,4 +1,4 @@
-import { TemplateResolver, type ActorConfig, type SceneConfig } from 'dacha';
+import { TemplateResolver, type ActorDefinition, type SceneDefinition } from 'dacha';
 import { ROOT_SCOPE } from '../../../consts/scopes';
 import { moveByPaths } from '../scenes/move-by-paths';
 import { setValue } from '../base/set';
@@ -8,7 +8,7 @@ import { runCommand } from './run-command';
 
 jest.mock('i18next', () => ({ t: (): string => 'Actor' }));
 
-function actor(id: string, children: ActorConfig[] = []): ActorConfig {
+function actor(id: string, children: ActorDefinition[] = []): ActorDefinition {
   return { id, name: 'Actor', components: [], children };
 }
 
@@ -47,7 +47,7 @@ test('moving an actor beside an inherited child uses visible names and supports 
     project,
     moveByPaths([source.concat('id:root')], group.concat('children')),
   );
-  const scene = store.get(destination.slice(0, -1)) as SceneConfig;
+  const scene = store.get(destination.slice(0, -1)) as SceneDefinition;
   const [resolved] = new TemplateResolver([base]).resolveActors(scene.actors);
   expect(resolved.children.map((child) => child.name)).toEqual([
     'Actor',
@@ -69,7 +69,7 @@ test('one removal of a local and an inherited child can be undone and redone', (
   const added = group.concat('overrides', '', 'addedChildren');
   const store = runCommand(project, (dispatch, read) => {
     dispatch(addActor(children));
-    const [local] = read(added) as ActorConfig[];
+    const [local] = read(added) as ActorDefinition[];
     expect(local.name).toBe('Actor 2');
     dispatch(
       prepareExplorerRemoval(read, [
@@ -122,7 +122,7 @@ test('undoing template deletion restores instance order and preserves independen
   store.undo(history);
   expect(store.get(['templates', 'id:base'])).toEqual(base);
   expect(
-    (store.get(destination) as ActorConfig[]).map((child) => child.id),
+    (store.get(destination) as ActorDefinition[]).map((child) => child.id),
   ).toEqual(['group', 'host', 'last']);
   expect(store.get(added)).toEqual([{ ...sibling, name: 'Edited' }, nested]);
 
@@ -132,7 +132,7 @@ test('undoing template deletion restores instance order and preserves independen
 });
 
 test('deleting selected roots follows indirect variants and saved references even in stale overrides', () => {
-  const ref = (id: string, templateId: string): ActorConfig => ({
+  const ref = (id: string, templateId: string): ActorDefinition => ({
     id,
     name: id,
     templateId,
@@ -178,10 +178,10 @@ test('deleting selected roots follows indirect variants and saved references eve
   expect(store.get(['templates'])).toEqual(templates);
   expect(store.get(destination)).toEqual(actors);
   store.redo(history);
-  const remaining = store.get(['templates']) as ActorConfig[];
+  const remaining = store.get(['templates']) as ActorDefinition[];
   expect(() =>
     new TemplateResolver(remaining).resolveActors(
-      store.get(destination) as ActorConfig[],
+      store.get(destination) as ActorDefinition[],
     ),
   ).not.toThrow();
 });

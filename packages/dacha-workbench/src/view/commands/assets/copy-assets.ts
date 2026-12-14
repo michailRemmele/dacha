@@ -1,5 +1,5 @@
 import { uuid } from '../../../utils/uuid';
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 
 import { getUniqueName } from '../../../utils/get-unique-name';
 import { addValues } from '..';
@@ -11,10 +11,10 @@ import type {
 import { remapReferences } from '../../../utils/remap-references';
 
 const getDuplicate = (
-  asset: AssetConfig,
-  siblings: AssetConfig[],
+  asset: AssetDefinition,
+  siblings: AssetDefinition[],
   idMap: Map<string, string>,
-): AssetConfig => {
+): AssetDefinition => {
   const duplicate = structuredClone(asset);
   duplicate.id = uuid();
   idMap.set(asset.id, duplicate.id);
@@ -29,7 +29,7 @@ export const copyAssets =
     getState: GetStateFn,
     { walker }: CommandContext,
   ): void => {
-    const assets = getState(['assets']) as AssetConfig[] | undefined;
+    const assets = getState(['assets']) as AssetDefinition[] | undefined;
     if (!assets) {
       return;
     }
@@ -37,7 +37,7 @@ export const copyAssets =
     const idMap = new Map<string, string>();
     const { values } = sourcePaths.reduce(
       (acc, path) => {
-        const value = getState(path) as AssetConfig | undefined;
+        const value = getState(path) as AssetDefinition | undefined;
         if (value) {
           const duplicate = getDuplicate(value, acc.siblings, idMap);
           acc.values.push(duplicate);
@@ -45,7 +45,7 @@ export const copyAssets =
         }
         return acc;
       },
-      { values: [] as AssetConfig[], siblings: assets.slice(0) },
+      { values: [] as AssetDefinition[], siblings: assets.slice(0) },
     );
 
     if (!values.length) {
