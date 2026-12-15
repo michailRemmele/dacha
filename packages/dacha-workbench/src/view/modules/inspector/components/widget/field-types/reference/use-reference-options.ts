@@ -1,13 +1,9 @@
-import { resolveScene } from '../../../../../../../project/actors/hierarchy';
-import { useMemo } from 'react';
-import type {
-  AssetDefinition,
-  ResolvedActorDefinition,
-  SceneDefinition,
-  TemplateDefinition,
-} from 'dacha';
+import type { Published } from '../../../../../../../project/types';
 
-import { useConfig } from '../../../../../../hooks';
+import { useMemo } from 'react';
+import type { ResolvedActorDefinition } from 'dacha';
+
+import { useProject } from '../../../../../../hooks';
 import type { SelectOption } from '../../../../../../../types/inputs';
 
 import { getSceneIdByPath } from '../../../../../../../utils/entity-paths/get-scene-id-by-path';
@@ -32,7 +28,7 @@ const toOption = ({
 });
 
 const collectActors = (
-  actors: ResolvedActorDefinition[],
+  actors: Published<ResolvedActorDefinition[]>,
   parentTitle: string | undefined,
   options: SelectOption[],
 ): SelectOption[] => {
@@ -49,7 +45,7 @@ const collectActors = (
 const NOT_AVAILABLE: ReferenceOptions = { options: [], available: false };
 
 export const useAssetOptions = (kind: string | undefined): ReferenceOptions => {
-  const assets = useConfig(['assets']) as AssetDefinition[] | undefined;
+  const assets = useProject((project) => project.assets.all);
   return useMemo(
     () => ({
       available: true,
@@ -62,8 +58,7 @@ export const useAssetOptions = (kind: string | undefined): ReferenceOptions => {
 };
 
 export const useTemplateOptions = (): ReferenceOptions => {
-  const templates = useConfig(['templates']) as
-    TemplateDefinition[] | undefined;
+  const templates = useProject((project) => project.game.templates);
   return useMemo(
     () => ({ available: true, options: (templates ?? []).map(toOption) }),
     [templates],
@@ -71,7 +66,7 @@ export const useTemplateOptions = (): ReferenceOptions => {
 };
 
 export const useSceneOptions = (): ReferenceOptions => {
-  const scenes = useConfig(['scenes']) as SceneDefinition[] | undefined;
+  const scenes = useProject((project) => project.scenes.all);
   return useMemo(
     () => ({ available: true, options: (scenes ?? []).map(toOption) }),
     [scenes],
@@ -80,25 +75,17 @@ export const useSceneOptions = (): ReferenceOptions => {
 
 export const useActorOptions = (fieldPath: string[]): ReferenceOptions => {
   const sceneId = getSceneIdByPath(fieldPath);
-  const path = useMemo(
-    () => (sceneId ? ['scenes', `id:${sceneId}`] : undefined),
-    [sceneId],
+  const hierarchy = useProject((project) =>
+    sceneId ? project.findActors(sceneId) : undefined,
   );
-  const templates = useConfig('templates') as TemplateDefinition[];
-  const scene = useConfig(path) as SceneDefinition | undefined;
-
   return useMemo(
     () =>
-      scene
+      hierarchy
         ? {
             available: true,
-            options: collectActors(
-              resolveScene(scene, templates).roots,
-              undefined,
-              [],
-            ),
+            options: collectActors(hierarchy.roots, undefined, []),
           }
         : NOT_AVAILABLE,
-    [scene, templates],
+    [hierarchy],
   );
 };

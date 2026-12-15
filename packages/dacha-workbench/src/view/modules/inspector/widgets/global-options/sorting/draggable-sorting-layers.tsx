@@ -20,7 +20,7 @@ import { DraggableSortingLayer } from './draggable-sorting-layer';
 import { DragOverlayView } from './drag-overlay-view';
 
 interface DraggablePanelsProps {
-  sortingLayers: SortingLayer[];
+  sortingLayers: readonly SortingLayer[];
   onDragEntity?: (from: number, to: number) => void;
 }
 
@@ -36,7 +36,7 @@ export const DraggableSortingLayers: FC<DraggablePanelsProps> = ({
   );
 
   const [draggablePanels, setDraggablePanels] =
-    useState<SortingLayer[]>(sortingLayers);
+    useState<readonly SortingLayer[]>(sortingLayers);
 
   useEffect(() => setDraggablePanels(sortingLayers), [sortingLayers]);
 
@@ -75,7 +75,7 @@ export const DraggableSortingLayers: FC<DraggablePanelsProps> = ({
       );
 
       setDraggablePanels(
-        arrayMove(draggablePanels, activePanelIndex, overPanelIndex),
+        arrayMove([...draggablePanels], activePanelIndex, overPanelIndex),
       );
       onDragEntity?.(activePanelIndex, overPanelIndex);
     },

@@ -8,22 +8,23 @@ import { type SortingLayer } from 'dacha/renderer';
 import type { WidgetProps } from '../../../../../../types/widget-schema';
 import { LabelledSelect } from '../../../components';
 import { Field } from '../../../components/field';
-import { useConfig, useCommander } from '../../../../../hooks';
-import { addValue, setValue } from '../../../../../commands';
+import { useProject, useStore } from '../../../../../hooks';
 import { getUniqueName } from '../../../../../../utils/get-unique-name';
 import { NeedsReloadContext } from '../../../../../providers';
 
 import * as styles from './sorting.module.css';
 import { DraggableSortingLayers } from './draggable-sorting-layers';
-import { SORTING_SETTINGS_PATH, LAYERS_PATH, ORDER_OPTIONS } from './consts';
+import { SORTING_SETTINGS_PATH, ORDER_OPTIONS } from './consts';
 
 export const SortingWidget: FC<WidgetProps> = () => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const { editor } = useStore();
 
   const { setNeedsReload } = useContext(NeedsReloadContext);
 
-  const layers = useConfig(LAYERS_PATH) as SortingLayer[] | undefined;
+  const layers = useProject(
+    (project) => project.settings.find('sorting')?.options.layers,
+  ) as readonly SortingLayer[] | undefined;
 
   const prevLayers = useRef(layers);
 
@@ -41,13 +42,15 @@ export const SortingWidget: FC<WidgetProps> = () => {
       return;
     }
 
-    dispatch(
-      addValue<SortingLayer>(LAYERS_PATH, {
-        id: uuid(),
-        name: getUniqueName('layer', layers),
+    editor.execute((project) =>
+      project.settings.update('sorting', {
+        layers: [
+          ...layers,
+          { id: uuid(), name: getUniqueName('layer', layers) },
+        ],
       }),
     );
-  }, [dispatch, layers]);
+  }, [editor, layers]);
 
   const handleDragEntity = useCallback(
     (from: number, to: number) => {
@@ -55,9 +58,13 @@ export const SortingWidget: FC<WidgetProps> = () => {
         return;
       }
 
-      dispatch(setValue(LAYERS_PATH, arrayMove(layers, from, to)));
+      editor.execute((project) =>
+        project.settings.update('sorting', {
+          layers: arrayMove([...layers], from, to),
+        }),
+      );
     },
-    [layers, dispatch],
+    [layers, editor],
   );
 
   return (

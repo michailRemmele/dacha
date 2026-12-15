@@ -182,3 +182,33 @@ describe('reconcileConfig against real built-in widget schemas', () => {
     expect(reconcileConfig(healed, schemas)).toEqual([]);
   });
 });
+
+it('fills built-in defaults only for full declarations under stale overrides', () => {
+  const partial = { Collider: { type: 'circle' } };
+  const patch = {
+    components: partial,
+    addedComponents: [{ name: 'Collider', config: { type: 'circle' } }],
+    addedChildren: [
+      {
+        id: 'local',
+        children: [],
+        components: [{ name: 'Camera', config: {} }],
+      },
+    ],
+  };
+  const config = {
+    ...buildDegradedConfig(),
+    templates: [
+      { id: 'variant', templateId: 'base', overrides: { gone: patch } },
+    ],
+  };
+  const healed = applyFixes(config, reconcileConfig(config, schemas));
+  const saved = healed.templates[0].overrides.gone;
+  expect(saved.components).toEqual(partial);
+  expect(saved.addedComponents[0].config).toMatchObject({
+    type: 'circle',
+    radius: 5,
+  });
+  expect(saved.addedChildren[0].components[0].config).toHaveProperty('zoom');
+  expect(reconcileConfig(healed, schemas)).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import type { Published } from '../project/types';
 import type {
   ActorDefinition,
   ResolvedActorDefinition,
@@ -14,7 +15,7 @@ export function resolveAuthoringRoot(
   rootPath: string[],
   root: ActorDefinition,
   templates?: TemplateDefinition[],
-): ResolvedActorDefinition {
+): Published<ResolvedActorDefinition> {
   if (rootPath[0] === 'templates') {
     return getTemplateResolver(templates).resolveTemplate(root.id);
   }

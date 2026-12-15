@@ -13,14 +13,16 @@ export function validateGame(
   if (templatesChanged) {
     getTemplateResolver(next.templates);
   }
-  const existing = new Set(previous.scenes);
+  const existing = new Map(
+    previous.scenes.map((scene) => [scene.id, scene.actors]),
+  );
   const ids = new Set<string>();
   for (const scene of next.scenes) {
     if (ids.has(scene.id)) {
       throw new Error(`Duplicate scene ID "${scene.id}"`);
     }
     ids.add(scene.id);
-    if (templatesChanged || !existing.has(scene)) {
+    if (templatesChanged || existing.get(scene.id) !== scene.actors) {
       resolveScene(scene, next.templates);
     }
   }

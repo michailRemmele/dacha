@@ -1,3 +1,4 @@
+import type { Published } from '../project/types';
 import type { GameDefinition } from 'dacha';
 import type { Resource } from 'i18next';
 
@@ -42,7 +43,7 @@ export interface ElectronAPI {
   getPlatform: () => NodeJS.Platform;
   openAssetsDialog: (extensions?: string[]) => Promise<string | undefined>;
   openPathSelectionDialog: () => Promise<string | undefined>;
-  saveGameDefinition: (game: GameDefinition) => void;
+  saveGameDefinition: (game: Published<GameDefinition>) => void;
   setUnsavedChanges: (unsavedChanges: boolean) => void;
   triggerSave: () => void;
   triggerUndo: () => void;
@@ -58,7 +59,9 @@ export interface ElectronAPI {
   minimizeWindow: () => void;
   toggleMaximizeWindow: () => void;
   closeWindow: () => void;
-  onWindowStateChanged: (callback: (isMaximized: boolean) => void) => () => void;
+  onWindowStateChanged: (
+    callback: (isMaximized: boolean) => void,
+  ) => () => void;
   onSave: (callback: () => void) => void;
   onSettings: (callback: (type: string) => void) => void;
   onSwitchTheme: (callback: (theme: ThemePreference) => void) => () => void;

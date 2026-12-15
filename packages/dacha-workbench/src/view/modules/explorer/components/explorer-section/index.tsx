@@ -16,15 +16,18 @@ import { Modal } from '../../../../components';
 import { canMoveBetweenScenes } from '../../../../commands/scenes/move-by-paths';
 import * as scenes from '../../../../commands/scenes';
 import * as templates from '../../../../commands/templates';
-import { copyAssets } from '../../../../commands/assets';
+import { getIdByPath } from '../../../../../utils/entity-paths/get-id-by-path';
+
 import { CHILDREN_FIELD_MAP } from '../../consts';
 import { resolveHierarchyDestination } from '../../../../../actor-config/hierarchy-destination';
 import {
   explorerTarget,
   prepareExplorerRemoval,
+  removeSceneSelection,
   type ExplorerRemoval,
 } from '../../../../commands/remove-explorer-nodes';
 import {
+  SchemasContext,
   EntitySelectionContext,
   HotkeysSectionProvider,
 } from '../../../../providers';
@@ -42,12 +45,13 @@ const actions = {
     copy: templates.copyByPaths,
     move: templates.moveByPaths,
   },
-  assets: { copy: copyAssets, move: undefined },
+  assets: { copy: undefined, move: undefined },
 };
 
 export const ExplorerSection: FC<
   PropsWithChildren<{ collection: keyof typeof actions }>
 > = ({ collection, children }) => {
+  const { walker } = useContext(SchemasContext);
   const { paths } = useContext(EntitySelectionContext);
   const { t } = useTranslation();
   const [pending, setPending] = useState<ExplorerRemoval>();
@@ -145,15 +149,32 @@ export const ExplorerSection: FC<
 
   const handleRemove = useCallback(
     (paths: string[][]) => {
+      if (collection === 'assets') {
+        store.editor.execute((project) => {
+          for (const path of paths) {
+            project.assets.remove(getIdByPath(path));
+          }
+        });
+        return;
+      }
+      if (
+        collection === 'scenes' &&
+        paths.some((path) => path.length === SCENE_PATH_LENGTH)
+      ) {
+        removeSceneSelection(store, paths, walker);
+        return;
+      }
       const plan = prepareExplorerRemoval((path) => store.get(path), paths);
-      if (!plan) return;
+      if (!plan) {
+        return;
+      }
       if (plan.counts) {
         setPending(plan);
       } else {
         dispatch(plan.remove);
       }
     },
-    [dispatch, store],
+    [dispatch, store, collection, walker],
   );
 
   // A project reload can change the dependencies while the confirmation is open.
@@ -170,9 +191,22 @@ export const ExplorerSection: FC<
   }, [store, pending]);
 
   const handleCopyTo = useCallback(
-    (paths: string[][], destination: string[]) =>
-      dispatch(copy(storedPaths(paths), destination)),
-    [dispatch, copy, storedPaths],
+    (paths: string[][], destination: string[]) => {
+      if (
+        collection === 'assets' ||
+        (collection === 'scenes' && destination.length === SCENES_PATH_LENGTH)
+      ) {
+        const ids = paths.map(getIdByPath);
+        store.editor.execute((project) =>
+          project[collection].copy(ids, walker),
+        );
+        return;
+      }
+      if (copy) {
+        dispatch(copy(storedPaths(paths), destination));
+      }
+    },
+    [dispatch, copy, storedPaths, collection, store, walker],
   );
   const handleMoveTo = useCallback(
     (paths: string[][], destination: string[]) =>

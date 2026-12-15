@@ -104,3 +104,30 @@ test('screenshot: shown scene after deleting actors from two scenes at once', as
     'scenes-deleted-from-two-scenes.png',
   );
 });
+
+test('deleting the start scene clears its ID and undo restores both', async ({
+  editor,
+}) => {
+  const before = await editor.readProject();
+  const start = before.scenes.find(
+    (scene) => scene.id === before.startSceneId,
+  )!;
+  await editor.explorer.select(start.name);
+  await editor.explorer.delete();
+  await expect(editor.explorer.nodes(start.name)).toHaveCount(0);
+  await editor.save();
+  await expect
+    .poll(async () => (await editor.readProject()).startSceneId)
+    .toBeNull();
+  await editor.undo();
+  await expect(editor.explorer.nodes(start.name)).toHaveCount(1);
+  await editor.save();
+  await expect
+    .poll(async () => (await editor.readProject()).startSceneId)
+    .toBe(start.id);
+  await editor.redo();
+  await editor.save();
+  await expect
+    .poll(async () => (await editor.readProject()).startSceneId)
+    .toBeNull();
+});

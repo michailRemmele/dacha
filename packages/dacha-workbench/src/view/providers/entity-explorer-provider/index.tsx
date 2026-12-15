@@ -1,9 +1,9 @@
 import { hasEntity } from '../../../utils/entity-paths/has-entity'
 import React, { useEffect, useContext, useState, useRef, FC, ReactElement } from 'react'
-import type { SceneDefinition, UIContext } from 'dacha'
+import type { UIContext } from 'dacha'
 
 import { EngineContext } from '../engine-provider'
-import { useStore, useConfig } from '../../hooks'
+import { useStore, useProject } from '../../hooks'
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id'
 import { getSavedInspectedEntity } from '../../../utils/get-saved-inspected-entity'
 import { getSavedEntitySelection } from '../../../utils/get-saved-entity-selection'
@@ -49,7 +49,7 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
     paths: getSavedEntitySelection(store),
   }))
 
-  const scenes = useConfig('scenes') as SceneDefinition[] | undefined
+  const scenes = useProject(project => project.scenes.all)
 
   useEffect(() => {
     if (world === undefined || scenes === undefined) {

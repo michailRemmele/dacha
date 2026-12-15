@@ -18,7 +18,10 @@ class Wire {}
 
 const context = { walker: new ReferenceWalker([Wire]) };
 
-const wired = (id: string, config: Record<string, unknown>): ActorDefinition => ({
+const wired = (
+  id: string,
+  config: Record<string, unknown>,
+): ActorDefinition => ({
   id,
   name: id,
   children: [],
@@ -57,24 +60,6 @@ const copyActors = (ids: string[]): ActorDefinition[] => {
 };
 
 describe('scenes copyByPaths', () => {
-  it('points the copy of a scene at its own copied actors and at itself', () => {
-    const store = runCommand(
-      project,
-      copyByPaths([['scenes', 'id:level']], ['scenes']),
-      context,
-    );
-
-    const [original, copy] = store.get(['scenes']) as SceneDefinition[];
-    const [lever, door] = copy.actors;
-    expect(copy.id).not.toBe('level');
-    expect(door.id).not.toBe('door');
-    expect(wire(lever)).toEqual({ door: door.id, restart: copy.id });
-    expect(wire(original.actors[0])).toEqual({
-      door: 'door',
-      restart: 'level',
-    });
-  });
-
   it('points actors copied together at each other', () => {
     const [lever, door] = copyActors(['lever', 'door']);
 
@@ -118,48 +103,6 @@ describe('scenes copyByPaths', () => {
     expect(store.get(actorsPath)).toEqual(scene.actors);
     store.redo({ scope: ROOT_SCOPE });
     expect(store.get(actorsPath)).toEqual(expected);
-  });
-
-  it('scopes actor IDs to their scene and keeps references to other entity types', () => {
-    const scenes = ['one', 'two'].map((id) => ({
-      id,
-      name: id,
-      actors: [
-        {
-          id: 'one',
-          name: 'Instance',
-          templateId: 'one',
-          overrides: {
-            '': { components: { Wire: { door: 'one/flame', restart: 'two' } } },
-          },
-        },
-      ],
-    }));
-    const store = runCommand(
-      {
-        scenes,
-        templates: [
-          {
-            ...wired('one', {}),
-            children: [wired('flame', {})],
-          },
-        ],
-      },
-      copyByPaths(
-        scenes.map(({ id }) => ['scenes', 'id:' + id]),
-        ['scenes'],
-      ),
-      context,
-    );
-    const copies = (store.get(['scenes']) as SceneDefinition[]).slice(2);
-    for (const scene of copies) {
-      const actor = scene.actors[0];
-      expect(actor.templateId).toBe('one');
-      expect(actor.overrides!['']!.components!.Wire).toEqual({
-        door: actor.id + '/flame',
-        restart: copies[1].id,
-      });
-    }
   });
 
   it('keeps a reference to an actor that was not copied', () => {

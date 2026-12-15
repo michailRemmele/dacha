@@ -1,3 +1,4 @@
+import type { Published } from '../project/types';
 import type {
   ActorDefinition,
   ResolvedActorDefinition,
@@ -29,7 +30,7 @@ export const createActorConfigView = (
   }
   let root: ActorDefinition | undefined;
   let templates: TemplateDefinition[] | undefined;
-  let resolved: ResolvedActorDefinition | undefined;
+  let resolved: Published<ResolvedActorDefinition> | undefined;
   const read = (requested: string[]): unknown => {
     const current = store.get(rootPath) as ActorDefinition | undefined;
     if (!current) {

@@ -1,3 +1,9 @@
+import type { ProjectDraft } from '../../project';
+import type { CommanderStore } from '../../store';
+import type { ReferenceWalker } from 'dacha';
+import { ROOT_SCOPE } from '../../consts/scopes';
+import { getIdByPath } from '../../utils/entity-paths/get-id-by-path';
+import { executeThunk } from '../hooks/use-commander/execute-thunk';
 import { ActorEdits } from '../../actor-config/edit-list';
 import { SET } from '../../command-types';
 import { getActorOwner } from '../../utils/entity-paths/find-owner';
@@ -96,4 +102,35 @@ export function prepareExplorerRemoval(
     }
   }
   return { remove };
+}
+
+// A selection may contain a scene and actors in other scenes.
+export function removeSceneSelection(
+  store: CommanderStore,
+  paths: string[][],
+  walker: ReferenceWalker,
+): void {
+  const targets = filterNestedPaths(paths);
+  const sceneIds = targets.filter((path) => path.length === 2).map(getIdByPath);
+  const actors = targets.filter((path) => path.length > 2);
+  const removeScenes = (project: ProjectDraft): void => {
+    for (const id of sceneIds) {
+      project.scenes.remove(id);
+    }
+  };
+  if (!actors.length) {
+    store.editor.execute(removeScenes);
+    return;
+  }
+  const plan = prepareExplorerRemoval((path) => store.get(path), actors);
+  if (plan) {
+    executeThunk(
+      store,
+      ROOT_SCOPE,
+      plan.remove,
+      { walker },
+      undefined,
+      removeScenes,
+    );
+  }
 }

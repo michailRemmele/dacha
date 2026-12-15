@@ -1,9 +1,8 @@
+import { visitDeclarations } from '../project/actors/declarations';
 import type {
   GameDefinition,
   ComponentConfig,
   GlobalOption,
-  TemplateDefinition,
-  ActorDefinition,
   SystemConfig,
   AssetDefinition,
   Field,
@@ -70,11 +69,18 @@ const reconcileFields = (
     };
 
     if (field.multiple) {
-      ((filled[field.name] ?? []) as ScriptEntry[]).forEach((entry) => {
+      const entries = filled[field.name];
+      if (!Array.isArray(entries)) {
+        return;
+      }
+      entries.forEach((entry: ScriptEntry, index) => {
+        if (!entry) {
+          return;
+        }
         reconcileEntry(entry, [
           ...path,
           field.name,
-          `id:${entry.id}`,
+          entry.id === undefined ? String(index) : 'id:' + entry.id,
           'options',
         ]);
       });
@@ -174,29 +180,6 @@ const reconcileComponents = (
   });
 };
 
-const reconcileActors = (
-  basePath: string[],
-  actors: ActorDefinition[] | TemplateDefinition[],
-  schemas: ReconcileSchemas,
-  fixes: ReconcileFix[],
-): void => {
-  actors.forEach((actor) => {
-    const actorPath = [...basePath, `id:${actor.id}`];
-    reconcileComponents(
-      [...actorPath, 'components'],
-      actor.components ?? [],
-      schemas,
-      fixes,
-    );
-    reconcileActors(
-      [...actorPath, 'children'],
-      actor.children ?? [],
-      schemas,
-      fixes,
-    );
-  });
-};
-
 const reconcileAssets = (
   assets: AssetDefinition[] | undefined,
   schemas: ReconcileSchemas,
@@ -232,16 +215,17 @@ export const reconcileConfig = (
   const game = (config ?? {}) as GameDefinition;
   const fixes: ReconcileFix[] = [];
 
-  game.scenes?.forEach((scene) => {
-    reconcileActors(
-      ['scenes', `id:${scene.id}`, 'actors'],
+  const components = (items: ComponentConfig[], path: string[]): void => {
+    reconcileComponents(path, items, schemas, fixes);
+  };
+  for (const scene of game.scenes ?? []) {
+    visitDeclarations(
       scene.actors ?? [],
-      schemas,
-      fixes,
+      ['scenes', 'id:' + scene.id, 'actors'],
+      { components },
     );
-  });
-
-  reconcileActors(['templates'], game.templates, schemas, fixes);
+  }
+  visitDeclarations(game.templates, ['templates'], { components });
 
   reconcileSystems(game.systems, schemas, fixes);
 

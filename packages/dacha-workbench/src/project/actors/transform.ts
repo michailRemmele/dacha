@@ -1,3 +1,4 @@
+import type { Published } from '../types';
 import { Transform, type ResolvedActorDefinition } from 'dacha';
 import isEqual from 'lodash.isequal';
 import type { Draft } from '../../store/store';
@@ -15,7 +16,9 @@ export interface DraftTransform extends TransformValues {
   ): void;
 }
 
-export function readTransform(actor: ResolvedActorDefinition): TransformValues {
+export function readTransform(
+  actor: Published<ResolvedActorDefinition>,
+): TransformValues {
   const transform = actor.components.find(
     (component) => component.name === Transform.componentName,
   );

@@ -5,7 +5,7 @@ import { getSceneIdByPath } from '../../../../../utils/entity-paths/get-scene-id
 import { getIdByPath } from '../../../../../utils/entity-paths/get-id-by-path';
 import { TransformForm } from './transform-form';
 import { CollapsePanel } from '../collapse-panel';
-import { useCommander } from '../../../../hooks';
+import { useStore, useCommander } from '../../../../hooks';
 import { deleteValue } from '../../../../commands';
 
 import { CONFIG_KEY_MAP, PATH_FIELD_MAP, NON_DELETABLE_MAP } from './consts';
@@ -26,6 +26,7 @@ export const EntityPanel = ({
   type,
   expandExtra,
 }: EntityPanelProps): ReactElement => {
+  const { editor } = useStore();
   const { dispatch } = useCommander();
 
   const sceneId = type === 'component' ? getSceneIdByPath(path) : undefined;
@@ -39,8 +40,12 @@ export const EntityPanel = ({
   );
 
   const handleDelete = useCallback(() => {
+    if (type === 'system') {
+      editor.execute((project) => project.systems.remove(entity.data.name));
+      return;
+    }
     dispatch(deleteValue(entityPath));
-  }, [dispatch, entityPath]);
+  }, [dispatch, entityPath, type, editor, entity.data.name]);
 
   return (
     <CollapsePanel

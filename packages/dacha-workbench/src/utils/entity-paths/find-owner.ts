@@ -1,3 +1,4 @@
+import type { Published } from '../../project/types';
 import type { ActorDefinition } from 'dacha';
 import { getByPath } from '../get-by-path';
 import { getActorRootPath } from './actor-path';
@@ -5,14 +6,14 @@ import { getActorRootPath } from './actor-path';
 type ReadConfig = (path: string[]) => unknown;
 
 export interface ActorOwner {
-  actor: ActorDefinition;
+  actor: Published<ActorDefinition>;
   savedPath: string[];
   target: string;
 }
 
 /** Find the saved actor and relative override key for a displayed actor. */
 export function findOwner(
-  root: ActorDefinition,
+  root: Published<ActorDefinition>,
   rootPath: string[],
   path: string[],
 ): ActorOwner {
@@ -42,7 +43,10 @@ export function findOwner(
   return { actor, savedPath, target };
 }
 
-const childList = (actor: ActorDefinition, target: string): string[] =>
+const childList = (
+  actor: Published<ActorDefinition>,
+  target: string,
+): string[] =>
   actor.templateId === undefined
     ? ['children']
     : ['overrides', target, 'addedChildren'];

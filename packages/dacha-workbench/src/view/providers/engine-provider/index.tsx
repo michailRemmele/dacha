@@ -1,4 +1,11 @@
-import React, { useState, useMemo, useEffect, useContext, FC, ReactElement } from 'react';
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useContext,
+  FC,
+  ReactElement,
+} from 'react';
 import type { UIContext, LoadUIFn } from 'dacha';
 import {
   Engine,
@@ -59,10 +66,7 @@ export const EngineProvider: FC<EngineProviderProps> = ({
   const [context, setContext] = useState<UIContext>();
 
   const sorting = useMemo<Sorting>(() => {
-    const game = store.editor.getSnapshot().game;
-    const projectSorting = game.globalOptions.find(
-      (option) => option.name === 'sorting',
-    );
+    const projectSorting = store.editor.getSnapshot().settings.find('sorting');
     return {
       order: (projectSorting?.options?.order ?? 'bottomRight') as SortingOrder,
       layers: (projectSorting?.options?.layers ?? []) as SortingLayer[],

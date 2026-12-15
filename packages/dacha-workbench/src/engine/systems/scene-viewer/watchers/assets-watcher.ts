@@ -6,11 +6,11 @@ type AssetsLike = Pick<
 >;
 
 export class AssetsWatcher {
-  private previous?: AssetDefinition[];
+  private previous?: readonly AssetDefinition[];
   private synced = new Map<string, AssetDefinition>();
   constructor(private assets: AssetsLike) {}
 
-  sync(configs: AssetDefinition[]): void {
+  sync(configs: readonly AssetDefinition[]): void {
     if (configs === this.previous) {
       return;
     }

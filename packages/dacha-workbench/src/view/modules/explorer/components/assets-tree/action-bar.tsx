@@ -4,9 +4,8 @@ import { Dropdown } from 'antd';
 import { FilePlus } from '@gravity-ui/icons';
 
 import * as styles from '../../explorer.module.css';
-import { useCommander } from '../../../../hooks';
+import { useStore } from '../../../../hooks';
 import { SchemasContext } from '../../../../providers';
-import { addAsset } from '../../../../commands/assets';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 import { Icon, IconButton } from '../../../../components';
 
@@ -14,7 +13,7 @@ import { getAssetIcon } from './utils';
 
 export const ActionBar: FC = () => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const { editor } = useStore();
   const { assets } = useContext(SchemasContext);
 
   const items = useMemo(
@@ -22,10 +21,13 @@ export const ActionBar: FC = () => {
       assets.map((entry) => ({
         key: entry.name,
         label: formatWidgetName(entry.name),
-        onClick: (): void => dispatch(addAsset(entry.name, entry.schema)),
+        onClick: (): void =>
+          editor.execute((project) =>
+            project.assets.create(entry.name, entry.schema.fields ?? []),
+          ),
         icon: getAssetIcon(entry.name),
       })),
-    [assets, dispatch],
+    [assets, editor],
   );
 
   return (

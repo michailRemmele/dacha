@@ -1,9 +1,6 @@
-jest.mock('../../../../../../../hooks', () => {
-  const { useConfig } = jest.requireActual(
-    '../../../../../../../hooks/use-config',
-  );
-  return { useConfig };
-});
+jest.mock('../../../../../../../hooks', () =>
+  jest.requireActual('../../../../../../../hooks/use-project'),
+);
 jest.mock('../../../../../../../providers', () =>
   jest.requireActual('../../../../../../../providers/command-provider'),
 );
@@ -13,6 +10,7 @@ import { renderHook } from '@testing-library/react';
 
 import {
   useAssetOptions,
+  useSceneOptions,
   useTemplateOptions,
   useActorOptions,
 } from '../use-reference-options';
@@ -79,6 +77,13 @@ const SCENE_PATH = ['scenes', 'id:s1', 'actors', 'id:turret', 'components'];
 const TEMPLATE_PATH = ['templates', 'id:hive', 'components'];
 
 describe('reference options', () => {
+  it('lists scenes by ID', () => {
+    expect(run(() => useSceneOptions()).options).toEqual([
+      { title: 'Level 1', value: 's1' },
+      { title: 'Menu', value: 's2' },
+    ]);
+  });
+
   it('lists root templates only', () => {
     expect(run(() => useTemplateOptions()).options).toEqual([
       { title: 'Hive', value: 'hive' },

@@ -1,3 +1,4 @@
+import type { Published } from '../types';
 import type { ActorOwner } from '../../utils/entity-paths/find-owner';
 import { getByPath } from '../../utils/get-by-path';
 import type { Draft } from '../../store/store';
@@ -7,10 +8,11 @@ export type ComponentStorage =
   | { kind: 'inherited'; overridePath: string[]; fields: string[] };
 
 export function resolveComponentStorage(
-  owner: ActorOwner,
+  owner: Published<ActorOwner>,
   name: string,
 ): ComponentStorage {
-  const { actor, savedPath, target } = owner;
+  const { actor, target } = owner;
+  const savedPath = [...owner.savedPath];
   const selector = 'name:' + name;
   if (actor.templateId === undefined) {
     const componentPath = savedPath.concat('components', selector);

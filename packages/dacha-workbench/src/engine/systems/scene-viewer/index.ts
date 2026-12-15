@@ -41,7 +41,7 @@ export class SceneViewer extends SceneSystem {
     const assetsWatcher = new AssetsWatcher(assets);
     const sync = (): void => {
       const project = this.editor.getSnapshot();
-      assetsWatcher.sync(project.game.assets);
+      assetsWatcher.sync(project.assets.all);
       this.actors.sync(project, this.sceneId);
     };
     this.sceneId = getSavedSelectedSceneId(this.editor);

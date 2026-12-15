@@ -1,3 +1,4 @@
+import type { Published } from '../../../../../project/types';
 import { resolveScene } from '../../../../../project/actors/hierarchy';
 import { parseActor } from '../tree/parse-actor';
 import type { SceneDefinition, TemplateDefinition } from 'dacha';
@@ -8,9 +9,9 @@ import { getExplorerKey } from '../tree/key';
 import { Icon } from '../../../../components';
 
 export const parseScenes = (
-  scenes: SceneDefinition[],
+  scenes: Published<SceneDefinition[]>,
   inactiveSelectedSceneId?: string,
-  templates?: TemplateDefinition[],
+  templates?: Published<TemplateDefinition[]>,
 ): ExplorerDataNode[] =>
   scenes.map((scene) => {
     const node: ExplorerDataNode = {

@@ -1,4 +1,6 @@
+import { createTestStore } from '../../../store/tests/create-test-store';
 import {
+  ReferenceWalker,
   TemplateResolver,
   type ActorDefinition,
   type SceneDefinition,
@@ -7,7 +9,10 @@ import { ROOT_SCOPE } from '../../../consts/scopes';
 import { moveByPaths } from '../scenes/move-by-paths';
 import { setValue } from '../base/set';
 import { addActor } from '../scenes/add-actor';
-import { prepareExplorerRemoval } from '../remove-explorer-nodes';
+import {
+  prepareExplorerRemoval,
+  removeSceneSelection,
+} from '../remove-explorer-nodes';
 import { executeThunk } from '../../hooks/use-commander/execute-thunk';
 import type { CommandContext } from '../../hooks/use-commander';
 import { runCommand } from './run-command';
@@ -219,4 +224,21 @@ test('undoing a real move returns the current actor after a modal edit', () => {
   expect(store.get(group.concat('overrides'))).toEqual({});
   store.editor.redo();
   expect(store.get(moved.concat(field))).toEqual([{ id: 'walk' }]);
+});
+
+test('removing the start scene and an actor in another scene is one undo step', () => {
+  const initial = { ...project, startSceneId: 'from' };
+  const store = createTestStore(initial);
+  removeSceneSelection(
+    store,
+    [['scenes', 'id:from'], group],
+    new ReferenceWalker([]),
+  );
+  expect(store.get(['startSceneId'])).toBeNull();
+  expect(store.get(destination)).toEqual([]);
+  store.undo(history);
+  expect(store.get([])).toEqual(initial);
+  store.redo(history);
+  expect(store.get(['startSceneId'])).toBeNull();
+  expect(store.get(destination)).toEqual([]);
 });

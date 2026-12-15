@@ -60,20 +60,19 @@ export const moveByPaths =
   (sourcePaths: string[][], destinationPath: string[]): ThunkFn =>
   (dispatch, read) => {
     const destination = resolveHierarchyDestination(read, destinationPath);
-    if (!destination) {
+    if (!destination || destinationPath.length === 1) {
       return;
     }
-    const movingScenes = destinationPath.length === 1;
+
     const siblings = destination.visibleChildren.slice();
     const paths: string[][] = [];
-    const moved: (SceneDefinition | ActorDefinition)[] = [];
+    const moved: ActorDefinition[] = [];
 
     for (const path of sourcePaths) {
-      if ((path.length === SCENE_PATH_LENGTH) !== movingScenes) {
+      if (path.length <= SCENE_PATH_LENGTH) {
         continue;
       }
-      const entity = read(path) as
-        SceneDefinition | ActorDefinition | undefined;
+      const entity = read(path) as ActorDefinition | undefined;
       if (!entity) {
         continue;
       }

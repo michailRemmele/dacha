@@ -3,8 +3,7 @@ import { TrashBin } from '@gravity-ui/icons';
 import { Icon, IconButton } from '../../../../../components';
 
 import { Field } from '../../../components/field';
-import { useCommander } from '../../../../../hooks';
-import { deleteValue } from '../../../../../commands';
+import { useStore } from '../../../../../hooks';
 
 import * as styles from './sorting.module.css';
 import { LAYERS_PATH } from './consts';
@@ -15,16 +14,15 @@ export interface SortingLayerProps {
 }
 
 export const SortingLayer: FC<SortingLayerProps> = ({ id, expandExtra }) => {
-  const { dispatch } = useCommander();
+  const { editor } = useStore();
 
-  const layerPath = useMemo(
-    () => LAYERS_PATH.concat(`id:${id}`),
-    [LAYERS_PATH],
-  );
+  const layerPath = useMemo(() => LAYERS_PATH.concat(`id:${id}`), [id]);
 
   const handleDeleteBind = useCallback(() => {
-    dispatch(deleteValue(layerPath));
-  }, [dispatch, layerPath]);
+    editor.execute((project) =>
+      project.settings.removeItem('sorting', 'layers', id),
+    );
+  }, [editor, id]);
 
   return (
     <div className={styles.layer}>

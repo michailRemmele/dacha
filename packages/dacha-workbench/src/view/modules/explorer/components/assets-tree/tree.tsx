@@ -1,5 +1,4 @@
 import { useCallback, useContext, useMemo, FC } from 'react';
-import type { AssetDefinition } from 'dacha';
 
 import {
   InspectedEntityContext,
@@ -8,8 +7,7 @@ import {
 } from '../../../../providers';
 import { useTranslation } from 'react-i18next';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
-import { addAsset } from '../../../../commands/assets';
-import { useCommander, useConfig } from '../../../../hooks';
+import { useStore, useProject } from '../../../../hooks';
 import { Tree } from '../tree';
 
 import { parseAssets, getInspectedKey, getSelectedPaths } from './utils';
@@ -18,11 +16,11 @@ export const AssetsTree: FC = () => {
   const { path: inspectedEntityPath } = useContext(InspectedEntityContext);
   const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext);
 
-  const assets = useConfig('assets') as AssetDefinition[];
+  const assets = useProject((project) => project.assets.all);
   const treeData = useMemo(() => parseAssets(assets), [assets]);
 
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const { editor } = useStore();
   const schemas = useContext(SchemasContext);
   const getContextMenuItems = useCallback<TreeContextMenuItems>(
     (node) => {
@@ -37,12 +35,15 @@ export const AssetsTree: FC = () => {
             {
               key: 'add',
               label: t('explorer.assets.actionBar.addAsset.button.title'),
-              onClick: (): void => dispatch(addAsset(kind.name, kind.schema)),
+              onClick: (): void =>
+                editor.execute((project) =>
+                  project.assets.create(kind.name, kind.schema.fields ?? []),
+                ),
             },
           ]
         : [];
     },
-    [schemas.assets, dispatch, t],
+    [schemas.assets, editor, t],
   );
 
   return (

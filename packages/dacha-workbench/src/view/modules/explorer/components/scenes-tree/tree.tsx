@@ -6,7 +6,6 @@ import {
   useEffect,
   FC,
 } from 'react';
-import type { SceneDefinition, TemplateDefinition } from 'dacha';
 
 import {
   EngineContext,
@@ -16,7 +15,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
 import { addActor } from '../../../../commands/scenes';
-import { useCommander, useConfig, useStore } from '../../../../hooks';
+import { useCommander, useProject, useStore } from '../../../../hooks';
 import { EventType } from '../../../../../events';
 import type { SelectSceneEvent } from '../../../../../events';
 import { Tree } from '../tree';
@@ -36,8 +35,8 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext);
   const store = useStore();
 
-  const templates = useConfig('templates') as TemplateDefinition[];
-  const scenes = useConfig('scenes') as SceneDefinition[];
+  const templates = useProject((project) => project.game.templates);
+  const scenes = useProject((project) => project.scenes.all);
 
   const [selectedScene, setSelectedScene] = useState<string | undefined>(() =>
     getSavedSelectedSceneId(store.editor),

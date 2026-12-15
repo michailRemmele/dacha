@@ -600,3 +600,57 @@ describe('reconcileConfig', () => {
     });
   });
 });
+
+it('reconciles nested scripts under saved additions, leaving partial patches untouched', () => {
+  const list = [
+    {
+      id: 'carrier',
+      name: 'Carrier',
+      options: { material: { name: 'Wave', options: {} } },
+    },
+  ];
+  const components = { Behaviors: { list }, Camera: { zoom: 2 } };
+  const addedComponents = [{ name: 'Behaviors', config: { list } }];
+  const instance = {
+    id: 'variant',
+    templateId: 'base',
+    overrides: {
+      '': { components, addedComponents },
+      gone: {
+        removed: true,
+        addedChildren: [
+          {
+            id: 'child',
+            templateId: 'nested',
+            overrides: { missing: { components, addedComponents } },
+          },
+        ],
+      },
+    },
+  };
+  const config = {
+    templates: [instance],
+    scenes: [{ id: 's', actors: [instance] }],
+    systems: [],
+    assets: [],
+    globalOptions: [],
+  };
+  // JSON has no shared references between a partial patch and a full declaration.
+  const saved = JSON.parse(JSON.stringify(config)) as typeof config;
+  const healed = applyFixes(saved, reconcileConfig(saved, schemas));
+  for (const { overrides } of [
+    healed.templates[0],
+    healed.scenes[0].actors[0],
+  ]) {
+    for (const patch of [
+      overrides[''],
+      overrides.gone.addedChildren[0].overrides.missing,
+    ]) {
+      expect(patch.components).toEqual(components);
+      expect(
+        patch.addedComponents[0].config.list[0].options.material.options,
+      ).toEqual({ amplitude: 2 });
+    }
+  }
+  expect(reconcileConfig(healed, schemas)).toEqual([]);
+});

@@ -12,6 +12,14 @@ Releases made before this file existed are recorded in the
 
 ## Unreleased
 
+### Fixed
+
+- Workbench clears the start scene when you delete it. Undo restores both the
+  scene and its start setting.
+- Workbench fills missing schema defaults in components and children added
+  to template instances, including saved overrides whose targets are gone.
+  Partial component overrides keep only their authored fields.
+
 ### Added
 
 - Workbench now records a canvas drag as one transaction, even for multiple

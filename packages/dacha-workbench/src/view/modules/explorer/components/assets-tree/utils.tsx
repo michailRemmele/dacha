@@ -22,7 +22,9 @@ export const getAssetIcon = (kind: string): ReactElement => {
   }
 };
 
-export const parseAssets = (assets: AssetDefinition[]): ExplorerDataNode[] => {
+export const parseAssets = (
+  assets: readonly AssetDefinition[],
+): ExplorerDataNode[] => {
   const groups = new Map<string, AssetDefinition[]>();
 
   assets.forEach((asset) => {
@@ -31,24 +33,20 @@ export const parseAssets = (assets: AssetDefinition[]): ExplorerDataNode[] => {
     groups.set(asset.kind, list);
   });
 
-  return Array.from(groups.entries()).map(
-    ([kind, list]): ExplorerDataNode => ({
-      key: `kind:${kind}`,
-      title: formatWidgetName(kind),
-      path: ['assets'],
-      selectable: false,
-      icon: renderFolderIcon,
-      children: list.map(
-        (asset): ExplorerDataNode => ({
-          key: asset.id,
-          title: asset.name,
-          path: ['assets', `id:${asset.id}`],
-          icon: getAssetIcon(asset.kind),
-          isLeaf: true,
-        }),
-      ),
-    }),
-  );
+  return Array.from(groups.entries()).map(([kind, list]): ExplorerDataNode => ({
+    key: `kind:${kind}`,
+    title: formatWidgetName(kind),
+    path: ['assets'],
+    selectable: false,
+    icon: renderFolderIcon,
+    children: list.map((asset): ExplorerDataNode => ({
+      key: asset.id,
+      title: asset.name,
+      path: ['assets', `id:${asset.id}`],
+      icon: getAssetIcon(asset.kind),
+      isLeaf: true,
+    })),
+  }));
 };
 
 export const getInspectedKey = (path?: string[]): string | undefined => {

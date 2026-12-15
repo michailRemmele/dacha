@@ -1,3 +1,4 @@
+import type { Published } from '../types';
 import type {
   GameDefinition,
   SceneDefinition,
@@ -13,21 +14,28 @@ import {
 } from '../../utils/entity-paths/find-owner';
 
 export interface ActorBinding {
-  actor: ResolvedActorDefinition;
-  path: string[];
-  owner: ActorOwner;
+  readonly actor: Published<ResolvedActorDefinition>;
+  readonly path: readonly string[];
+  readonly owner: Published<ActorOwner>;
 }
 
 export class ActorHierarchy {
-  readonly roots: ResolvedActorDefinition[];
+  readonly roots: Published<ResolvedActorDefinition[]>;
   private readonly bindings = new Map<string, ActorBinding>();
 
-  constructor(scene: SceneDefinition, resolver: TemplateResolver) {
-    this.roots = freezeTree(resolver.resolveActors(scene.actors));
+  readonly sceneId: string;
+  constructor(scene: Published<SceneDefinition>, resolver: TemplateResolver) {
+    this.sceneId = scene.id;
+    this.roots = freezeTree(
+      resolver.resolveActors(scene.actors as SceneDefinition['actors']),
+    );
     this.roots.forEach((root, index) => {
       const source = scene.actors[index];
       const rootPath = ['scenes', 'id:' + scene.id, 'actors', 'id:' + root.id];
-      const visit = (actor: ResolvedActorDefinition, path: string[]): void => {
+      const visit = (
+        actor: Published<ResolvedActorDefinition>,
+        path: string[],
+      ): void => {
         const owner = findOwner(source, rootPath, path);
         this.bindings.set(actor.id, freezeTree({ actor, path, owner }));
         for (const child of actor.children) {
@@ -57,22 +65,22 @@ export class ActorHierarchy {
 }
 
 const cache = new WeakMap<
-  SceneDefinition,
+  Published<SceneDefinition['actors']>,
   WeakMap<TemplateResolver, ActorHierarchy>
 >();
 
 export function resolveScene(
-  scene: SceneDefinition,
-  templates?: TemplateDefinition[],
+  scene: Published<SceneDefinition>,
+  templates?: Published<TemplateDefinition[]>,
 ): ActorHierarchy {
   const resolver = getTemplateResolver(templates);
-  let entries = cache.get(scene);
+  let entries = cache.get(scene.actors);
   if (!entries) {
     entries = new WeakMap();
-    cache.set(scene, entries);
+    cache.set(scene.actors, entries);
   }
   let hierarchy = entries.get(resolver);
-  if (!hierarchy) {
+  if (hierarchy?.sceneId !== scene.id) {
     hierarchy = new ActorHierarchy(scene, resolver);
     entries.set(resolver, hierarchy);
   }
@@ -80,7 +88,7 @@ export function resolveScene(
 }
 
 export function findSceneActors(
-  game: GameDefinition,
+  game: Published<GameDefinition>,
   sceneId: string,
 ): ActorHierarchy | undefined {
   const scene = game.scenes.find((item) => item.id === sceneId);
@@ -90,7 +98,7 @@ export function findSceneActors(
 }
 
 export function requireSceneActors(
-  game: GameDefinition,
+  game: Published<GameDefinition>,
   sceneId: string,
 ): ActorHierarchy {
   const hierarchy = findSceneActors(game, sceneId);

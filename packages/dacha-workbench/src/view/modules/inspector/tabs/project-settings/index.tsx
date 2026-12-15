@@ -1,9 +1,9 @@
 import { useMemo, FC } from 'react';
 import { useTranslation, I18nextProvider } from 'react-i18next';
-import type { SceneDefinition } from 'dacha';
+import { FieldControl } from '../../components/input-field';
 
-import { useConfig } from '../../../../hooks';
-import { InputField, Form } from '../../components';
+import { useStore, useProject } from '../../../../hooks';
+import { Form } from '../../components';
 import { ReferenceSelect } from '../../components/widget/field-types/reference';
 import { Widget } from '../../components/widget';
 import { CustomWidget } from '../../components/custom-widget';
@@ -15,7 +15,9 @@ import { formatWidgetName } from '../../../../../utils/format-widget-name';
 export const ProjectSettings: FC = () => {
   const { t, i18n } = useTranslation();
 
-  const scenes = useConfig('scenes') as SceneDefinition[];
+  const { editor } = useStore();
+  const scenes = useProject((project) => project.scenes.all);
+  const startSceneId = useProject((project) => project.startSceneId);
 
   const sceneOptions = useMemo(
     () =>
@@ -36,8 +38,13 @@ export const ProjectSettings: FC = () => {
 
   return (
     <Form>
-      <InputField
-        path={['startSceneId']}
+      <FieldControl
+        initialValue={startSceneId}
+        commit={(value) =>
+          editor.execute((project) => {
+            project.startSceneId = value as string | null;
+          })
+        }
         component={ReferenceSelect}
         label={t('inspector.projectSettings.field.startScene.label')}
         options={sceneOptions}

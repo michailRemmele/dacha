@@ -3,28 +3,24 @@ import type { CSSProperties } from 'react';
 import { Checkbox } from 'antd';
 import type { CheckboxChangeEvent } from 'antd/lib/checkbox';
 
-import { useConfig, useCommander } from '../../../../../hooks';
-import { setValue } from '../../../../../commands';
-import type {
-  CollisionLayer,
-  CollisionMatrix,
-} from 'dacha/physics';
+import { useProject, useStore } from '../../../../../hooks';
+import type { CollisionLayer, CollisionMatrix } from 'dacha/physics';
 
 import { cx } from '../../../../../../utils/cx';
 
 import * as styles from './physics.module.css';
-import { COLLISION_MATRIX_PATH, DEFAULT_LAYER } from './consts';
+import { DEFAULT_LAYER } from './consts';
 
 export interface CollisionMatrixProps {
-  layers?: CollisionLayer[];
+  layers?: readonly CollisionLayer[];
 }
 
 export const CollisionMatrixField: FC<CollisionMatrixProps> = ({ layers }) => {
-  const { dispatch } = useCommander();
+  const { editor } = useStore();
 
-  const matrix = useConfig(COLLISION_MATRIX_PATH) as
-    | CollisionMatrix
-    | undefined;
+  const matrix = useProject(
+    (project) => project.settings.find('physics')?.options.collisionMatrix,
+  ) as CollisionMatrix | undefined;
 
   const formattedLayers = useMemo(
     () => [DEFAULT_LAYER, ...(layers ?? [])],
@@ -37,26 +33,12 @@ export const CollisionMatrixField: FC<CollisionMatrixProps> = ({ layers }) => {
 
   const handleChange = useCallback(
     (rowId: string, columnId: string, checked: boolean) => {
-      dispatch(
-        setValue(COLLISION_MATRIX_PATH, {
-          ...matrix,
-          [rowId]: {
-            ...matrix?.[rowId],
-            [columnId]: checked,
-          },
-          [columnId]: {
-            ...matrix?.[columnId],
-            [rowId]: checked,
-          },
-        }),
+      editor.execute((project) =>
+        project.settings.physics.setCollision(rowId, columnId, checked),
       );
     },
-    [dispatch, matrix],
+    [editor],
   );
-
-  if (!formattedLayers.length) {
-    return null;
-  }
 
   return (
     <div

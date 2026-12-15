@@ -4,42 +4,43 @@ import { Button } from 'antd';
 import { uuid } from '../../../../../../utils/uuid';
 
 import type { WidgetProps } from '../../../../../../types/widget-schema';
-import { useConfig, useCommander } from '../../../../../hooks';
-import { addValue } from '../../../../../commands';
+import { useProject, useStore } from '../../../../../hooks';
 import { NewItemTracker } from '../../../components/new-item-tracker';
 import { getUniqueName } from '../../../../../../utils/get-unique-name';
 import type { AudioGroup } from './types';
 
 import * as styles from './audio-groups.module.css';
 import { AudioGroup as AudioGroupPanel } from './audio-group';
-import { PATH } from './consts';
 
 export const AudioGroupsWidget: FC<WidgetProps> = () => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const { editor } = useStore();
 
-  const groups = useConfig(PATH) as AudioGroup[] | undefined;
+  const groups = useProject(
+    (project) => project.settings.find('audioGroups')?.options.groups,
+  ) as readonly AudioGroup[] | undefined;
 
   const handleAddNewGroup = useCallback(() => {
     if (!groups) {
       return;
     }
 
-    dispatch(
-      addValue<AudioGroup>(PATH, {
-        id: uuid(),
-        name: getUniqueName('bus', groups),
-        volume: 1,
+    editor.execute((project) =>
+      project.settings.update('audioGroups', {
+        groups: [
+          ...groups,
+          { id: uuid(), name: getUniqueName('bus', groups), volume: 1 },
+        ],
       }),
     );
-  }, [dispatch, groups]);
+  }, [editor, groups]);
 
   return (
     <>
       <div className={styles.groups}>
         <NewItemTracker>
-          {groups?.map(({ id }) => (
-            <AudioGroupPanel key={id} id={id} />
+          {groups?.map(({ id, name }) => (
+            <AudioGroupPanel key={id} id={id} name={name} />
           ))}
         </NewItemTracker>
       </div>

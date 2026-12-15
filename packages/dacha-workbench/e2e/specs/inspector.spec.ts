@@ -38,3 +38,61 @@ test('inspector tabs switch between Systems and Project settings', async ({
   await editor.inspector.openTab('Project settings');
   await expect(editor.window.getByText('Global Options')).toBeVisible();
 });
+
+test('start scene selection and adding a system share project history', async ({
+  editor,
+}) => {
+  const { inspector } = editor;
+  const before = await editor.readProject();
+  const level = before.scenes.find((scene) => scene.name === 'island-level')!;
+  await inspector.openTab('Project settings');
+  await inspector.pick(
+    inspector.root.getByRole('combobox').first(),
+    level.name,
+  );
+  await editor.save();
+  await expect
+    .poll(async () => (await editor.readProject()).startSceneId)
+    .toBe(level.id);
+  await inspector.openTab('Systems');
+  await inspector.pick(inspector.root.getByRole('combobox').last(), 'Animator');
+  await expect(inspector.header('Animator')).toBeVisible();
+  await editor.undo();
+  await expect(inspector.header('Animator')).toHaveCount(0);
+  await editor.undo();
+  await editor.save();
+  await expect
+    .poll(async () => (await editor.readProject()).startSceneId)
+    .toBe(before.startSceneId);
+  await editor.redo();
+  await editor.redo();
+  await editor.save();
+  await expect
+    .poll(async () => (await editor.readProject()).systems.at(-1)?.name)
+    .toBe('Animator');
+});
+
+test('collision settings undo the matrix edit and the new layer separately', async ({
+  editor,
+}) => {
+  const { inspector } = editor;
+  await inspector.openTab('Project settings');
+  await inspector.root.getByText('Physics', { exact: true }).click();
+  const addLayer = inspector.root.getByRole('button', {
+    name: 'Add Collision Layer',
+  });
+  await addLayer.click();
+  const pair = inspector.root.getByTitle('default ✕ layer', { exact: true });
+  const checkbox = pair.getByRole('checkbox');
+  await expect(checkbox).toBeChecked();
+  await checkbox.uncheck();
+  await checkbox.blur();
+  await expect(checkbox).not.toBeChecked();
+  await editor.undo();
+  await expect(checkbox).toBeChecked();
+  await editor.undo();
+  await expect(pair).toHaveCount(0);
+  await editor.redo();
+  await editor.redo();
+  await expect(checkbox).not.toBeChecked();
+});
