@@ -1,5 +1,4 @@
 import { findIndexByKey } from '../utils/get-by-path';
-import type { Store } from './store';
 import type { Data, DataValue, DataObjectValue } from './types';
 
 // Writes `value` under `key` of an array or an object. In an array only an
@@ -53,10 +52,21 @@ export const deleteByKey = (
   return false;
 };
 
+export function copyBranch(
+  data: Data,
+  path: readonly string[],
+): {
+  root: Data;
+  target: DataValue | Data | undefined;
+} {
+  const root = { ...data };
+  return { root, target: getImmutable(root, path) };
+}
+
 export const getImmutable = (
   data: DataValue | Data,
-  path: string[],
-  parent?: DataObjectValue | DataValue[] | Data | Store,
+  path: readonly string[],
+  parent?: DataObjectValue | DataValue[] | Data,
   parentKey?: string | number,
   index = 0,
 ): DataValue | Data | undefined => {

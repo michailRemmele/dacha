@@ -1,5 +1,11 @@
 import { getByPath } from '../utils/get-by-path';
-import { getImmutable, getCommonPath, setByKey, deleteByKey } from './utils';
+import {
+  copyBranch,
+  getImmutable,
+  getCommonPath,
+  setByKey,
+  deleteByKey,
+} from './utils';
 import type { Data, DataValue, ListenerFn } from './types';
 
 export class Store {
@@ -23,7 +29,8 @@ export class Store {
     if (path.length === 0) {
       this.data = value as Data;
     } else {
-      const parent = getImmutable(this.data, path.slice(0, -1), this, 'data');
+      const { root, target: parent } = copyBranch(this.data, path.slice(0, -1));
+      this.data = root;
       if (!parent || !setByKey(parent, path.at(-1) as string, value)) {
         return;
       }
@@ -33,7 +40,8 @@ export class Store {
   }
 
   delete(path: string[]): void {
-    const parent = getImmutable(this.data, path.slice(0, -1), this, 'data');
+    const { root, target: parent } = copyBranch(this.data, path.slice(0, -1));
+    this.data = root;
     if (!deleteByKey(parent, path.at(-1) as string)) {
       return;
     }
@@ -51,7 +59,8 @@ export class Store {
       commonPath.pop();
     }
 
-    const subRoot = getImmutable(this.data, commonPath, this, 'data');
+    const { root, target: subRoot } = copyBranch(this.data, commonPath);
+    this.data = root;
     if (!subRoot) {
       return;
     }

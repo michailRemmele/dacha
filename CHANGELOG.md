@@ -12,6 +12,11 @@ Releases made before this file existed are recorded in the
 
 ## Unreleased
 
+### Added
+
+- Workbench now has an internal transaction history for grouped edits. The editor
+  still uses its existing command history during the transition.
+
 ### Changed
 
 - **Breaking:** Import `GameDefinition` in place of `Config`. The scene, actor
