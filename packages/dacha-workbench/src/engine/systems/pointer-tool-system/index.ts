@@ -8,12 +8,12 @@ import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene
 import { getSavedEntitySelection } from '../../../utils/get-saved-entity-selection';
 import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 import { getCurrentZoom } from '../../../utils/get-current-zoom';
+import type { Editor } from '../../../editor';
 import type { CommanderStore } from '../../../store';
 import { Frame } from '../../components';
 
 import { SelectionMovementSubsystem } from './selection-movement';
 import {
-  buildActorPath,
   updateFrameSize,
   updateAreaSize,
   getActorIdByPath,
@@ -26,7 +26,7 @@ export class PointerToolSystem extends SceneSystem {
   private world: World;
   private templates: Templates;
   private actorCollection: ActorCollection;
-  private configStore: CommanderStore;
+  private editor: Editor;
 
   private mainActor: Actor;
 
@@ -46,13 +46,15 @@ export class PointerToolSystem extends SceneSystem {
     this.actorCollection = new ActorCollection(scene, {
       components: [Transform],
     });
-    this.configStore = world.data.configStore as CommanderStore;
+    this.editor = world.data.editor as Editor;
     this.mainActor = world.data.mainActor as Actor;
 
     this.selectedActors = {
-      actorPaths: getSavedEntitySelection(this.configStore),
+      actorPaths: getSavedEntitySelection(
+        world.data.configStore as CommanderStore,
+      ),
       frames: [],
-      sceneId: getSavedSelectedSceneId(this.configStore),
+      sceneId: getSavedSelectedSceneId(this.editor),
     };
 
     this.selectionArea = undefined;
@@ -146,18 +148,11 @@ export class PointerToolSystem extends SceneSystem {
       return;
     }
 
-    if (selectedActor && !isWithinSelection && shiftPick) {
-      const newSelection = [
-        ...actorPaths,
-        buildActorPath(selectedActor, sceneId),
-      ];
-      this.sendSelectionEvents(newSelection, newSelection.at(-1));
-      return;
-    }
-
-    if (selectedActor && !isWithinSelection && !shiftPick) {
-      const path = buildActorPath(selectedActor, sceneId);
-      this.sendSelectionEvents([path], path);
+    if (selectedActor && !isWithinSelection) {
+      const hierarchy = this.editor.getSnapshot().actors(sceneId);
+      const path = hierarchy.selectionPath(selectedActor.id);
+      const selection = shiftPick ? [...actorPaths, path] : [path];
+      this.sendSelectionEvents(selection, path);
       return;
     }
 
@@ -216,13 +211,14 @@ export class PointerToolSystem extends SceneSystem {
       rendererApi.intersectsWithRectangle(minX, minY, maxX, maxY),
     );
 
+    const hierarchy = this.editor.getSnapshot().actors(sceneId);
     const selectedActorIds = new Set(
       actorPaths.map((path) => getIdByPath(path)),
     );
     const newSelection = actors.reduce(
       (acc, actor) => {
         if (!selectedActorIds.has(actor.id)) {
-          acc.push(buildActorPath(actor, sceneId));
+          acc.push(hierarchy.selectionPath(actor.id));
         }
         return acc;
       },

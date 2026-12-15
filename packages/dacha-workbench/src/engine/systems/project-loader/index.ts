@@ -1,11 +1,11 @@
 import { WorldSystem, RendererAPI } from 'dacha';
-import type { World, GameDefinition, WorldSystemOptions, Time } from 'dacha';
+import type { World, WorldSystemOptions, Time } from 'dacha';
 import * as Events from 'dacha/events';
 
 import { widgetRegistry } from '../../../hocs/widget-registry';
 import { EventType } from '../../../events';
 import { CommanderStore } from '../../../store';
-import type { DataValue } from '../../../store/types';
+import type { Editor } from '../../../editor';
 import type { WorkbenchConfig, Extension } from '../../../types/global';
 import { globalOptionsSchema } from '../../../view/modules/inspector/widgets';
 import { reconcileConfig } from '../../../schema';
@@ -26,7 +26,7 @@ export class ProjectLoader extends WorldSystem {
   private world: World;
   private time: Time;
   private workbenchConfig: WorkbenchConfig;
-  private commanderStore: CommanderStore;
+  private editor: Editor;
 
   private extensionScript?: HTMLScriptElement;
 
@@ -45,9 +45,10 @@ export class ProjectLoader extends WorldSystem {
     if (store === undefined) {
       throw new Error('ProjectLoader requires a store.');
     }
-    this.commanderStore = store;
+    this.editor = store.editor;
 
-    this.world.data.configStore = this.commanderStore;
+    this.world.data.configStore = store;
+    this.world.data.editor = store.editor;
     this.world.data.workbenchConfig = this.workbenchConfig;
 
     this.autoSaveInterval =
@@ -73,9 +74,7 @@ export class ProjectLoader extends WorldSystem {
 
     this.setUpData({ ...(window.extension as Window['extension'])?.default });
 
-    if (this.reconcileGameDefinition() > 0) {
-      this.commanderStore.clear();
-    }
+    this.reconcileGameDefinition();
 
     this.world.dispatchEvent(EventType.ExtensionUpdated);
   };
@@ -120,12 +119,12 @@ export class ProjectLoader extends WorldSystem {
     rendererApi.reloadShaders(schemas.shaders.map((entry) => entry.class));
   }
 
-  private reconcileGameDefinition(): number {
+  private reconcileGameDefinition(): void {
     const schemas = this.world.data.schemas as CollectedSchemas;
     const toMap = (entries: SchemaEntry[]): Record<string, WidgetSchema> =>
       Object.fromEntries(entries.map((entry) => [entry.name, entry.schema]));
 
-    const fixes = reconcileConfig(this.commanderStore.get([]), {
+    const fixes = reconcileConfig(this.editor.getSnapshot().game, {
       components: toMap(schemas.components),
       systems: toMap(schemas.systems),
       globalOptions: globalOptionsSchema,
@@ -137,15 +136,11 @@ export class ProjectLoader extends WorldSystem {
       assets: toMap(schemas.assets),
     });
 
-    fixes.forEach(({ path, value }) => {
-      this.commanderStore.assign(path, value as DataValue);
-    });
-
-    return fixes.length;
+    this.editor.reconcile(fixes);
   }
 
   private saveGameDefinition(): void {
-    const game = this.commanderStore.get([]) as GameDefinition;
+    const game = this.editor.getSnapshot().game;
     window.electron.saveGameDefinition(game);
 
     this.world.dispatchEvent(EventType.SaveProject);

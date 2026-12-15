@@ -68,13 +68,16 @@ test('template deletion previews dependents, cancels and restores the cascade wi
   const errors = editor.collectErrors();
   await explorer.open('Village');
   await explorer.openTab('Templates');
+  await explorer.addTemplate();
   await explorer.select('House');
   await editor.save();
   const original = await editor.readProject();
   await editor.clickMenuItem('Edit', 'Delete');
   const dialog = window.getByRole('dialog');
   await expect(dialog).toContainText('Dependent variants: 1. Scene instances: 2. Nested template instances: 0.');
+  await editor.undo();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(explorer.nodes('Template')).toBeVisible();
   await expect(explorer.nodes('House')).toBeVisible();
   await expect(explorer.nodes('Lit house')).toBeVisible();
 
@@ -268,25 +271,60 @@ test('author a variant, nest a root template, place it on the canvas and reopen'
   expect(errors).toEqual([]);
 });
 
-test('moving an inherited actor on the canvas saves its local offset and supports undo', async ({
+test('canvas and Explorer edits of an inherited Transform save identical JSON in one history', async ({
   editor,
 }) => {
+  const { explorer, inspector, canvas, window } = editor;
+  const errors = editor.collectErrors();
   await selectBeacon(editor);
-  const readOffset = async (): Promise<unknown> =>
-    (await editor.readProject()).scenes[0].actors[1].overrides?.[
-      'n-side-torch/n-smoke'
-    ]?.components?.Transform.offset;
-  const before = await readOffset();
-  const transform = await editor.inspector.expand('Transform');
-  const offsetX = transform.getByRole('spinbutton').first();
-  const initialX = await offsetX.inputValue();
-  await editor.canvas.drag([0.5, 0.5], [0.55, 0.53]);
-  await expect(offsetX).not.toHaveValue(initialX);
+  const saved = (): Promise<GameDefinition> => editor.readProject();
   await editor.save();
-  await expect.poll(readOffset).not.toEqual(before);
+  await expect
+    .poll(async () => (await saved()).globalOptions.length)
+    .toBeGreaterThan(0);
+  const original = await saved();
+  const transform = await inspector.expand('Transform');
+  const x = transform.getByRole('spinbutton').first();
+  const initialX = await x.inputValue();
+  await canvas.drag([0.5, 0.5], [0.55, 0.5]);
+  await expect(x).not.toHaveValue(initialX);
+  const movedX = await x.inputValue();
+  const moved = structuredClone(original);
+  moved.scenes[0].actors[1].overrides![
+    'n-side-torch/n-smoke'
+  ]!.components!.Transform.offset = { x: Number(movedX), y: 0 };
+  await editor.save();
+  await expect.poll(saved).toEqual(moved);
   await editor.undo();
+  await expect(x).toHaveValue(initialX);
   await editor.save();
-  await expect.poll(readOffset).toEqual(before);
+  await expect.poll(saved).toEqual(original);
+
+  await explorer.select('Village');
+  await explorer.select('Beacon');
+  await expect(x).toHaveValue(initialX);
+  await x.fill(movedX);
+  await x.blur();
+  await editor.save();
+  await expect.poll(saved).toEqual(moved);
+  const name = window.getByRole('textbox', { name: 'Name' });
+  await name.fill('Renamed');
+  await name.blur();
+  await expect(explorer.nodes('Renamed')).toBeVisible();
+  await editor.undo();
+  await expect(explorer.nodes('Beacon')).toBeVisible();
+  await expect(x).toHaveValue(movedX);
+  await editor.save();
+  await expect.poll(saved).toEqual(moved);
+  await editor.undo();
+  await expect(x).toHaveValue(initialX);
+  await editor.save();
+  await expect.poll(saved).toEqual(original);
+  await editor.redo();
+  await expect(x).toHaveValue(movedX);
+  await editor.save();
+  await expect.poll(saved).toEqual(moved);
+  expect(errors).toEqual([]);
 });
 
 test('add and remove components of one instance with undo', async ({

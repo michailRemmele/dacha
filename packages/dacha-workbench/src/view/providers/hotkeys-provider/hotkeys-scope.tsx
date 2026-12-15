@@ -1,4 +1,4 @@
-import React, { useEffect, useContext, FC, ReactElement } from 'react'
+import React, { useLayoutEffect, useContext, FC, ReactElement } from 'react'
 
 import { ROOT_SCOPE } from '../../../consts/scopes'
 
@@ -17,13 +17,13 @@ export const HotkeysScopeProvider: FC<HotkeysScopeProps> = ({
 }): ReactElement => {
   const { setActiveScope } = useContext(HotkeysContext)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setActiveScope(name)
 
     return (): void => {
       setActiveScope(ROOT_SCOPE)
     }
-  }, [name])
+  }, [name, setActiveScope])
 
   return (
     <HotkeysScopeContext.Provider value={name}>

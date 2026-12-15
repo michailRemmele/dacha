@@ -1,73 +1,33 @@
-import { CommanderStore } from '../commander-store';
+import { createTestStore } from './create-test-store';
 import type { Data } from '../types';
-import {
-  CREATE_IF_MISSING,
-  DELETE,
-  DELETE_BY_PATHS,
-  SET,
-} from '../../command-types';
+import { CREATE_IF_MISSING, DELETE_BY_PATHS, SET } from '../../command-types';
 import { ROOT_SCOPE } from '../../consts/scopes';
 
 describe('CommanderStore', () => {
-  it('assign writes the value but records nothing to undo', () => {
-    const store = new CommanderStore({
-      scenes: [],
-      key: 'old',
-    } as unknown as Data);
-    store.assign(['key'], 'new');
-    expect(store.get(['key'])).toBe('new');
-    store.undo({ scope: ROOT_SCOPE });
-    expect(store.get(['key'])).toBe('new');
-  });
-
-  /*
-   * Delete commands capture the parent array by reference for undo, while Store.set copies
-   * every node on the write path. So a history-bypassing write landing after a delete leaves
-   * that undo entry holding a stale array — undoing it would revert the bypassing write.
-   * cleanAll() is what callers of assign use to close that hole.
-   */
-  it('undo cannot revert a history-bypassing write once cleanAll is called', () => {
-    const data = {
-      components: [
-        { name: 'Camera', config: { zoom: 3 } },
-        { name: 'Collider', config: { type: 'box' } },
-      ],
-    } as unknown as Data;
-    const store = new CommanderStore(data);
-
-    // The user deletes a component: this undo entry captures the `components` array by reference
+  it('reconciles fixes atomically and invalidates history before publication', () => {
+    const store = createTestStore({ a: 0, b: 0 });
     store.dispatch({
-      command: DELETE,
+      command: SET,
+      options: { path: ['a'], value: 1 },
       scope: ROOT_SCOPE,
-      options: { path: ['components', 'name:Collider'] },
     });
-    expect(store.get(['components']) as unknown[]).toHaveLength(1);
-
-    // Reconciliation heals a *sibling* component's config, bypassing history
-    store.assign(['components', 'name:Camera', 'config'], {
-      zoom: 3,
-      current: false,
+    const seen: unknown[] = [];
+    store.subscribe(() =>
+      seen.push([store.get([]), store.editor.store.canUndo]),
+    );
+    store.editor.store.reconcile((draft) => {
+      draft.set(['a'], 2);
+      draft.set(['b'], 3);
     });
-    expect(store.get(['components', 'name:Camera', 'config'])).toEqual({
-      zoom: 3,
-      current: false,
-    });
-
-    store.clear();
-
-    // Undo must not resurrect the pre-heal state
     store.undo({ scope: ROOT_SCOPE });
-
-    expect(store.get(['components', 'name:Camera', 'config'])).toEqual({
-      zoom: 3,
-      current: false,
-    });
+    expect(seen).toEqual([[{ a: 2, b: 3 }, false]]);
   });
 
   it('undo restores several deleted items', () => {
-    const store = new CommanderStore({
+    const store = createTestStore({
       assets: [{ id: 'x' }, { id: 'y' }],
-      templates: [{ id: 't' }],
+      templates: [{ id: 't', name: 'T', children: [], components: [] }],
+      scenes: [],
     } as unknown as Data);
 
     store.dispatch({
@@ -86,11 +46,13 @@ describe('CommanderStore', () => {
     store.undo({ scope: ROOT_SCOPE });
 
     expect(store.get(['assets'])).toEqual([{ id: 'x' }, { id: 'y' }]);
-    expect(store.get(['templates'])).toEqual([{ id: 't' }]);
+    expect(store.get(['templates'])).toEqual([
+      { id: 't', name: 'T', children: [], components: [] },
+    ]);
   });
 
   it('undo and redo notify listeners once the whole operation is applied', () => {
-    const store = new CommanderStore({ a: 0, b: 0 } as unknown as Data);
+    const store = createTestStore({ a: 0, b: 0 } as unknown as Data);
     store.dispatch({
       command: SET,
       scope: ROOT_SCOPE,
@@ -104,27 +66,18 @@ describe('CommanderStore', () => {
     });
 
     const seen: unknown[] = [];
-    store.subscribe((path) =>
-      seen.push([path[0], store.get(['a']), store.get(['b'])]),
-    );
-
+    store.subscribe(() => seen.push(store.get([])));
     store.undo({ scope: ROOT_SCOPE });
-    expect(seen).toEqual([
-      ['b', 0, 0],
-      ['a', 0, 0],
-    ]);
-
-    seen.length = 0;
     store.redo({ scope: ROOT_SCOPE });
     expect(seen).toEqual([
-      ['a', 1, 1],
-      ['b', 1, 1],
+      { a: 0, b: 0 },
+      { a: 1, b: 1 },
     ]);
   });
 });
 
 test('a skipped preparation at the start of a group keeps undo separate from the preceding action', () => {
-  const store = new CommanderStore({ existing: {}, value: 0 });
+  const store = createTestStore({ existing: {}, value: 0 });
   store.dispatch({
     scope: 'root',
     command: SET,
@@ -147,7 +100,7 @@ test('a skipped preparation at the start of a group keeps undo separate from the
 });
 
 test('all commands dispatched as an effect share the previous undo in that scope', () => {
-  const store = new CommanderStore({ a: 0, b: 0, c: 0 });
+  const store = createTestStore({ a: 0, b: 0, c: 0 });
   store.dispatch({
     scope: 'root',
     command: SET,

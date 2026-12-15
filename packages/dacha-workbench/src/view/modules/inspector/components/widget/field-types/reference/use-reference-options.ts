@@ -1,7 +1,6 @@
-import { getTemplateResolver } from '../../../../../../../utils/get-template-resolver';
+import { resolveScene } from '../../../../../../../project/actors/hierarchy';
 import { useMemo } from 'react';
 import type {
-  ActorDefinition,
   AssetDefinition,
   ResolvedActorDefinition,
   SceneDefinition,
@@ -63,7 +62,8 @@ export const useAssetOptions = (kind: string | undefined): ReferenceOptions => {
 };
 
 export const useTemplateOptions = (): ReferenceOptions => {
-  const templates = useConfig(['templates']) as TemplateDefinition[] | undefined;
+  const templates = useConfig(['templates']) as
+    TemplateDefinition[] | undefined;
   return useMemo(
     () => ({ available: true, options: (templates ?? []).map(toOption) }),
     [templates],
@@ -81,24 +81,24 @@ export const useSceneOptions = (): ReferenceOptions => {
 export const useActorOptions = (fieldPath: string[]): ReferenceOptions => {
   const sceneId = getSceneIdByPath(fieldPath);
   const path = useMemo(
-    () => (sceneId ? ['scenes', `id:${sceneId}`, 'actors'] : undefined),
+    () => (sceneId ? ['scenes', `id:${sceneId}`] : undefined),
     [sceneId],
   );
   const templates = useConfig('templates') as TemplateDefinition[];
-  const actors = useConfig(path) as ActorDefinition[] | undefined;
+  const scene = useConfig(path) as SceneDefinition | undefined;
 
   return useMemo(
     () =>
-      path
+      scene
         ? {
             available: true,
             options: collectActors(
-              getTemplateResolver(templates).resolveActors(actors ?? []),
+              resolveScene(scene, templates).roots,
               undefined,
               [],
             ),
           }
         : NOT_AVAILABLE,
-    [path, actors, templates],
+    [scene, templates],
   );
 };

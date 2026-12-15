@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import type { GetFieldOptionsFn } from 'dacha';
-import { CommanderStore } from '../../../../store';
+import type { CommanderStore } from '../../../../store';
+import { createTestStore } from '../../../../store/tests/create-test-store';
 import { useCommander } from '../../../hooks/use-commander';
 import { setValue } from '../../../commands/base/set';
 import { InspectorConfigProvider } from '..';
@@ -28,7 +29,7 @@ jest.mock('antd', () => ({
   ),
 }));
 
-const mockStore = new CommanderStore({
+const mockStore = createTestStore({
   scenes: [
     {
       id: 's',

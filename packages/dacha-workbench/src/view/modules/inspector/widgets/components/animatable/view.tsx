@@ -6,6 +6,8 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Button } from 'antd'
 
+import { ANIMATION_EDITOR_SCOPE } from '../../../../../../consts/scopes'
+import { CommandScopeProvider } from '../../../../../providers'
 import { Modal } from '../../../../../components'
 import type { WidgetProps } from '../../../../../../types/widget-schema'
 
@@ -34,9 +36,11 @@ export const AnimatableWidget: FC<WidgetProps> = ({ path }) => {
         onCancel={handleEditorClose}
         width="90%"
       >
-        <AnimationEditorProvider path={path}>
-          <Editor />
-        </AnimationEditorProvider>
+        <CommandScopeProvider name={ANIMATION_EDITOR_SCOPE}>
+          <AnimationEditorProvider path={path}>
+            <Editor />
+          </AnimationEditorProvider>
+        </CommandScopeProvider>
       </Modal>
     </div>
   )

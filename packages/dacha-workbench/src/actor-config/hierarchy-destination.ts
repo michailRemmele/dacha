@@ -1,9 +1,13 @@
-import type { ActorDefinition, TemplateDefinition, ResolvedActorDefinition } from 'dacha';
+import type {
+  ActorDefinition,
+  TemplateDefinition,
+  ResolvedActorDefinition,
+} from 'dacha';
 import type { ExplorerEntity } from '../types/explorer-entity';
 import { getByPath } from '../utils/get-by-path';
 import { getActorRootPath } from '../utils/entity-paths/actor-path';
 import { getChildListPath } from '../utils/entity-paths/find-owner';
-import { resolveAuthoringRoot } from '../utils/get-template-resolver';
+import { resolveAuthoringRoot } from './resolve-root';
 import type { GetStateFn } from '../store/types';
 
 interface HierarchyDestination {
@@ -29,7 +33,7 @@ export function resolveHierarchyDestination(
     return undefined;
   }
   const templates = read(['templates']) as TemplateDefinition[];
-  const resolved = resolveAuthoringRoot(templates, root, rootPath);
+  const resolved = resolveAuthoringRoot(read, rootPath, root, templates);
   const children = getByPath(resolved, path.slice(rootPath.length)) as
     ResolvedActorDefinition[] | undefined;
   if (!children) {

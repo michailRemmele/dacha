@@ -3,7 +3,10 @@ import { DELETE, DELETE_BY_PATHS, SET } from '../command-types';
 import type { ActorOwner } from '../utils/entity-paths/find-owner';
 import { getByPath } from '../utils/get-by-path';
 import type { CommandPayload } from '../store/types';
-import { prepareComponentFields, resolveComponentStorage } from './component-edits';
+import {
+  prepareComponentFields,
+  resolveComponentStorage,
+} from '../project/actors/component-storage';
 import type { ActorEdits } from './edit-list';
 import { wouldChangeField } from './would-change-field';
 

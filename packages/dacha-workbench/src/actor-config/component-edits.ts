@@ -1,48 +1,8 @@
-import type { ComponentConfig } from 'dacha';
+import { Transform, type ComponentConfig } from 'dacha';
 import { DELETE } from '../command-types';
 import type { ActorOwner } from '../utils/entity-paths/find-owner';
-import { getByPath } from '../utils/get-by-path';
+import { resolveComponentStorage } from '../project/actors/component-storage';
 import type { ActorEdits } from './edit-list';
-
-export type ComponentStorage =
-  | { kind: 'local' | 'added'; componentPath: string[]; fields: string[] }
-  | { kind: 'inherited'; overridePath: string[]; fields: string[] };
-
-export function resolveComponentStorage(
-  owner: ActorOwner,
-  name: string,
-): ComponentStorage {
-  const { actor, savedPath, target } = owner;
-  const selector = 'name:' + name;
-  if (actor.templateId === undefined) {
-    const componentPath = savedPath.concat('components', selector);
-    return {
-      kind: 'local',
-      componentPath,
-      fields: componentPath.concat('config'),
-    };
-  }
-
-  const overridePath = savedPath.concat('overrides', target);
-  const added = getByPath(actor.overrides, [
-    target,
-    'addedComponents',
-    selector,
-  ]);
-  if (added) {
-    const componentPath = overridePath.concat('addedComponents', selector);
-    return {
-      kind: 'added',
-      componentPath,
-      fields: componentPath.concat('config'),
-    };
-  }
-  return {
-    kind: 'inherited',
-    overridePath,
-    fields: overridePath.concat('components', name),
-  };
-}
 
 export function addComponent(
   edits: ActorEdits,
@@ -61,7 +21,7 @@ export function removeComponent(
   owner: ActorOwner,
   name: string,
 ): void {
-  if (name === 'Transform') {
+  if (name === Transform.componentName) {
     return;
   }
   const storage = resolveComponentStorage(owner, name);
@@ -72,20 +32,5 @@ export function removeComponent(
       command: DELETE,
       options: { path: storage.componentPath },
     });
-  }
-}
-
-export function prepareComponentFields(
-  edits: ActorEdits,
-  storage: ComponentStorage,
-  name: string,
-): void {
-  if (storage.kind === 'inherited') {
-    edits.ensure(storage.overridePath, {});
-    edits.ensure(storage.overridePath.concat('components'), {});
-    edits.ensure(storage.fields, {});
-  } else if (storage.kind === 'local') {
-    // A plain actor can receive its Transform entirely from engine defaults.
-    edits.ensure(storage.componentPath, { name, config: {} });
   }
 }

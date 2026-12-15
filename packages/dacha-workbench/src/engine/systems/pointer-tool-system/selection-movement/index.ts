@@ -4,14 +4,9 @@ import type { MouseControlEvent } from 'dacha/events';
 
 import { Frame } from '../../../components';
 import { EventType } from '../../../../events';
-import type { CommandPayload } from '../../../../store/types';
-import { setValue } from '../../../../view/commands/base/set';
-import { createActorConfigView } from '../../../../actor-config';
-import { buildActorPath } from '../utils';
-import { ROOT_SCOPE } from '../../../../consts/scopes';
+import type { Editor } from '../../../../editor';
 import { getTool } from '../../../../utils/get-tool';
 import { getGridValue, getGridStep } from '../../../../utils/grid';
-import type { CommanderStore } from '../../../../store';
 import type { SelectedActors } from '../types';
 
 const isFloatEqual = (a: number, b: number): boolean => Math.abs(a - b) < 0.01;
@@ -30,10 +25,11 @@ interface SelectionMovementSubsystemOptions {
 export class SelectionMovementSubsystem {
   private world: World;
   private actorCollection: ActorCollection;
-  private configStore: CommanderStore;
+  private editor: Editor;
+  private sceneId?: string;
 
   private isMoving: boolean;
-  private selectionStart: Record<string, Position | undefined>;
+  private selectionStart = new Map<string, Position>();
   private pointerStart: Position;
 
   private selectedActors: SelectedActors;
@@ -45,11 +41,10 @@ export class SelectionMovementSubsystem {
   }: SelectionMovementSubsystemOptions) {
     this.world = world;
     this.actorCollection = actorCollection;
-    this.configStore = world.data.configStore as CommanderStore;
+    this.editor = world.data.editor as Editor;
     this.selectedActors = selectedActors;
 
     this.isMoving = false;
-    this.selectionStart = {};
     this.pointerStart = { x: 0, y: 0 };
 
     this.world.addEventListener(
@@ -89,83 +84,59 @@ export class SelectionMovementSubsystem {
       return;
     }
 
-    this.isMoving = true;
-
-    this.pointerStart.x = x;
-    this.pointerStart.y = y;
-
-    this.selectedActors.frames.forEach((frame) => {
+    const starts = new Map<string, Position>();
+    for (const frame of this.selectedActors.frames) {
       const { selectedActorId } = frame.getComponent(Frame);
-      const actor = selectedActorId
-        ? this.actorCollection.getById(selectedActorId)
-        : undefined;
-
-      if (actor === undefined) {
+      if (!selectedActorId) {
         return;
       }
-
-      const transform = actor.getComponent(Transform);
-      if (transform === undefined) {
+      const actor = this.actorCollection.getById(selectedActorId);
+      const transform = actor?.getComponent(Transform);
+      if (!transform) {
         return;
       }
-
-      this.selectionStart[actor.id] = {
-        x: transform.world.position.x,
-        y: transform.world.position.y,
-      };
-    });
+      const { x, y } = transform.world.position;
+      starts.set(selectedActorId, { x, y });
+    }
+    this.sceneId = this.selectedActors.sceneId;
+    this.selectionStart = starts;
+    this.isMoving = true;
+    this.pointerStart = { x, y };
   };
 
   private handleSelectionMoveEnd = (): void => {
-    if (
-      !this.isMoving ||
-      this.selectedActors.frames.length === 0 ||
-      this.selectedActors.sceneId === undefined
-    ) {
+    const sceneId = this.sceneId;
+    const starts = this.selectionStart;
+    this.selectionStart = new Map();
+    this.isMoving = false;
+    this.sceneId = undefined;
+    if (!sceneId || sceneId !== this.selectedActors.sceneId) {
       return;
     }
 
-    const edits: CommandPayload[] = [];
-    const sceneId = this.selectedActors.sceneId;
-
-    this.selectedActors.frames.forEach((frame) => {
-      const { selectedActorId } = frame.getComponent(Frame);
-      const actor = selectedActorId
-        ? this.actorCollection.getById(selectedActorId)
-        : undefined;
-      const selectionStart = actor ? this.selectionStart[actor.id] : undefined;
-
-      if (actor === undefined || selectionStart === undefined) {
+    const moved: { id: string; offset: Position }[] = [];
+    const hierarchy = this.editor.getSnapshot().findActors(sceneId);
+    for (const [id, start] of starts) {
+      const actor = this.actorCollection.getById(id);
+      const transform = actor?.getComponent(Transform);
+      if (!transform || !hierarchy?.find(id)) {
         return;
       }
-
-      const transform = actor.getComponent(Transform);
-      if (transform === undefined) {
-        return;
-      }
-
+      const position = transform.world.position;
       if (
-        isFloatEqual(transform.world.position.x, selectionStart.x) &&
-        isFloatEqual(transform.world.position.y, selectionStart.y)
+        isFloatEqual(position.x, start.x) &&
+        isFloatEqual(position.y, start.y)
       ) {
-        return;
+        continue;
       }
-
-      const path = buildActorPath(actor, sceneId);
       const { x, y } = transform.local.position;
-      const command = setValue(
-        path.concat('components', 'name:Transform', 'config', 'offset'),
-        { x, y },
+      moved.push({ id, offset: { x, y } });
+    }
+    if (moved.length) {
+      this.editor.execute((project) =>
+        project.actors(sceneId).setOffsets(moved),
       );
-      const view = createActorConfigView(this.configStore, path);
-      if (view) {
-        edits.push(...view.toStoreCommands(command));
-      }
-    });
-
-    this.isMoving = false;
-    this.selectionStart = {};
-    this.configStore.dispatch({ scope: ROOT_SCOPE, commands: edits });
+    }
   };
 
   private handleSelectionMove = (event: MouseControlEvent): void => {
@@ -185,7 +156,9 @@ export class SelectionMovementSubsystem {
       const actor = selectedActorId
         ? this.actorCollection.getById(selectedActorId)
         : undefined;
-      const selectionStart = actor ? this.selectionStart[actor.id] : undefined;
+      const selectionStart = actor
+        ? this.selectionStart.get(actor.id)
+        : undefined;
 
       if (actor === undefined || selectionStart === undefined) {
         return;

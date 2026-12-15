@@ -1,5 +1,5 @@
 import { ADD_VALUES, CREATE_IF_MISSING } from '../command-types';
-import type { Command, CommandPayload, GetStateFn } from '../store/types';
+import type { CommandPayload, GetStateFn } from '../store/types';
 
 /** Collects primitive writes against the saved state before a user action starts. */
 export class ActorEdits {
@@ -20,18 +20,15 @@ export class ActorEdits {
     });
   }
 
-  append(path: string[], values: unknown[]): void {
+  ensureList(path: string[]): void {
     if (this.read(path) === undefined) {
       this.ensure(path.slice(0, -1), {});
       this.ensure(path, []);
     }
-    this.commands.push({ command: ADD_VALUES, options: { path, values } });
   }
 
-  toGroupedCommands(isEffect = false): Command[] {
-    return this.commands.map((command, index) => ({
-      ...command,
-      isEffect: isEffect || index > 0,
-    }));
+  append(path: string[], values: unknown[]): void {
+    this.ensureList(path);
+    this.commands.push({ command: ADD_VALUES, options: { path, values } });
   }
 }

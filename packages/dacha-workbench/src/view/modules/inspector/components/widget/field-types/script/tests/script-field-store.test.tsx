@@ -53,8 +53,8 @@ import '@testing-library/jest-dom';
 import { Field } from '../../../../field';
 import { InspectorConfigProvider } from '../../../../../../../providers/inspector-config-provider';
 import { CommandContext } from '../../../../../../../providers';
-import { CommanderStore } from '../../../../../../../../store';
-import type { Data } from '../../../../../../../../store';
+import type { CommanderStore, Data } from '../../../../../../../../store';
+import { createTestStore } from '../../../../../../../../store/tests/create-test-store';
 import { ROOT_SCOPE } from '../../../../../../../../consts/scopes';
 
 const Harness: FC<{ store: CommanderStore; children: ReactElement }> = ({
@@ -64,8 +64,6 @@ const Harness: FC<{ store: CommanderStore; children: ReactElement }> = ({
   const context = React.useMemo(
     () => ({
       store,
-      activeScope: ROOT_SCOPE,
-      setActiveScope: (): void => void 0,
     }),
     [store],
   );
@@ -93,7 +91,7 @@ beforeEach(() => {
 
 describe('ScriptField through Field and the store', () => {
   it('keeps an option edited inside an entry when the list changes', () => {
-    const store = new CommanderStore({
+    const store = createTestStore({
       actor: { list: [{ id: 'b1', name: 'Patrol', options: { speed: 1 } }] },
     } as Data);
     render(
@@ -109,7 +107,9 @@ describe('ScriptField through Field and the store', () => {
     );
 
     act(() => {
-      store.assign(['actor', 'list', 'id:b1', 'options', 'speed'], 5);
+      store.editor.reconcile([
+        { path: ['actor', 'list', 'id:b1', 'options', 'speed'], value: 5 },
+      ]);
     });
     fireEvent.click(screen.getByText('add Wave'));
 
@@ -120,7 +120,7 @@ describe('ScriptField through Field and the store', () => {
   });
 
   it('persists an explicit clear on one instance and restores inheritance on undo', () => {
-    const store = new CommanderStore({
+    const store = createTestStore({
       templates: [
         {
           id: 'base',
@@ -177,7 +177,7 @@ describe('ScriptField through Field and the store', () => {
     act(() => store.redo({ scope: ROOT_SCOPE }));
     expect(JSON.stringify(store.get([]))).toBe(saved);
 
-    const reopened = new CommanderStore(JSON.parse(saved) as Data);
+    const reopened = createTestStore(JSON.parse(saved) as Data);
     rerender(inspector(reopened));
     expect(screen.getByText('none')).toBeVisible();
     rerender(inspector(reopened, ['scenes', 'id:s', 'actors', 'id:b']));

@@ -7,8 +7,6 @@ export type DataValue = DataSimpleValue | DataObjectValue | DataValue[];
 
 export type Data = Record<string, DataValue>;
 
-export type ListenerFn = (path: string[]) => void;
-
 export interface CommandPayload {
   command: string;
   options: unknown;

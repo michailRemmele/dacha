@@ -109,21 +109,3 @@ export const getImmutable = (
 
   return undefined;
 };
-
-export const getCommonPath = (paths: string[][]): string[] => {
-  const commonPath: string[] = [];
-
-  if (!paths.length) {
-    return commonPath;
-  }
-
-  for (let i = 0; i < paths[0].length; i += 1) {
-    const segment = paths[0][i];
-    if (paths.every((path) => path[i] === segment)) {
-      commonPath.push(segment);
-    } else {
-      break;
-    }
-  }
-  return commonPath;
-};

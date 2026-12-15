@@ -1,8 +1,8 @@
-import { History, type Draft } from '../history';
+import { Store, type Draft } from '../store';
 
 test('copies only edited branches and isolates input, snapshots and captured paths', () => {
   const data = { rows: [{ id: 'a' }, { id: 'b' }], other: {} };
-  const history = new History(data);
+  const history = new Store(data);
   const old = history.getSnapshot();
   data.rows[0].id = 'external';
   const path = ['rows', 'id:a', ''];
@@ -31,7 +31,7 @@ test('copies only edited branches and isolates input, snapshots and captured pat
 });
 
 test('absence, null, empty key and constructor survive round trips', () => {
-  const history = new History({ '': { value: null } });
+  const history = new Store({ '': { value: null } });
   history.execute((draft) => {
     draft.set(['', 'constructor'], null);
     draft.set(['', 'value'], 1);
@@ -47,15 +47,15 @@ test('absence, null, empty key and constructor survive round trips', () => {
   });
 });
 
-function withRedo(): History {
-  const history = new History({ value: 0, list: [1] });
+function withRedo(): Store {
+  const history = new Store({ value: 0, list: [1] });
   history.execute((draft) => draft.set(['value'], 1));
   history.execute((draft) => draft.set(['value'], 2));
   history.undo();
   return history;
 }
 
-function checkStacks(history: History): void {
+function checkStacks(history: Store): void {
   history.redo();
   expect(history.getSnapshot().value).toBe(2);
   expect(history.canRedo).toBe(false);
@@ -82,7 +82,7 @@ test('empty groups and equal writes retain snapshot and redo', () => {
   checkStacks(history);
 });
 
-const failures: Record<string, (draft: Draft, history: History) => unknown> = {
+const failures: Record<string, (draft: Draft, history: Store) => unknown> = {
   missing: (draft) => draft.set(['missing', 'field'], true),
   lookup: (draft) => draft.get(['missing']),
   caught: (draft) => {
@@ -135,7 +135,7 @@ test.each(Object.keys(failures))(
 );
 
 test('failed undo and redo keep the mandatory step available for retry', () => {
-  const history = new History({ items: [], flag: false });
+  const history = new Store({ items: [], flag: false });
   history.execute((draft) => {
     draft.insert(['items', 'id:a'], { id: 'a' }, 0);
     draft.set(['flag'], true);
@@ -187,7 +187,7 @@ test('modal scope blocks the root, keeps its redo and expires on close', () => {
 });
 
 test('the last 100 actions are undoable per scope', () => {
-  const history = new History({ value: 0 });
+  const history = new Store({ value: 0 });
   const modal = history.openScope();
   for (let i = 1; i <= 101; i++) {
     modal.execute((draft) => draft.set(['value'], i));
@@ -202,7 +202,7 @@ test('the last 100 actions are undoable per scope', () => {
 
 test('both listeners observe committed stacks, closed draft and blocked reentry', () => {
   const report = jest.fn();
-  const history = new History({ value: 0 }, report);
+  const history = new Store({ value: 0 }, report);
   const seen: unknown[] = [];
   let captured: Draft;
   const observe = (): void => {

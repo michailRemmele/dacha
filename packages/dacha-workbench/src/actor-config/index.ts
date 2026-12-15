@@ -1,14 +1,19 @@
-import type { ActorDefinition, ResolvedActorDefinition, TemplateDefinition } from 'dacha';
+import type {
+  ActorDefinition,
+  ResolvedActorDefinition,
+  TemplateDefinition,
+} from 'dacha';
 import type { CommanderStore } from '../store';
 import type { CommandPayload } from '../store/types';
 import { getByPath } from '../utils/get-by-path';
 import { getActorRootPath } from '../utils/entity-paths/actor-path';
 import { findOwner } from '../utils/entity-paths/find-owner';
-import { resolveAuthoringRoot } from '../utils/get-template-resolver';
+import { resolveAuthoringRoot } from './resolve-root';
 import { includesArray } from '../utils/includes-array';
 import { translateActorCommand } from './translate-command';
 
 export interface ActorConfigView {
+  path?: string[];
   get(path: string[]): unknown;
   toStoreCommands(command: CommandPayload): CommandPayload[];
 }
@@ -30,15 +35,22 @@ export const createActorConfigView = (
     if (!current) {
       return undefined;
     }
-    const sources = store.get(['templates']) as TemplateDefinition[] | undefined;
+    const sources = store.get(['templates']) as
+      TemplateDefinition[] | undefined;
     if (current !== root || sources !== templates) {
       root = current;
       templates = sources;
-      resolved = resolveAuthoringRoot(sources, current, rootPath);
+      resolved = resolveAuthoringRoot(
+        (key) => store.get(key),
+        rootPath,
+        current,
+        sources,
+      );
     }
     return getByPath(resolved, requested.slice(rootPath.length));
   };
   return {
+    path,
     get: (requested): unknown =>
       includesArray(requested, path) ? read(requested) : store.get(requested),
     toStoreCommands: (command): CommandPayload[] => {

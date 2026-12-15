@@ -1,9 +1,15 @@
-import { TemplateResolver, type ActorDefinition, type SceneDefinition } from 'dacha';
+import {
+  TemplateResolver,
+  type ActorDefinition,
+  type SceneDefinition,
+} from 'dacha';
 import { ROOT_SCOPE } from '../../../consts/scopes';
 import { moveByPaths } from '../scenes/move-by-paths';
 import { setValue } from '../base/set';
 import { addActor } from '../scenes/add-actor';
 import { prepareExplorerRemoval } from '../remove-explorer-nodes';
+import { executeThunk } from '../../hooks/use-commander/execute-thunk';
+import type { CommandContext } from '../../hooks/use-commander';
 import { runCommand } from './run-command';
 
 jest.mock('i18next', () => ({ t: (): string => 'Actor' }));
@@ -34,8 +40,13 @@ const history = { scope: ROOT_SCOPE };
 test('a descendant ID collision rejects the entire move and preserves history', () => {
   const store = runCommand(project, (dispatch) => {
     dispatch(setValue(destination, [actor('leaf')]));
-    dispatch(moveByPaths([source.concat('id:root')], destination));
   });
+  executeThunk(
+    store,
+    ROOT_SCOPE,
+    moveByPaths([source.concat('id:root')], destination),
+    {} as CommandContext,
+  );
   expect(store.get(source)).toEqual(project.scenes[0].actors);
   expect(store.get(destination)).toEqual([actor('leaf')]);
   store.undo(history);
@@ -67,17 +78,15 @@ test('moving an actor beside an inherited child uses visible names and supports 
 test('one removal of a local and an inherited child can be undone and redone', () => {
   const children = group.concat('children');
   const added = group.concat('overrides', '', 'addedChildren');
-  const store = runCommand(project, (dispatch, read) => {
-    dispatch(addActor(children));
-    const [local] = read(added) as ActorDefinition[];
-    expect(local.name).toBe('Actor 2');
-    dispatch(
-      prepareExplorerRemoval(read, [
-        children.concat('id:' + local.id),
-        children.concat('id:group/leaf'),
-      ])!.remove,
-    );
-  });
+  const store = runCommand(project, addActor(children));
+  const read = (path: string[]): unknown => store.get(path);
+  const [local] = read(added) as ActorDefinition[];
+  expect(local.name).toBe('Actor 2');
+  const removal = prepareExplorerRemoval(read, [
+    children.concat('id:' + local.id),
+    children.concat('id:group/leaf'),
+  ])!;
+  executeThunk(store, ROOT_SCOPE, removal.remove, {} as CommandContext);
   expect(store.get(added)).toEqual([]);
   expect(store.get(group.concat('overrides', 'leaf'))).toEqual({
     removed: true,
@@ -118,7 +127,9 @@ test('undoing template deletion restores instance order and preserves independen
   const added = destination.concat('id:host', 'overrides', '', 'addedChildren');
   const siblingName = added.concat('id:survivor', 'name');
   expect(store.get(added)).toEqual([sibling]);
+  const close = store.openScope('animation');
   store.dispatch({ ...setValue(siblingName, 'Edited'), scope: 'animation' });
+  close();
   store.undo(history);
   expect(store.get(['templates', 'id:base'])).toEqual(base);
   expect(
@@ -184,4 +195,28 @@ test('deleting selected roots follows indirect variants and saved references eve
       store.get(destination) as ActorDefinition[],
     ),
   ).not.toThrow();
+});
+
+test('undoing a real move returns the current actor after a modal edit', () => {
+  const root = source.concat('id:root');
+  const moved = group.concat('overrides', '', 'addedChildren', 'id:root');
+  const data: { scenes: SceneDefinition[]; templates: ActorDefinition[] } =
+    structuredClone(project);
+  data.scenes[0].actors[0].components!.push({
+    name: 'Animatable',
+    config: { states: [] },
+  });
+  const store = runCommand(data, moveByPaths([root], group.concat('children')));
+  const field = ['components', 'name:Animatable', 'config', 'states'];
+  const close = store.openScope('modal');
+  store.dispatch({
+    ...setValue(moved.concat(field), [{ id: 'walk' }]),
+    scope: 'modal',
+  });
+  close();
+  store.editor.undo();
+  expect(store.get(root.concat(field))).toEqual([{ id: 'walk' }]);
+  expect(store.get(group.concat('overrides'))).toEqual({});
+  store.editor.redo();
+  expect(store.get(moved.concat(field))).toEqual([{ id: 'walk' }]);
 });

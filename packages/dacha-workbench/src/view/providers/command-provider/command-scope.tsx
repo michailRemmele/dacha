@@ -1,7 +1,8 @@
-import React, { useEffect, useContext, FC, ReactElement } from 'react';
+import React, { useLayoutEffect, useContext, FC, ReactElement } from 'react';
 
 import { ROOT_SCOPE } from '../../../consts/scopes';
 
+import { HotkeysContext, HotkeysScopeContext } from '../hotkeys-provider';
 import { CommandContext } from './command-provider';
 
 interface CommandScopeProps {
@@ -15,22 +16,22 @@ export const CommandScopeProvider: FC<CommandScopeProps> = ({
   name = ROOT_SCOPE,
   children,
 }): ReactElement => {
-  const { store, setActiveScope } = useContext(CommandContext);
+  const { store } = useContext(CommandContext);
+  const hotkeysScope = useContext(HotkeysScopeContext);
+  const { addHotkeyListener, removeHotkeyListener } = useContext(HotkeysContext);
 
-  useEffect(() => {
-    setActiveScope(name);
-
+  useLayoutEffect(() => {
+    const close = name === ROOT_SCOPE ? undefined : store.openScope(name);
+    const undo = (): void => store.undo({ scope: name });
+    const redo = (): void => store.redo({ scope: name });
+    addHotkeyListener(hotkeysScope, 'undo', undo);
+    addHotkeyListener(hotkeysScope, 'redo', redo);
     return (): void => {
-      setActiveScope(ROOT_SCOPE);
+      removeHotkeyListener(hotkeysScope, 'undo', undo);
+      removeHotkeyListener(hotkeysScope, 'redo', redo);
+      close?.();
     };
-  }, [name]);
-
-  useEffect(
-    () => (): void => {
-      store.clear({ scope: name });
-    },
-    [],
-  );
+  }, [name, store, hotkeysScope, addHotkeyListener, removeHotkeyListener]);
 
   return (
     <CommandScopeContext.Provider value={name}>

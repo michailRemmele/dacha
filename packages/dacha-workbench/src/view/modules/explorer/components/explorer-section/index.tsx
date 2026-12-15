@@ -90,7 +90,7 @@ export const ExplorerSection: FC<
             return undefined;
           }
         } else if (path.length === SCENES_PATH_LENGTH) {
-          const sceneId = getSavedSelectedSceneId(store);
+          const sceneId = getSavedSelectedSceneId(store.editor);
           if (!sceneId) {
             return undefined;
           }
@@ -159,8 +159,10 @@ export const ExplorerSection: FC<
   // A project reload can change the dependencies while the confirmation is open.
   useEffect(() => {
     if (pending) {
-      return store.subscribe((path) => {
-        if (!path.length || path[0] === 'templates' || path[0] === 'scenes') {
+      const { templates, scenes } = store.editor.getSnapshot().game;
+      return store.subscribe(() => {
+        const game = store.editor.getSnapshot().game;
+        if (game.templates !== templates || game.scenes !== scenes) {
           setPending(undefined);
         }
       });

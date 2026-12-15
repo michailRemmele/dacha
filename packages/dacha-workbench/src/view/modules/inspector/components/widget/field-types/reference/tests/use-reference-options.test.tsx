@@ -17,9 +17,8 @@ import {
   useActorOptions,
 } from '../use-reference-options';
 import { CommandContext } from '../../../../../../../providers';
-import { CommanderStore } from '../../../../../../../../store';
-import type { Data } from '../../../../../../../../store';
-import { ROOT_SCOPE } from '../../../../../../../../consts/scopes';
+import type { CommanderStore, Data } from '../../../../../../../../store';
+import { createTestStore } from '../../../../../../../../store/tests/create-test-store';
 
 const data = (): Data =>
   ({
@@ -62,8 +61,6 @@ const wrapper = (store: CommanderStore): FC<{ children: ReactNode }> =>
     const context = React.useMemo(
       () => ({
         store,
-        activeScope: ROOT_SCOPE,
-        setActiveScope: (): void => void 0,
       }),
       [],
     );
@@ -75,7 +72,7 @@ const wrapper = (store: CommanderStore): FC<{ children: ReactNode }> =>
   };
 
 const run = <T,>(hook: () => T): T =>
-  renderHook(hook, { wrapper: wrapper(new CommanderStore(data())) }).result
+  renderHook(hook, { wrapper: wrapper(createTestStore(data())) }).result
     .current;
 
 const SCENE_PATH = ['scenes', 'id:s1', 'actors', 'id:turret', 'components'];

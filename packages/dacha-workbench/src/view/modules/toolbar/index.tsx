@@ -41,7 +41,7 @@ export const Toolbar: FC = () => {
     Record<string, FeatureValue>
   >({});
   const [disabled, setDisabled] = useState(
-    () => !getSavedSelectedSceneId(store),
+    () => !getSavedSelectedSceneId(store.editor),
   );
 
   const ToolFeatures = useMemo(() => features[selectedTool], [selectedTool]);

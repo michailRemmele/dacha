@@ -44,9 +44,9 @@ const root = createRoot(document.getElementById(APP_ROOT) as HTMLElement);
 root.render(
   <ThemeProvider>
     <CommandProvider>
-      <CommandScopeProvider name={ROOT_SCOPE}>
-        <HotkeysProvider>
-          <HotkeysScopeProvider name={ROOT_SCOPE}>
+      <HotkeysProvider>
+        <HotkeysScopeProvider name={ROOT_SCOPE}>
+          <CommandScopeProvider name={ROOT_SCOPE}>
             <EngineProvider>
               <EntityExplorerProvider>
                 <NotificationProvider>
@@ -58,9 +58,9 @@ root.render(
                 </NotificationProvider>
               </EntityExplorerProvider>
             </EngineProvider>
-          </HotkeysScopeProvider>
-        </HotkeysProvider>
-      </CommandScopeProvider>
+          </CommandScopeProvider>
+        </HotkeysScopeProvider>
+      </HotkeysProvider>
     </CommandProvider>
   </ThemeProvider>,
 );

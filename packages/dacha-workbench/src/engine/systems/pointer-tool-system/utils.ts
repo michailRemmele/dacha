@@ -19,24 +19,6 @@ import {
   AREA_STROKE_WIDTH,
 } from './consts';
 
-const accumulatePath = (actor: Actor, path: string[]): void => {
-  path.unshift(`id:${actor.id}`);
-
-  if (actor.parent instanceof Actor) {
-    path.unshift('children');
-    accumulatePath(actor.parent, path);
-  }
-};
-
-export const buildActorPath = (actor: Actor, sceneId: string): string[] => {
-  const path: string[] = [];
-
-  accumulatePath(actor, path);
-  path.unshift('scenes', `id:${sceneId}`, 'actors');
-
-  return path;
-};
-
 export const updateFrameSize = (
   frame: Actor,
   bounds: Bounds,

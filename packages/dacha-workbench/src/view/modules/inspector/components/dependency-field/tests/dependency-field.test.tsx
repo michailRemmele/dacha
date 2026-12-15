@@ -18,8 +18,8 @@ import type { Field as FieldSchema } from 'dacha';
 
 import { Field } from '../../field';
 import { CommandContext } from '../../../../../providers';
-import { CommanderStore } from '../../../../../../store';
-import type { Data } from '../../../../../../store';
+import type { CommanderStore, Data } from '../../../../../../store';
+import { createTestStore } from '../../../../../../store/tests/create-test-store';
 import { ROOT_SCOPE } from '../../../../../../consts/scopes';
 
 jest.mock('../../widget/field-types', () => {
@@ -91,8 +91,6 @@ const Harness: FC<{ store: CommanderStore }> = ({ store }) => {
   const context = React.useMemo(
     () => ({
       store,
-      activeScope: ROOT_SCOPE,
-      setActiveScope: (): void => void 0,
     }),
     [store],
   );
@@ -112,7 +110,7 @@ const createStore = (): CommanderStore => {
       mode: 'a',
     },
   };
-  return new CommanderStore(data);
+  return createTestStore(data);
 };
 
 describe('Field + DependencyField', () => {

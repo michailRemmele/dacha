@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, createContext, FC, ReactElement } from 'react'
 
 import { useStore } from '../../../../../../../../hooks'
-import { includesArray } from '../../../../../../../../../utils/includes-array'
+import { useInspectorConfig } from '../../../../../../../../hooks/use-inspector-config'
 import type { InspectedEntity } from '../../types'
 
 import { getEntityType } from './get-entity-type'
@@ -37,6 +37,7 @@ export const AnimationEditorProvider: FC<AnimationEditorProviderProps> = ({
   children,
 }): ReactElement => {
   const store = useStore()
+  const { get } = useInspectorConfig()
 
   const [inspectedEntity, setInspectedEntity] = useState<InspectedEntity | undefined>()
   const [entitySelection, setEntitySelection] = useState<EntitySelection>(() => ({
@@ -44,13 +45,8 @@ export const AnimationEditorProvider: FC<AnimationEditorProviderProps> = ({
   }))
 
   useEffect(() => {
-    const unsubscribe = store.subscribe((updatedPath) => {
-      const newSelection = entitySelection.paths.filter((path) => {
-        if (!includesArray(path, updatedPath)) {
-          return true
-        }
-        return store.get(path) !== undefined
-      })
+    const unsubscribe = store.subscribe(() => {
+      const newSelection = entitySelection.paths.filter((path) => get(path) !== undefined)
 
       if (entitySelection.paths.length !== newSelection.length) {
         setEntitySelection({ paths: newSelection })
@@ -67,11 +63,11 @@ export const AnimationEditorProvider: FC<AnimationEditorProviderProps> = ({
       }
 
       const path = inspectedEntity?.path
-      if (!path || !includesArray(path, updatedPath)) {
+      if (!path) {
         return
       }
 
-      if (store.get(path) === undefined) {
+      if (get(path) === undefined) {
         const newPath = newSelection.at(-1)
         const newType = getEntityType(newPath)
         setInspectedEntity(
@@ -85,7 +81,7 @@ export const AnimationEditorProvider: FC<AnimationEditorProviderProps> = ({
     return (): void => {
       unsubscribe()
     }
-  }, [store, entitySelection, inspectedEntity])
+  }, [store, get, entitySelection, inspectedEntity])
 
   const inspectEntity = useCallback((entityPath: string[] | undefined) => {
     // Try to pick parent state/substate if new path is undefined

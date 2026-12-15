@@ -59,7 +59,7 @@ export const EngineProvider: FC<EngineProviderProps> = ({
   const [context, setContext] = useState<UIContext>();
 
   const sorting = useMemo<Sorting>(() => {
-    const game = window.electron.getGameDefinition();
+    const game = store.editor.getSnapshot().game;
     const projectSorting = game.globalOptions.find(
       (option) => option.name === 'sorting',
     );

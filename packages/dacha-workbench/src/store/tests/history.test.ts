@@ -1,4 +1,4 @@
-import { History } from '../history';
+import { Store } from '../store';
 
 test('moving an actor back and forth keeps the latest modal edit', () => {
   const actors = ['scenes', 'id:s', 'actors'];
@@ -10,7 +10,7 @@ test('moving an actor back and forth keeps the latest modal edit', () => {
     components: [{ name: 'Animatable', config: { states: [] } }],
   };
   const b = { id: 'b', children: [] };
-  const history = new History({ scenes: [{ id: 's', actors: [a, b] }] });
+  const history = new Store({ scenes: [{ id: 's', actors: [a, b] }] });
   history.execute((draft) => {
     draft.move([[...actors, 'id:a']], children, 0);
     draft.set([...children, 'id:a', 'name'], 'A2');
@@ -42,7 +42,7 @@ test('moving an actor back and forth keeps the latest modal edit', () => {
 test.each([true, false])(
   'conditional redo preserves states, modal before undo = %s',
   (before) => {
-    const history = new History({ overrides: {} });
+    const history = new Store({ overrides: {} });
     const root = ['overrides', ''];
     const components = [...root, 'components'];
     history.execute((draft) => {
@@ -84,7 +84,7 @@ test.each([true, false])(
 
 test('group move restores separate positions in multiple lists and keeps sibling edits', () => {
   const item = (id: string): { id: string } => ({ id });
-  const history = new History({
+  const history = new Store({
     left: ['a', 'b', 'c', 'd'].map(item),
     right: ['e', 'f'].map(item),
   });
@@ -123,7 +123,7 @@ test('group move restores separate positions in multiple lists and keeps sibling
 
 test('same-list move uses final positions and skips an unchanged order', () => {
   const rows = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
-  const history = new History({ rows });
+  const history = new Store({ rows });
   const original = history.getSnapshot();
   history.execute((draft) =>
     draft.move(
@@ -162,7 +162,7 @@ test('same-list move uses final positions and skips an unchanged order', () => {
 test.each(['id', 'name'] as const)(
   'insert and remove preserve the edited declaration by %s',
   (key) => {
-    const history = new History({ list: [{ id: 'neighbor' }] });
+    const history = new Store({ list: [{ id: 'neighbor' }] });
     const copy = {
       id: '471b028c-6120-4b2c-a050-c4caeda66045',
       name: 'Animation',
@@ -198,7 +198,7 @@ test.each(['id', 'name'] as const)(
 );
 
 test('positional insert and removal restore a list without IDs', () => {
-  const history = new History({ list: ['a', 'b', 'c'] });
+  const history = new Store({ list: ['a', 'b', 'c'] });
   history.execute((draft) => {
     draft.remove(['list', '1']);
     draft.insert(['list', '0'], 'd', 0);
@@ -210,7 +210,7 @@ test('positional insert and removal restore a list without IDs', () => {
 });
 
 test('ensure owns an immutable seed and leaves existing entries unowned on redo', () => {
-  const history = new History({ items: [] });
+  const history = new Store({ items: [] });
   const seed = { name: 'x', values: [1] };
   const path = ['items', 'name:x'];
   history.execute((draft) => {
@@ -229,7 +229,7 @@ test('ensure owns an immutable seed and leaves existing entries unowned on redo'
 });
 
 test('a group of keyed removals restores positions without reverting a neighbor', () => {
-  const history = new History({
+  const history = new Store({
     rows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
   });
   history.execute((draft) => {
@@ -250,7 +250,7 @@ test('a group of keyed removals restores positions without reverting a neighbor'
 });
 
 test('overlapping move sources cannot restore stale descendants', () => {
-  const history = new History({
+  const history = new Store({
     rows: [{ id: 'a', children: [{ id: 'b' }] }],
     target: [],
   });

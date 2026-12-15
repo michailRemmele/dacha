@@ -4,9 +4,10 @@ import isEqual from 'lodash.isequal';
 import { useConfig, useCommander } from '../../../../hooks';
 import { setValue as setValueCmd } from '../../../../commands';
 
-export interface InputFieldProps
-  extends Omit<HTMLProps<HTMLElement>, 'onBlur' | 'onChange'> {
-  path: string[];
+interface ControlProps extends Omit<
+  HTMLProps<HTMLElement>,
+  'onBlur' | 'onChange'
+> {
   onBlur?: (value: unknown) => void;
   onChange?: (value: unknown) => void;
   onAccept?: (value: unknown) => void;
@@ -17,18 +18,34 @@ export interface InputFieldProps
   [key: string]: unknown;
 }
 
-export const InputField: FC<InputFieldProps> = ({
+export interface InputFieldProps extends ControlProps {
+  path: string[];
+}
+
+export const InputField: FC<InputFieldProps> = ({ path, ...props }) => {
+  const initialValue = useConfig(path);
+  const { dispatch } = useCommander();
+  return (
+    <FieldControl
+      {...props}
+      initialValue={initialValue}
+      commit={(value) => dispatch(setValueCmd(path, value))}
+    />
+  );
+};
+
+export const FieldControl: FC<
+  ControlProps & { initialValue: unknown; commit: (value: unknown) => void }
+> = ({
   component,
-  path,
+  initialValue,
+  commit,
   onBlur = (): void => void 0,
   onChange = (): void => void 0,
   onAccept = (): void => void 0,
   validate,
   ...props
 }) => {
-  const initialValue = useConfig(path) as string;
-  const { dispatch } = useCommander();
-
   const valueRef = useRef(initialValue);
   const [value, setValue] = useState(initialValue);
 
@@ -44,7 +61,7 @@ export const InputField: FC<InputFieldProps> = ({
   }, [onBlur]);
 
   const handleChange = useCallback(
-    (newValue: string) => {
+    (newValue: unknown) => {
       valueRef.current = newValue;
       setValue(newValue);
       onChange(newValue);
@@ -60,10 +77,10 @@ export const InputField: FC<InputFieldProps> = ({
     }
 
     if (!isEqual(valueRef.current, initialValue)) {
-      dispatch(setValueCmd(path, valueRef.current));
+      commit(valueRef.current);
       onAccept(valueRef.current);
     }
-  }, [onAccept, path, dispatch, initialValue, validate]);
+  }, [onAccept, commit, initialValue, validate]);
 
   return (
     <InputComponent

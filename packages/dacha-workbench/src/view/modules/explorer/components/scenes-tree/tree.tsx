@@ -40,7 +40,7 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   const scenes = useConfig('scenes') as SceneDefinition[];
 
   const [selectedScene, setSelectedScene] = useState<string | undefined>(() =>
-    getSavedSelectedSceneId(store),
+    getSavedSelectedSceneId(store.editor),
   );
 
   useEffect(() => {

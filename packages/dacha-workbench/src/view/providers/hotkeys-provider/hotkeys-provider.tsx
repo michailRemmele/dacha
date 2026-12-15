@@ -1,8 +1,16 @@
-import { useEffect, useMemo, useState, useRef, useCallback, createContext, ReactElement } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+  useCallback,
+  createContext,
+  ReactElement,
+} from 'react';
 
 import { ROOT_SCOPE } from '../../../consts/scopes';
 
-type HotkeyType = 'cut' | 'copy' | 'paste' | 'delete';
+type HotkeyType = 'cut' | 'copy' | 'paste' | 'delete' | 'undo' | 'redo';
 
 type HotkeyListeners = Record<string, Record<HotkeyType, (() => void)[]>>;
 
@@ -47,6 +55,8 @@ export const HotkeysProvider = ({
         copy: [],
         paste: [],
         delete: [],
+        undo: [],
+        redo: [],
       };
 
       hotkeyListeners[scope][hotkey].push(callback);
@@ -92,6 +102,8 @@ export const HotkeysProvider = ({
         hotkeyListeners[activeScope][hotkey].forEach((callback) => callback());
       };
 
+    const undoUnsubscribe = window.electron.onUndo(handleHotkeyEvent('undo'));
+    const redoUnsubscribe = window.electron.onRedo(handleHotkeyEvent('redo'));
     const cutUnsubscribe = window.electron.onCut(handleHotkeyEvent('cut'));
     const copyUnsubscribe = window.electron.onCopy(handleHotkeyEvent('copy'));
     const pasteUnsubscribe = window.electron.onPaste(
@@ -102,6 +114,8 @@ export const HotkeysProvider = ({
     );
 
     return (): void => {
+      undoUnsubscribe();
+      redoUnsubscribe();
       cutUnsubscribe();
       copyUnsubscribe();
       pasteUnsubscribe();

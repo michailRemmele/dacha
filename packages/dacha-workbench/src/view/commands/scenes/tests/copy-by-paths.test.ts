@@ -1,8 +1,3 @@
-jest.mock('dacha', () => ({
-  ...jest.requireActual('../../../../../../dacha/src/engine/reference'),
-  ...jest.requireActual('../../../../../../dacha/src/engine/decorators'),
-}));
-
 import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { ActorDefinition, SceneDefinition } from 'dacha';
 

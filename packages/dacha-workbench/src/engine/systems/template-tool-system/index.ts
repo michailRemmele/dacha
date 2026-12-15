@@ -53,7 +53,7 @@ export class TemplateToolSystem extends SceneSystem {
     this.mainActor = this.world.data.mainActor as Actor;
     this.configStore = this.world.data.configStore as CommanderStore;
 
-    this.selectedSceneId = getSavedSelectedSceneId(this.configStore);
+    this.selectedSceneId = getSavedSelectedSceneId(this.configStore.editor);
     this.inspectedPath = getSavedInspectedEntity(this.configStore);
 
     this.world.addEventListener(EventType.SelectScene, this.handleSelectScene);
@@ -74,9 +74,14 @@ export class TemplateToolSystem extends SceneSystem {
       this.handleAddFromTemplate,
     );
     this.world.addEventListener(EventType.SelectTool, this.handleSelectTool);
-    this.unsubscribeStore = this.configStore.subscribe(
-      this.handleTemplatesUpdate,
-    );
+    let previous = this.configStore.get(['templates']);
+    this.unsubscribeStore = this.configStore.subscribe(() => {
+      const templates = this.configStore.get(['templates']);
+      if (previous !== templates) {
+        previous = templates;
+        this.handleTemplatesUpdate();
+      }
+    });
   }
 
   onSceneDestroy(): void {
@@ -164,7 +169,9 @@ export class TemplateToolSystem extends SceneSystem {
       return;
     }
 
-    const templates = this.configStore.get(['templates']) as TemplateDefinition[];
+    const templates = this.configStore.get([
+      'templates',
+    ]) as TemplateDefinition[];
     const tool = getTool(this.world);
 
     const selectedId = tool.features.templateId.value;
@@ -179,13 +186,15 @@ export class TemplateToolSystem extends SceneSystem {
     }
   };
 
-  private handleTemplatesUpdate = (path: string[]): void => {
+  private handleTemplatesUpdate = (): void => {
     const tool = getTool(this.world);
-    if (tool.name !== TOOL_NAME || !includesArray(path, ['templates'])) {
+    if (tool.name !== TOOL_NAME) {
       return;
     }
 
-    const templates = this.configStore.get(['templates']) as TemplateDefinition[];
+    const templates = this.configStore.get([
+      'templates',
+    ]) as TemplateDefinition[];
     const selection = tool.features.templateId;
     if (!templates.some((template) => template.id === selection.value)) {
       selection.value = templates[0]?.id;

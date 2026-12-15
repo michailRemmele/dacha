@@ -1,27 +1,16 @@
-import { CommanderStore } from '../../../store';
-import type { Data } from '../../../store';
+import { executeThunk } from '../../hooks/use-commander/execute-thunk';
+import type { CommanderStore } from '../../../store';
+import { createTestStore } from '../../../store/tests/create-test-store';
 import { ROOT_SCOPE } from '../../../consts/scopes';
-import type {
-  CommandContext,
-  DispatchFn,
-  ThunkFn,
-} from '../../hooks/use-commander';
+import type { CommandContext, ThunkFn } from '../../hooks/use-commander';
 
 export const runCommand = (
   data: object,
   command: ThunkFn,
   context = {} as CommandContext,
 ): CommanderStore => {
-  const store = new CommanderStore(structuredClone(data) as Data);
+  const store = createTestStore(data);
 
-  const dispatch: DispatchFn = (commandOrThunk) => {
-    if (typeof commandOrThunk === 'function') {
-      commandOrThunk(dispatch, (path) => store.get(path), context);
-      return;
-    }
-    store.dispatch({ scope: ROOT_SCOPE, ...commandOrThunk });
-  };
-
-  dispatch(command);
+  executeThunk(store, ROOT_SCOPE, command, context);
   return store;
 };

@@ -5,7 +5,7 @@ import {
 } from 'dacha';
 import { CREATE_IF_MISSING, DELETE_BY_PATHS } from '../../command-types';
 import { createActorConfigView } from '..';
-import { CommanderStore } from '../../store';
+import { createTestStore } from '../../store/tests/create-test-store';
 import type { Data } from '../../store';
 import { getByPath } from '../../utils/get-by-path';
 import { deleteValue } from '../../view/commands/base/delete';
@@ -37,7 +37,7 @@ test('fields on a locally nested instance and its added component go to their sa
   const rootPath = ['actors', 'id:outer'];
   const children = ['children', 'id:nested', 'children', 'id:nested/leaf'];
   const path = rootPath.concat(children);
-  const store = new CommanderStore({ actors: [root] } as unknown as Data);
+  const store = createTestStore({ actors: [root] } as unknown as Data);
   const resolver = new TemplateResolver([base]);
   const edit = (component: string, field: string, value: number): void => {
     const saved = store.get(rootPath) as ActorDefinition;
@@ -95,8 +95,9 @@ test('a missing binding and undo of a new binding property both preserve inherit
     templateId: 'base',
     overrides: {},
   };
-  const store = new CommanderStore({
+  const store = createTestStore({
     actors: [actor],
+    scenes: [],
     templates: [template],
   } as unknown as Data);
   const path = ['actors', 'id:a'];
@@ -158,7 +159,7 @@ test('undo and redo of an inherited field preserve animation edits from the moda
     templateId: 'base',
     overrides: {},
   };
-  const store = new CommanderStore({ actors: [actor] } as unknown as Data);
+  const store = createTestStore({ actors: [actor] } as unknown as Data);
   const resolver = new TemplateResolver([template]);
   const path = ['actors', 'id:a'];
   const edit = (
@@ -182,8 +183,9 @@ test('undo and redo of an inherited field preserve animation edits from the moda
   };
 
   edit('root', 'Sprite', 'opacity', 0.5);
+  const close = store.openScope('modal');
   edit('modal', 'Animatable', 'states', [{ id: 'walk' }]);
-  store.clear({ scope: 'modal' });
+  close();
   const animation = { states: [{ id: 'walk' }] };
   store.undo({ scope: 'root' });
   expect(store.get([...path, 'overrides'])).toEqual({
@@ -214,7 +216,7 @@ test('one bulk edit restores an existing field override and removes a newly crea
     templateId: 'base',
     overrides: { '': { components: { Controls: { keys: ['x', 'y', 'z'] } } } },
   };
-  const store = new CommanderStore({ actors: [root] } as unknown as Data);
+  const store = createTestStore({ actors: [root] } as unknown as Data);
   const path = ['actors', 'id:actor'];
   const config = [...path, 'components', 'name:Controls', 'config'];
   const translated = translateActorCommand(
@@ -251,7 +253,7 @@ test('undo removes a Transform created by editing an implicit default on a plain
     children: [],
   };
   const path = ['actors', 'id:plain'];
-  const store = new CommanderStore({ actors: [root] } as unknown as Data);
+  const store = createTestStore({ actors: [root] } as unknown as Data);
   const edit = setValue(
     [...path, 'components', 'name:Transform', 'config', 'rotation'],
     2,
@@ -277,7 +279,7 @@ test('rename and undo an inherited child whose id is constructor', () => {
     templateId: 'base',
     overrides: {},
   };
-  const store = new CommanderStore({
+  const store = createTestStore({
     templates: [
       {
         id: 'base',
@@ -330,7 +332,7 @@ test('mixed bulk deletion prepares each override once and restores project and a
   const selected = new TemplateResolver([base]).resolve(root);
   const fields = path.concat('components', 'name:Controls', 'config');
   const data = { actors: [root], projectValue: 1 };
-  const store = new CommanderStore(data as unknown as Data);
+  const store = createTestStore(data as unknown as Data);
   const commands = translateActorCommand(
     {
       command: DELETE_BY_PATHS,

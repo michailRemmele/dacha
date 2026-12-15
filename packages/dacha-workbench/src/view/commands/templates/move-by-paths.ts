@@ -1,12 +1,11 @@
 import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
-import { appendHierarchyValues } from '../hierarchy-values';
+import { moveHierarchyValues } from '../hierarchy-values';
 import type { TemplateDefinition } from 'dacha';
 
 import { includesArray } from '../../../utils/includes-array';
 import type { DispatchFn, GetStateFn } from '../../hooks/use-commander';
 import { getUniqueName } from '../../../utils/get-unique-name';
 import { arraysEqual } from '../../../utils/arrays-equal';
-import { deleteByPaths } from '..';
 
 export const moveByPaths =
   (sourcePaths: string[][], destinationPath: string[]) =>
@@ -25,21 +24,20 @@ export const moveByPaths =
     );
 
     const siblings = destination.visibleChildren.slice();
-    const values = paths.reduce((acc, path) => {
+    const values: TemplateDefinition[] = [];
+    for (const path of paths) {
       const value = getState(path) as TemplateDefinition | undefined;
-      if (value) {
-        const moved = structuredClone(value);
-        moved.name = getUniqueName(moved.name, siblings);
-        acc.push(moved);
-        siblings.push(moved);
+      if (!value) {
+        return;
       }
-      return acc;
-    }, [] as TemplateDefinition[]);
+      const moved = { ...value, name: getUniqueName(value.name, siblings) };
+      values.push(moved);
+      siblings.push(moved);
+    }
 
     if (!values.length) {
       return;
     }
 
-    dispatch(deleteByPaths(paths));
-    dispatch(appendHierarchyValues(destination.savedListPath, values, true));
+    dispatch(moveHierarchyValues(paths, destination.savedListPath, values));
   };

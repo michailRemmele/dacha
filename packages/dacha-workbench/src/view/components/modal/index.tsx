@@ -1,7 +1,7 @@
 import type { FC, ReactElement } from 'react';
 import { Modal as AntdModal, ModalProps as AntdModalProps } from 'antd';
 
-import { CommandScopeProvider, HotkeysScopeProvider } from '../../providers';
+import { HotkeysScopeProvider } from '../../providers';
 import { MODAL_SCOPE } from '../../../consts/scopes';
 
 const defaultStyles: AntdModalProps['styles'] = {
@@ -50,8 +50,6 @@ export const Modal: FC<ModalProps> = ({
     centered
     destroyOnHidden
   >
-    <CommandScopeProvider name={MODAL_SCOPE}>
-      <HotkeysScopeProvider name={MODAL_SCOPE}>{children}</HotkeysScopeProvider>
-    </CommandScopeProvider>
+    <HotkeysScopeProvider name={MODAL_SCOPE}>{children}</HotkeysScopeProvider>
   </AntdModal>
 );

@@ -1,58 +1,27 @@
-import React, { useEffect, useMemo, useState, ReactElement } from 'react'
+import React, { useMemo, ReactElement } from 'react'
 
 import { CommanderStore } from '../../../store'
-import type { Data } from '../../../store'
-import { ROOT_SCOPE } from '../../../consts/scopes'
+import { Editor } from '../../../editor'
 
-type OperationType = 'undo' | 'redo'
-
-interface UndoRedoProviderProviderProps {
+interface CommandProviderProps {
   children: ReactElement | ReactElement[]
 }
 
 interface CommandContextProps {
   store: CommanderStore
-  activeScope: string
-  setActiveScope: (context: string) => void
 }
 
 export const CommandContext = React.createContext<CommandContextProps>({} as CommandContextProps)
 
 export const CommandProvider = ({
   children,
-}: UndoRedoProviderProviderProps): ReactElement => {
+}: CommandProviderProps): ReactElement => {
   const store = useMemo(() => {
-    const game = window.electron.getGameDefinition()
-    return new CommanderStore(game as unknown as Data)
+    const editor = new Editor(window.electron.getGameDefinition())
+    return new CommanderStore(editor)
   }, [])
 
-  const [activeScope, setActiveScope] = useState(ROOT_SCOPE)
-
-  useEffect(() => {
-    const handleOperation = (operation: OperationType) => (): void => {
-      const { activeElement } = document
-      if (activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA') {
-        document.execCommand(operation)
-        return
-      }
-
-      store[operation]({ scope: activeScope })
-    }
-
-    const undoUnsubscribe = window.electron.onUndo(handleOperation('undo'))
-    const redoUnsubscribe = window.electron.onRedo(handleOperation('redo'))
-
-    return (): void => {
-      undoUnsubscribe()
-      redoUnsubscribe()
-    }
-  }, [activeScope])
-
-  const currentContext = useMemo(() => ({
-    store,
-    activeScope,
-    setActiveScope,
-  }), [activeScope])
+  const currentContext = useMemo(() => ({ store }), [store])
 
   return (
     <CommandContext.Provider value={currentContext}>

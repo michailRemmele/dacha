@@ -8,9 +8,8 @@ import { SCENE_PATH_LENGTH } from '../../../consts/paths';
 import { getTemplateResolver } from '../../../utils/get-template-resolver';
 import { getUniqueName } from '../../../utils/get-unique-name';
 import type { GetStateFn, ThunkFn } from '../../hooks/use-commander';
-import { deleteByPaths } from '../base/delete-by-paths';
 import { resolveHierarchyDestination } from '../../../actor-config/hierarchy-destination';
-import { appendHierarchyValues } from '../hierarchy-values';
+import { moveHierarchyValues } from '../hierarchy-values';
 
 function collectIds(actor: ResolvedActorDefinition, ids: Set<string>): boolean {
   if (ids.has(actor.id)) {
@@ -45,7 +44,9 @@ export function canMoveBetweenScenes(
     return false;
   }
 
-  const resolver = getTemplateResolver(read(['templates']) as TemplateDefinition[]);
+  const resolver = getTemplateResolver(
+    read(['templates']) as TemplateDefinition[],
+  );
   const ids = new Set<string>();
   for (const actor of [...scene.actors, ...incoming]) {
     if (!collectIds(resolver.resolve(actor), ids)) {
@@ -71,7 +72,8 @@ export const moveByPaths =
       if ((path.length === SCENE_PATH_LENGTH) !== movingScenes) {
         continue;
       }
-      const entity = read(path) as SceneDefinition | ActorDefinition | undefined;
+      const entity = read(path) as
+        SceneDefinition | ActorDefinition | undefined;
       if (!entity) {
         continue;
       }
@@ -84,6 +86,5 @@ export const moveByPaths =
     if (!paths.length || !canMoveBetweenScenes(read, paths, destinationPath)) {
       return;
     }
-    dispatch(deleteByPaths(paths));
-    dispatch(appendHierarchyValues(destination.savedListPath, moved, true));
+    dispatch(moveHierarchyValues(paths, destination.savedListPath, moved));
   };

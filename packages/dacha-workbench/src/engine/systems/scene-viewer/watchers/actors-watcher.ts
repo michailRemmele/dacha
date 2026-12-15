@@ -1,25 +1,40 @@
-import { includesArray } from '../../../../utils/includes-array';
+import { ActorCreator, type Actor, type Scene } from 'dacha';
+import type { Project } from '../../../../project';
+import type { ActorHierarchy } from '../../../../project/actors/hierarchy';
+import { getTemplateResolver } from '../../../../utils/get-template-resolver';
+import { ALLOWED_COMPONENTS } from '../consts';
+import { filterPreviewComponents, removeAllChildren } from '../utils';
 
-import type { Watcher } from './types';
+export class ActorsWatcher {
+  private readonly actorCreator = new ActorCreator(ALLOWED_COMPONENTS);
+  private hierarchy?: ActorHierarchy;
 
-interface ActorsWatcherOptions {
-  rebuildActors: () => void;
-}
+  constructor(
+    private scene: Scene,
+    private mainActorId: string,
+  ) {}
 
-export class ActorsWatcher implements Watcher {
-  private rebuildActors: () => void;
-
-  constructor({ rebuildActors }: ActorsWatcherOptions) {
-    this.rebuildActors = rebuildActors;
+  sync(project: Project, sceneId?: string): void {
+    const hierarchy = sceneId ? project.findActors(sceneId) : undefined;
+    if (hierarchy === this.hierarchy) {
+      return;
+    }
+    this.rebuildActors(hierarchy);
+    this.hierarchy = hierarchy;
   }
 
-  handle(path: string[]): void {
-    if (
-      !path.length ||
-      includesArray(path, ['scenes']) ||
-      includesArray(path, ['templates'])
-    ) {
-      this.rebuildActors();
+  createTemplatePreview(project: Project, templateId: string): Actor {
+    const resolver = getTemplateResolver(project.game.templates);
+    const actor = resolver.resolveInstance(templateId, crypto.randomUUID());
+    return this.actorCreator.create(filterPreviewComponents(actor));
+  }
+
+  private rebuildActors(hierarchy?: ActorHierarchy): void {
+    removeAllChildren(this.scene, this.mainActorId);
+    for (const actor of hierarchy?.roots ?? []) {
+      this.scene.appendChild(
+        this.actorCreator.create(filterPreviewComponents(actor)),
+      );
     }
   }
 }

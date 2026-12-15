@@ -1,11 +1,9 @@
 import { hasEntity } from '../../../utils/entity-paths/has-entity'
-import { getActorRootPath } from '../../../utils/entity-paths/actor-path'
 import React, { useEffect, useContext, useState, useRef, FC, ReactElement } from 'react'
 import type { SceneDefinition, UIContext } from 'dacha'
 
 import { EngineContext } from '../engine-provider'
 import { useStore, useConfig } from '../../hooks'
-import { includesArray } from '../../../utils/includes-array'
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id'
 import { getSavedInspectedEntity } from '../../../utils/get-saved-inspected-entity'
 import { getSavedEntitySelection } from '../../../utils/get-saved-entity-selection'
@@ -45,7 +43,7 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
     path: getSavedInspectedEntity(store),
     type: getEntityType(getSavedInspectedEntity(store)),
   }))
-  const selectedSceneRef = useRef<string | undefined>(getSavedSelectedSceneId(store))
+  const selectedSceneRef = useRef<string | undefined>(getSavedSelectedSceneId(store.editor))
 
   const [entitySelection, setEntitySelection] = useState<EntitySelection>(() => ({
     paths: getSavedEntitySelection(store),
@@ -118,20 +116,8 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
       return (): void => {}
     }
 
-    const unsubscribe = store.subscribe((updatedPath) => {
-      const isPathAffected = (path: string[]): boolean => {
-        const actorRoot = getActorRootPath(path)
-        // A displayed descendant can change through its root's overrides or a source template.
-        const source = actorRoot ?? path
-        return (actorRoot !== undefined && updatedPath[0] === 'templates') ||
-          includesArray(source, updatedPath) || includesArray(updatedPath, source)
-      }
-      const newSelection = entitySelection.paths.filter((path) => {
-        if (!isPathAffected(path)) {
-          return true
-        }
-        return hasEntity(store, path)
-      })
+    const unsubscribe = store.subscribe(() => {
+      const newSelection = entitySelection.paths.filter((path) => hasEntity(store,path))
 
       if (entitySelection.paths.length !== newSelection.length) {
         setEntitySelection({ paths: newSelection })
@@ -140,7 +126,7 @@ export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
       }
 
       const { path } = entityData
-      if (!path || !isPathAffected(path)) {
+      if (!path) {
         return
       }
 

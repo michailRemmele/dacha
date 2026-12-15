@@ -26,7 +26,7 @@ export const CanvasCoordinates: FC = () => {
   const store = useStore()
 
   const [isCursor, setIsCursor] = useState(false)
-  const [isScene, setIsScene] = useState(Boolean(getSavedSelectedSceneId(store)))
+  const [isScene, setIsScene] = useState(Boolean(getSavedSelectedSceneId(store.editor)))
 
   const [cursorX, setCursorX] = useState(0)
   const [cursorY, setCursorY] = useState(0)

@@ -4,6 +4,7 @@ import type { ReferenceWalker } from 'dacha';
 import type { Command, GetStateFn } from '../../../store/types';
 export type { Command, GetStateFn } from '../../../store/types';
 
+import { executeThunk } from './execute-thunk';
 import { useInspectorConfig } from '../use-inspector-config';
 import { useStore } from '../use-store';
 import { CommandScopeContext, SchemasContext } from '../../providers';
@@ -40,12 +41,12 @@ export const useCommander: UseCommanderHook = () => {
   const dispatch = useCallback<DispatchFn>(
     (commandOrThunkFn) => {
       if (typeof commandOrThunkFn === 'function') {
-        store.batch(() =>
-          commandOrThunkFn(
-            dispatch,
-            (path) => inspectorConfigRef.current.get(path),
-            context.current,
-          ),
+        executeThunk(
+          store,
+          scope,
+          commandOrThunkFn,
+          context.current,
+          inspectorConfigRef.current.path,
         );
         return;
       }

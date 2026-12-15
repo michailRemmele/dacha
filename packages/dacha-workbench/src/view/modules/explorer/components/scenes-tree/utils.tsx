@@ -1,4 +1,4 @@
-import { getTemplateResolver } from '../../../../../utils/get-template-resolver';
+import { resolveScene } from '../../../../../project/actors/hierarchy';
 import { parseActor } from '../tree/parse-actor';
 import type { SceneDefinition, TemplateDefinition } from 'dacha';
 import { Boxes3 } from '@gravity-ui/icons';
@@ -24,11 +24,9 @@ export const parseScenes = (
       icon: <Icon icon={<Boxes3 />} />,
     };
 
-    node.children = getTemplateResolver(templates)
-      .resolveActors(scene.actors)
-      .map((actor) =>
-        parseActor(actor, ['scenes', `id:${scene.id}`, 'actors'], node),
-      );
+    node.children = resolveScene(scene, templates).roots.map((actor) =>
+      parseActor(actor, ['scenes', `id:${scene.id}`, 'actors'], node),
+    );
 
     return node;
   });

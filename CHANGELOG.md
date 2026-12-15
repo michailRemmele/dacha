@@ -14,8 +14,9 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
-- Workbench now has an internal transaction history for grouped edits. The editor
-  still uses its existing command history during the transition.
+- Workbench now records a canvas drag as one transaction, even for multiple
+  actors. The Inspector and canvas share undo and redo. The preview rebuilds
+  the active scene once per edit.
 
 ### Changed
 

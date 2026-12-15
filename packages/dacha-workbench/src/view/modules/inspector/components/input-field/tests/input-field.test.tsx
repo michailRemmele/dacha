@@ -19,8 +19,8 @@ import { InputField } from '..';
 import { NumberInput } from '../../number-input';
 import { fieldValueValidators } from '../../widget/field-value-validators';
 import { CommandContext } from '../../../../../providers';
-import { CommanderStore } from '../../../../../../store';
-import type { Data } from '../../../../../../store';
+import type { CommanderStore, Data } from '../../../../../../store';
+import { createTestStore } from '../../../../../../store/tests/create-test-store';
 import { ROOT_SCOPE } from '../../../../../../consts/scopes';
 
 const isFiniteNumber = (value: unknown): boolean =>
@@ -33,8 +33,6 @@ const Harness: FC<{
   const context = React.useMemo(
     () => ({
       store,
-      activeScope: ROOT_SCOPE,
-      setActiveScope: (): void => void 0,
     }),
     [store],
   );
@@ -56,7 +54,7 @@ const createStore = (): CommanderStore => {
       radius: 5,
     },
   };
-  return new CommanderStore(data);
+  return createTestStore(data);
 };
 
 describe('InputField', () => {

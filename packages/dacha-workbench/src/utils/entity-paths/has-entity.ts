@@ -1,7 +1,7 @@
 import type { ActorDefinition, TemplateDefinition } from 'dacha';
 import type { CommanderStore } from '../../store';
 import { getByPath } from '../get-by-path';
-import { resolveAuthoringRoot } from '../get-template-resolver';
+import { resolveAuthoringRoot } from '../../actor-config/resolve-root';
 import { getActorRootPath } from './actor-path';
 
 export const hasEntity = (
@@ -20,7 +20,7 @@ export const hasEntity = (
   const templates = store.get(['templates']) as TemplateDefinition[];
   return (
     getByPath(
-      resolveAuthoringRoot(templates, actor, root),
+      resolveAuthoringRoot((key) => store.get(key), root, actor, templates),
       path.slice(root.length),
     ) !== undefined
   );

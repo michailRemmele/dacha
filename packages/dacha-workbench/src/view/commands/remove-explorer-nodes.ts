@@ -5,7 +5,6 @@ import { hasEntity } from '../../utils/entity-paths/has-entity';
 import { filterNestedPaths } from '../../utils/filter-nested-paths';
 import type { GetStateFn, ThunkFn } from '../hooks/use-commander';
 import { deleteByPaths } from './base/delete-by-paths';
-import { deleteValue } from './base/delete';
 import { templateDependents } from './templates/template-dependents';
 import { includesArray } from '../../utils/includes-array';
 
@@ -76,12 +75,10 @@ export function prepareExplorerRemoval(
   }
 
   const remove: ThunkFn = (dispatch) => {
-    if (saved[0]?.[0] === 'templates') {
-      removals.forEach((path, index) => dispatch(deleteValue(path, index > 0)));
-    } else if (saved.length) {
-      dispatch(deleteByPaths(saved));
+    if (removals.length) {
+      dispatch(deleteByPaths(removals));
     }
-    for (const command of edits.toGroupedCommands(removals.length > 0)) {
+    for (const command of edits.commands) {
       dispatch(command);
     }
   };

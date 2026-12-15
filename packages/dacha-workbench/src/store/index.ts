@@ -1,2 +1,2 @@
-export { CommanderStore } from './commander-store'
-export type { Data, ListenerFn } from './types'
+export { CommanderStore } from './commander-store';
+export type { Data } from './types';
