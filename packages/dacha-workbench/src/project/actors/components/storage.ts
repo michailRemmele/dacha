@@ -1,8 +1,13 @@
-import type { Published } from '../types';
-import type { ActorOwner } from '../../utils/entity-paths/find-owner';
-import { getByPath } from '../../utils/get-by-path';
-import type { Draft } from '../../store/store';
+import type { Published } from '../../types';
+import type { ActorOwner } from '../hierarchy';
+import { getByPath } from '../../../utils/get-by-path';
+import type { Draft } from '../../../store/store';
 
+/**
+ * Routes component writes to a complete local declaration or a partial
+ * override. A component added on the instance takes precedence over an
+ * inherited one.
+ */
 export type ComponentStorage =
   | { kind: 'local' | 'added'; componentPath: string[]; fields: string[] }
   | { kind: 'inherited'; overridePath: string[]; fields: string[] };
@@ -11,11 +16,12 @@ export function resolveComponentStorage(
   owner: Published<ActorOwner>,
   name: string,
 ): ComponentStorage {
-  const { actor, target } = owner;
+  const { declaration, target } = owner;
   const savedPath = [...owner.savedPath];
   const selector = 'name:' + name;
-  if (actor.templateId === undefined) {
+  if (declaration.templateId === undefined) {
     const componentPath = savedPath.concat('components', selector);
+
     return {
       kind: 'local',
       componentPath,
@@ -24,19 +30,21 @@ export function resolveComponentStorage(
   }
 
   const overridePath = savedPath.concat('overrides', target);
-  const added = getByPath(actor.overrides, [
+  const added = getByPath(declaration.overrides, [
     target,
     'addedComponents',
     selector,
   ]);
   if (added) {
     const componentPath = overridePath.concat('addedComponents', selector);
+
     return {
       kind: 'added',
       componentPath,
       fields: componentPath.concat('config'),
     };
   }
+
   return {
     kind: 'inherited',
     overridePath,

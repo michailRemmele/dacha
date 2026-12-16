@@ -1,4 +1,5 @@
 import { ActorCreator, type Actor, type Scene } from 'dacha';
+
 import type { Project } from '../../../../project';
 import type { ActorHierarchy } from '../../../../project/actors/hierarchy';
 import { getTemplateResolver } from '../../../../utils/get-template-resolver';
@@ -15,7 +16,9 @@ export class ActorsWatcher {
   ) {}
 
   sync(project: Project, sceneId?: string): void {
-    const hierarchy = sceneId ? project.findActors(sceneId) : undefined;
+    const hierarchy = sceneId
+      ? project.findActors({ kind: 'scene', id: sceneId })
+      : undefined;
     if (hierarchy === this.hierarchy) {
       return;
     }

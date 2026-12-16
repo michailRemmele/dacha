@@ -1,28 +1,14 @@
 import type { ComponentConfig, ResolvedActorDefinition } from 'dacha';
-import { ADD_VALUE, DELETE, DELETE_BY_PATHS, SET } from '../command-types';
-import type { ActorOwner } from '../utils/entity-paths/find-owner';
+
+import { ADD_VALUE, DELETE, DELETE_BY_PATHS } from '../command-types';
+import type { ActorOwner } from '../project/actors/hierarchy';
 import { getByPath } from '../utils/get-by-path';
 import { includesArray } from '../utils/includes-array';
 import type { CommandPayload } from '../store/types';
+
 import { addComponent, removeComponent } from './component-edits';
 import { ActorEdits } from './edit-list';
 import { editField, type FieldEdit } from './field-edits';
-
-function renameActor(
-  edits: ActorEdits,
-  owner: ActorOwner,
-  value: unknown,
-): void {
-  let path = owner.savedPath;
-  if (owner.target) {
-    path = path.concat('overrides', owner.target);
-    edits.ensure(path, {});
-  }
-  edits.commands.push({
-    command: SET,
-    options: { path: path.concat('name'), value },
-  });
-}
 
 type ActorTarget =
   | { kind: 'name' | 'components' | 'unsupported' | 'missing' }
@@ -124,7 +110,7 @@ export function translateActorCommand(
   selected: ResolvedActorDefinition,
 ): CommandPayload[] {
   const edits = new ActorEdits((path) =>
-    getByPath(owner.actor, path.slice(owner.savedPath.length)),
+    getByPath(owner.declaration, path.slice(owner.savedPath.length)),
   );
   if (command.command === DELETE_BY_PATHS) {
     const { paths } = command.options as { paths: string[][] };
@@ -145,10 +131,7 @@ export function translateActorCommand(
   const target = resolveActorTarget(selected, path.slice(actorPath.length));
   switch (target.kind) {
     case 'name':
-      if (command.command === SET && value !== selected.name) {
-        renameActor(edits, owner, value);
-      }
-      break;
+      return [];
     case 'components':
       if (command.command === ADD_VALUE) {
         addComponent(edits, owner, value as ComponentConfig);

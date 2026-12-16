@@ -1,12 +1,10 @@
-import type { Published } from '../../../../../../../project/types';
-
 import { useMemo } from 'react';
 import type { ResolvedActorDefinition } from 'dacha';
 
+import type { Published } from '../../../../../../../project/types';
 import { useProject } from '../../../../../../hooks';
 import type { SelectOption } from '../../../../../../../types/inputs';
-
-import { getSceneIdByPath } from '../../../../../../../utils/entity-paths/get-scene-id-by-path';
+import type { ActorContext } from '../../../../../../../project';
 
 export interface ReferenceOptions {
   options: SelectOption[];
@@ -73,10 +71,9 @@ export const useSceneOptions = (): ReferenceOptions => {
   );
 };
 
-export const useActorOptions = (fieldPath: string[]): ReferenceOptions => {
-  const sceneId = getSceneIdByPath(fieldPath);
+export const useActorOptions = (context?: ActorContext): ReferenceOptions => {
   const hierarchy = useProject((project) =>
-    sceneId ? project.findActors(sceneId) : undefined,
+    context?.kind === 'scene' ? project.findActors(context) : undefined,
   );
   return useMemo(
     () =>

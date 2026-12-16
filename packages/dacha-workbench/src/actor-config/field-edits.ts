@@ -1,12 +1,14 @@
 import type { ComponentConfig } from 'dacha';
+
 import { DELETE, DELETE_BY_PATHS, SET } from '../command-types';
-import type { ActorOwner } from '../utils/entity-paths/find-owner';
+import type { ActorOwner } from '../project/actors/hierarchy';
 import { getByPath } from '../utils/get-by-path';
 import type { CommandPayload } from '../store/types';
 import {
   prepareComponentFields,
   resolveComponentStorage,
-} from '../project/actors/component-storage';
+} from '../project/actors/components/storage';
+
 import type { ActorEdits } from './edit-list';
 import { wouldChangeField } from './would-change-field';
 
@@ -30,7 +32,7 @@ export function editField(
 
   const storage = resolveComponentStorage(owner, component.name);
   const path = storage.fields.concat(field);
-  const saved = getByPath(owner.actor, path.slice(owner.savedPath.length));
+  const saved = getByPath(owner.declaration, path.slice(owner.savedPath.length));
   const wholeField = tails.some((tail) => tail.length === 0);
   const deleting =
     command.command === DELETE || command.command === DELETE_BY_PATHS;

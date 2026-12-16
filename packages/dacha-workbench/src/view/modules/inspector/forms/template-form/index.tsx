@@ -1,28 +1,18 @@
-import { useMemo, FC } from 'react'
-import { useTranslation } from 'react-i18next'
+import { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import {
-  InputField,
-  LabelledTextInput,
-  Form,
-  ComponentList,
-} from '../../components'
-import type { FormComponentProps } from '../types'
+import { ActorName } from '../actor-name';
+import { Form, ComponentList } from '../../components';
+import type { FormComponentProps } from '../types';
 
-export const TemplateForm: FC<FormComponentProps> = ({ path }) => {
-  const { t } = useTranslation()
-
-  const namePath = useMemo(() => path.concat('name'), [path])
+export const TemplateForm: FC<FormComponentProps> = () => {
+  const { t } = useTranslation();
 
   return (
     <Form>
-      <InputField
-        path={namePath}
-        component={LabelledTextInput}
-        label={t('inspector.templateForm.field.name.label')}
-      />
+      <ActorName label={t('inspector.templateForm.field.name.label')} />
 
       <ComponentList />
     </Form>
-  )
-}
+  );
+};

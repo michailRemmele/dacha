@@ -1,54 +1,150 @@
-import type { Published } from '../types';
 import type {
   GameDefinition,
   SceneDefinition,
+  ActorDefinition,
   ResolvedActorDefinition,
   TemplateDefinition,
   TemplateResolver,
 } from 'dacha';
+
+import type { Published } from '../types';
 import { getTemplateResolver } from '../../utils/get-template-resolver';
 import { freezeTree } from '../../store/changes';
-import {
-  findOwner,
-  type ActorOwner,
-} from '../../utils/entity-paths/find-owner';
 
-export interface ActorBinding {
-  readonly actor: Published<ResolvedActorDefinition>;
-  readonly path: readonly string[];
-  readonly owner: Published<ActorOwner>;
+import {
+  qualifyLocalActorId,
+  getRelativeTarget,
+  type ActorContext,
+  type ActorRef,
+} from './identity';
+
+/**
+ * The saved declaration that receives edits. Inherited edits go to the
+ * enclosing instance. A local addition owns its edits.
+ */
+export interface ActorOwner {
+  readonly declaration: Published<ActorDefinition>;
+  readonly savedPath: readonly string[];
+  /**
+   * Relative override key for an inherited child. Empty when the visible
+   * actor is the declaration itself, including an instance root.
+   */
+  readonly target: string;
 }
 
-export class ActorHierarchy {
-  readonly roots: Published<ResolvedActorDefinition[]>;
-  private readonly bindings = new Map<string, ActorBinding>();
+/**
+ * A visible actor and the declaration that receives its edits. A binding
+ * captures one resolved tree. Keep its ref and look it up again after edits.
+ */
+export interface ActorBinding {
+  readonly ref: ActorRef;
+  /** Resolved ID of the owner. Inherited children share it with their instance. */
+  readonly ownerId: string;
+  /** Visible parent, which can differ from the owner. */
+  readonly parentId?: string;
+  /** Effective values after inheritance, overrides and defaults. */
+  readonly actor: Published<ResolvedActorDefinition>;
+  readonly owner: ActorOwner;
+}
 
-  readonly sceneId: string;
-  constructor(scene: Published<SceneDefinition>, resolver: TemplateResolver) {
-    this.sceneId = scene.id;
-    this.roots = freezeTree(
-      resolver.resolveActors(scene.actors as SceneDefinition['actors']),
-    );
-    this.roots.forEach((root, index) => {
-      const source = scene.actors[index];
-      const rootPath = ['scenes', 'id:' + scene.id, 'actors', 'id:' + root.id];
-      const visit = (
-        actor: Published<ResolvedActorDefinition>,
-        path: string[],
-      ): void => {
-        const owner = findOwner(source, rootPath, path);
-        this.bindings.set(actor.id, freezeTree({ actor, path, owner }));
-        for (const child of actor.children) {
-          visit(child, path.concat('children', 'id:' + child.id));
-        }
-      };
-      visit(root, rootPath);
+export function getChildListPath({
+  declaration,
+  savedPath,
+  target,
+}: ActorOwner): string[] {
+  if (declaration.templateId === undefined) {
+    return savedPath.concat('children');
+  }
+  return savedPath.concat('overrides', target, 'addedChildren');
+}
+
+/**
+ * Indexes the visible tree of one scene or template after inheritance and
+ * overrides. Use it to resolve actor IDs before reading or editing.
+ */
+export class ActorHierarchy {
+  private readonly bindings = new Map<string, ActorBinding>();
+  readonly all: readonly ActorBinding[];
+
+  constructor(
+    readonly context: ActorContext,
+    readonly roots: Published<ResolvedActorDefinition[]>,
+    sources: Published<ActorDefinition[]>,
+    path: string[],
+  ) {
+    freezeTree(roots);
+
+    roots.forEach((root, index) => {
+      const declaration = sources[index];
+      if (declaration.id !== root.id) {
+        throw new Error('Unmatched root ' + root.id);
+      }
+
+      this.bind(
+        root,
+        {
+          declaration,
+          savedPath: path.concat('id:' + declaration.id),
+          target: '',
+        },
+        root.id,
+      );
     });
+
+    this.all = Object.freeze([...this.bindings.values()]);
   }
 
-  // Explorer events still carry displayed paths until the selection migration.
-  selectionPath(id: string): string[] {
-    return [...this.get(id).path];
+  private bind(
+    actor: ActorBinding['actor'],
+    owner: ActorOwner,
+    ownerId: string,
+    parentId?: string,
+  ): void {
+    const ref = { context: this.context, id: actor.id };
+    this.bindings.set(
+      actor.id,
+      freezeTree({ ref, actor, owner, parentId, ownerId }),
+    );
+
+    const source = owner.declaration;
+    let children = source.children;
+    if (
+      source.templateId !== undefined &&
+      Object.hasOwn(source.overrides, owner.target)
+    ) {
+      children = source.overrides[owner.target]?.addedChildren;
+    }
+
+    const locals = new Map<string, Published<ActorDefinition>>();
+    for (const child of children ?? []) {
+      const id = qualifyLocalActorId(this.context, child.id);
+      locals.set(id, child);
+    }
+
+    for (const child of actor.children) {
+      const local = locals.get(child.id);
+      if (local) {
+        const savedPath = getChildListPath(owner).concat('id:' + local.id);
+        this.bind(
+          child,
+          { declaration: local, savedPath, target: '' },
+          child.id,
+          actor.id,
+        );
+        continue;
+      }
+
+      if (source.templateId === undefined) {
+        throw new Error('Missing declaration for ' + child.id);
+      }
+
+      this.bind(
+        child,
+        { ...owner, target: getRelativeTarget(ownerId, child.id) },
+        ownerId,
+        actor.id,
+      );
+    }
   }
 
   find(id: string): ActorBinding | undefined {
@@ -58,15 +154,21 @@ export class ActorHierarchy {
   get(id: string): ActorBinding {
     const binding = this.find(id);
     if (!binding) {
-      throw new Error(`Actor not found: ${id}`);
+      throw new Error('Actor not found: ' + id);
     }
+
     return binding;
   }
 }
 
-const cache = new WeakMap<
+const sceneHierarchies = new WeakMap<
   Published<SceneDefinition['actors']>,
   WeakMap<TemplateResolver, ActorHierarchy>
+>();
+
+const templateHierarchies = new WeakMap<
+  TemplateResolver,
+  Map<string, ActorHierarchy>
 >();
 
 export function resolveScene(
@@ -74,36 +176,73 @@ export function resolveScene(
   templates?: Published<TemplateDefinition[]>,
 ): ActorHierarchy {
   const resolver = getTemplateResolver(templates);
-  let entries = cache.get(scene.actors);
+  let entries = sceneHierarchies.get(scene.actors);
   if (!entries) {
     entries = new WeakMap();
-    cache.set(scene.actors, entries);
+    sceneHierarchies.set(scene.actors, entries);
   }
-  let hierarchy = entries.get(resolver);
-  if (hierarchy?.sceneId !== scene.id) {
-    hierarchy = new ActorHierarchy(scene, resolver);
-    entries.set(resolver, hierarchy);
+
+  let tree = entries.get(resolver);
+  if (tree?.context.id !== scene.id) {
+    tree = new ActorHierarchy(
+      { kind: 'scene', id: scene.id },
+      resolver.resolveActors(scene.actors as SceneDefinition['actors']),
+      scene.actors,
+      ['scenes', 'id:' + scene.id, 'actors'],
+    );
+    entries.set(resolver, tree);
   }
-  return hierarchy;
+
+  return tree;
 }
 
-export function findSceneActors(
-  game: Published<GameDefinition>,
-  sceneId: string,
-): ActorHierarchy | undefined {
-  const scene = game.scenes.find((item) => item.id === sceneId);
-  if (scene) {
-    return resolveScene(scene, game.templates);
-  }
-}
-
-export function requireSceneActors(
-  game: Published<GameDefinition>,
-  sceneId: string,
+export function resolveDefinition(
+  source: Published<TemplateDefinition>,
+  templates: Published<TemplateDefinition[]>,
 ): ActorHierarchy {
-  const hierarchy = findSceneActors(game, sceneId);
-  if (!hierarchy) {
-    throw new Error(`Scene not found: ${sceneId}`);
+  const resolver = getTemplateResolver(templates);
+  let entries = templateHierarchies.get(resolver);
+  if (!entries) {
+    entries = new Map();
+    templateHierarchies.set(resolver, entries);
   }
+
+  let tree = entries.get(source.id);
+  if (!tree) {
+    tree = new ActorHierarchy(
+      { kind: 'template', id: source.id },
+      [resolver.resolveTemplate(source.id)],
+      [source],
+      ['templates'],
+    );
+    entries.set(source.id, tree);
+  }
+
+  return tree;
+}
+
+export function findHierarchy(
+  game: Published<GameDefinition>,
+  context: ActorContext,
+): ActorHierarchy | undefined {
+  if (context.kind === 'scene') {
+    const scene = game.scenes?.find((item) => item.id === context.id);
+    return scene && resolveScene(scene, game.templates);
+  }
+
+  const template = game.templates?.find((item) => item.id === context.id);
+
+  return template && resolveDefinition(template, game.templates);
+}
+
+export function requireHierarchy(
+  game: Published<GameDefinition>,
+  context: ActorContext,
+): ActorHierarchy {
+  const hierarchy = findHierarchy(game, context);
+  if (!hierarchy) {
+    throw new Error('Missing ' + context.kind + ' ' + context.id);
+  }
+
   return hierarchy;
 }

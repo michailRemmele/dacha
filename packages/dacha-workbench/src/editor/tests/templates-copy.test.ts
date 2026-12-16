@@ -1,9 +1,8 @@
 import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { TemplateDefinition } from 'dacha';
 
-import fixture from '../../../../../../../tests/fixtures/template-overrides.json';
-import { copyByPaths } from '../copy-by-paths';
-import { runCommand } from '../../tests/run-command';
+import fixture from '../../../../../tests/fixtures/template-overrides.json';
+import { createTestStore } from '../../store/tests/create-test-store';
 
 @DefineComponent({
   name: 'Spawner',
@@ -27,21 +26,15 @@ const project = {
 };
 
 const copy = (ids: string[]): TemplateDefinition[] => {
-  const store = runCommand(
-    project,
-    copyByPaths(
-      ids.map((id) => ['templates', `id:${id}`]),
-      ['templates'],
-    ),
-    context,
-  );
+  const store = createTestStore(project);
+  store.editor.execute((draft) => draft.templates.copy(ids, context.walker));
   return (store.get(['templates']) as TemplateDefinition[]).slice(2);
 };
 
 const creatureOf = (template: TemplateDefinition): unknown =>
   template.components?.[0].config.creature;
 
-describe('templates copyByPaths', () => {
+describe('templates copy', () => {
   it('points a copied hive at the creature copied with it', () => {
     const [hive, creature] = copy(['hive', 'creature']);
 
@@ -50,16 +43,9 @@ describe('templates copyByPaths', () => {
   });
 
   it('copies a variant and its base together while preserving relative override targets', () => {
-    const store = runCommand(
-      fixture,
-      copyByPaths(
-        [
-          ['templates', 'id:lit-house'],
-          ['templates', 'id:house'],
-        ],
-        ['templates'],
-      ),
-      context,
+    const store = createTestStore(fixture);
+    store.editor.execute((draft) =>
+      draft.templates.copy(['lit-house', 'house'], context.walker),
     );
     const [variant, base] = (
       store.get(['templates']) as TemplateDefinition[]

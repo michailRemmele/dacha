@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import type { GetFieldOptionsFn } from 'dacha';
+import { InspectorConfigProvider } from '..';
+
 import type { CommanderStore } from '../../../../store';
 import { createTestStore } from '../../../../store/tests/create-test-store';
 import { useCommander } from '../../../hooks/use-commander';
 import { setValue } from '../../../commands/base/set';
-import { InspectorConfigProvider } from '..';
 import { SelectField } from '../../../modules/inspector/components/widget/field-types/select';
 import { MultiSelectField } from '../../../modules/inspector/components/widget/field-types/multi-select';
 
@@ -79,7 +80,10 @@ test('both dynamic options callbacks see inherited siblings, live edits, undo an
     );
   };
   render(
-    <InspectorConfigProvider path={path}>
+    <InspectorConfigProvider
+      actor={{ context: { kind: 'scene', id: 's' }, id: 'a' }}
+      path={path}
+    >
       <Controls />
     </InspectorConfigProvider>,
   );

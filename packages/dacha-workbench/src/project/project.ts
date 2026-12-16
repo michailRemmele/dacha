@@ -1,21 +1,48 @@
-import { Collection } from './collections/collection';
-import type { Published } from './types';
 import type {
+  TemplateDefinition,
   GameDefinition,
   SceneDefinition,
   AssetDefinition,
   SystemConfig,
   GlobalOption,
 } from 'dacha';
+
+import type { Published } from './types';
+
+import { Collection } from './collections/collection';
+
 import {
-  findSceneActors,
-  requireSceneActors,
+  getRemovedChildren,
+  type RemovedChild,
+} from './actors/removed-children';
+import type { ActorContext, ActorRef } from './actors/identity';
+import {
+  findHierarchy,
+  requireHierarchy,
   type ActorHierarchy,
 } from './actors/hierarchy';
-import { readTransform } from './actors/transform';
-import type { ActorRef, TransformValues } from './actors/types';
+import {
+  readTransform,
+  type TransformValues,
+} from './actors/components/transform';
 
+import type { ExplorerRef } from './selection/references';
+import {
+  resolveSources,
+  planTransfer,
+  type TransferAction,
+} from './selection/transfer';
+import { planRemoval, type RemovalPreview } from './selection/removal';
+
+/**
+ * Read-only view of one project revision. Resolve an ActorRef against the
+ * latest snapshot to see edits made since this one was published.
+ */
 export class Project {
+  readonly templates = new Collection<TemplateDefinition>(
+    () => this.game.templates,
+    (item) => item.id,
+  );
   readonly scenes = new Collection<SceneDefinition>(
     () => this.game.scenes,
     (scene) => scene.id,
@@ -39,22 +66,52 @@ export class Project {
     return this.game.startSceneId;
   }
 
-  findActors(sceneId: string): ActorHierarchy | undefined {
-    return findSceneActors(this.game, sceneId);
+  /** Returns the visible tree, or undefined if the scene or template is gone. */
+  findActors(context: ActorContext): ActorHierarchy | undefined {
+    return findHierarchy(this.game, context);
   }
 
-  actors(sceneId: string): ActorHierarchy {
-    return requireSceneActors(this.game, sceneId);
+  /** Returns the visible tree. Throws if the scene or template is missing. */
+  actors(context: ActorContext): ActorHierarchy {
+    return requireHierarchy(this.game, context);
   }
 
   findTransform({ context, id }: ActorRef): TransformValues | undefined {
-    const binding = this.findActors(context.id)?.find(id);
+    const binding = this.findActors(context)?.find(id);
     if (binding) {
       return readTransform(binding.actor);
     }
   }
 
   actor({ context, id }: ActorRef): { readonly transform: TransformValues } {
-    return { transform: readTransform(this.actors(context.id).get(id).actor) };
+    return { transform: readTransform(this.actors(context).get(id).actor) };
+  }
+
+  /**
+   * Lists direct children hidden by this instance that still exist in its base.
+   */
+  getRemovedChildren({ context, id }: ActorRef): RemovedChild[] {
+    return getRemovedChildren(this.game, this.actors(context).get(id));
+  }
+
+  canTransfer(
+    action: TransferAction,
+    refs: ExplorerRef[],
+    target?: ExplorerRef,
+  ): boolean {
+    return !!planTransfer(this, action, refs, target);
+  }
+
+  /** Preserve selection order and skip descendants of selected parents. */
+  resolveClipboardSources(
+    refs: ExplorerRef[],
+    action: 'copy' | 'move',
+  ): ExplorerRef[] | undefined {
+    return resolveSources(this, refs, action)?.roots;
+  }
+
+  /** Ask for confirmation when the preview includes dependent items. */
+  planRemoval(refs: ExplorerRef[]): RemovalPreview | undefined {
+    return planRemoval(this, refs);
   }
 }

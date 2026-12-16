@@ -2,20 +2,19 @@ import { useCallback, useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderPlus } from '@gravity-ui/icons';
 
-import * as styles from '../../explorer.module.css';
 import { useStore } from '../../../../hooks';
 import { InspectedEntityContext } from '../../../../providers';
 import { Icon, IconButton } from '../../../../components';
 
 import { FocusActionButton } from './components';
 
+import * as styles from '../../explorer.module.css';
+
 export const ActionBar: FC = () => {
   const { t } = useTranslation();
   const { editor } = useStore();
 
-  const { path: inspectedEntityPath, type } = useContext(
-    InspectedEntityContext,
-  );
+  const entity = useContext(InspectedEntityContext);
 
   const handleAddScene = useCallback(() => {
     editor.execute((project) =>
@@ -34,7 +33,11 @@ export const ActionBar: FC = () => {
       <div className={styles.actionDivider} />
 
       <FocusActionButton
-        path={type === 'actor' ? inspectedEntityPath : undefined}
+        id={
+          entity?.kind === 'actor' && entity.ref.context.kind === 'scene'
+            ? entity.ref.id
+            : undefined
+        }
       />
     </header>
   );

@@ -1,21 +1,14 @@
 import { useCallback, useContext, useMemo, FC } from 'react';
-
-import {
-  InspectedEntityContext,
-  SchemasContext,
-  EntitySelectionContext,
-} from '../../../../providers';
 import { useTranslation } from 'react-i18next';
+
+import { SchemasContext } from '../../../../providers';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
 import { useStore, useProject } from '../../../../hooks';
 import { Tree } from '../tree';
 
-import { parseAssets, getInspectedKey, getSelectedPaths } from './utils';
+import { parseAssets } from './utils';
 
 export const AssetsTree: FC = () => {
-  const { path: inspectedEntityPath } = useContext(InspectedEntityContext);
-  const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext);
-
   const assets = useProject((project) => project.assets.all);
   const treeData = useMemo(() => parseAssets(assets), [assets]);
 
@@ -27,9 +20,11 @@ export const AssetsTree: FC = () => {
       if (node?.selectable !== false) {
         return [];
       }
+
       const kind = schemas.assets.find(
         (entry) => node.key === 'kind:' + entry.name,
       );
+
       return kind
         ? [
             {
@@ -50,8 +45,6 @@ export const AssetsTree: FC = () => {
     <Tree
       getContextMenuItems={getContextMenuItems}
       treeData={treeData}
-      inspectedKey={getInspectedKey(inspectedEntityPath)}
-      selectedPaths={getSelectedPaths(selectedEntitiesPaths)}
       persistentStorageKey="explorer.tab.assets"
     />
   );

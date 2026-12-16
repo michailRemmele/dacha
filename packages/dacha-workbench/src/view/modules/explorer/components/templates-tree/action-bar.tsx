@@ -2,16 +2,24 @@ import { useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilePlus } from '@gravity-ui/icons';
 
-import * as styles from '../../explorer.module.css';
-import { useCommander } from '../../../../hooks';
-import { addTemplate } from '../../../../commands/templates';
+import { useStore } from '../../../../hooks';
 import { Icon, IconButton } from '../../../../components';
+
+import * as styles from '../../explorer.module.css';
 
 export const ActionBar: FC = () => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const { editor } = useStore();
 
-  const handleAdd = useCallback(() => dispatch(addTemplate()), [dispatch]);
+  const handleAdd = useCallback(
+    () =>
+      editor.execute((draft) => {
+        draft.templates.create(
+          t('explorer.templates.actionBar.template.new.title'),
+        );
+      }),
+    [editor, t],
+  );
 
   return (
     <header className={styles.actionBar}>

@@ -21,6 +21,7 @@ export class Editor {
     );
   }
 
+  /** Returns the same read-only project until the store publishes a change. */
   getSnapshot = (): Project => {
     const game = this.store.getSnapshot() as unknown as GameDefinition;
     if (this.snapshot?.game !== game) {
@@ -32,6 +33,10 @@ export class Editor {
   subscribe = (listener: () => void): (() => void) =>
     this.store.subscribe(listener);
 
+  /**
+   * Runs synchronous edits as one undoable transaction. The draft expires when
+   * the callback returns.
+   */
   execute(action: (project: ProjectDraft) => void): void {
     this.store.execute((draft) => action(new ProjectDraft(draft)));
   }

@@ -15,17 +15,10 @@ import { arraysEqual } from '../../../utils/arrays-equal';
 import { HotkeysContext } from './hotkeys-provider';
 import { HotkeysScopeContext } from './hotkeys-scope';
 
-type CanRun = (action: 'copy' | 'cut' | 'delete', paths: string[][]) => boolean;
-
 interface HotkeysSectionProviderProps {
   childrenFieldMap: Record<string, string | undefined>;
   rootPath?: string[];
-  resolvePastePath?: (
-    sources: string[][],
-    destination: string[],
-    isCut: boolean,
-  ) => string[] | undefined;
-  canRun?: CanRun;
+
   selectedPaths: string[][];
   onMoveTo?: (sourcePaths: string[][], destinationPath: string[]) => void;
   onCopyTo: (sourcePaths: string[][], destinationPath: string[]) => void;
@@ -36,8 +29,6 @@ interface HotkeysSectionProviderProps {
 interface HotkeysSectionContextProps {
   clipboard: string[][] | undefined;
   isCut: boolean;
-  canRun: CanRun;
-  getPastePath: (paths: string[][]) => string[] | undefined;
   cut: (paths?: string[][]) => void;
   copy: (paths?: string[][]) => void;
   paste: (paths?: string[][]) => void;
@@ -47,22 +38,16 @@ interface HotkeysSectionContextProps {
 export const HotkeysSectionContext = createContext<HotkeysSectionContextProps>({
   clipboard: undefined,
   isCut: false,
-  canRun: () => false,
-  getPastePath: () => undefined,
   cut: () => {},
   copy: () => {},
   paste: () => {},
   remove: () => {},
 });
 
-const hasSelection: CanRun = (_, paths) => paths.length > 0;
-
 export const HotkeysSectionProvider = ({
   childrenFieldMap,
   rootPath,
   selectedPaths,
-  resolvePastePath,
-  canRun = hasSelection,
   onMoveTo,
   onCopyTo,
   onRemove,
@@ -77,26 +62,23 @@ export const HotkeysSectionProvider = ({
 
   const handleCut = useCallback(
     (selection = selectedPaths): void => {
-      if (!onMoveTo || (selection.length && !canRun('cut', selection))) {
+      if (!onMoveTo) {
         return;
       }
       const paths = filterNestedPaths(selection);
       setClipboard(paths.length ? paths : undefined);
       setIsCut(true);
     },
-    [selectedPaths, canRun, onMoveTo],
+    [selectedPaths, onMoveTo],
   );
 
   const handleCopy = useCallback(
     (selection = selectedPaths): void => {
-      if (selection.length && !canRun('copy', selection)) {
-        return;
-      }
       const paths = filterNestedPaths(selection);
       setClipboard(paths.length ? paths : undefined);
       setIsCut(false);
     },
-    [selectedPaths, canRun],
+    [selectedPaths],
   );
 
   const getPastePath = useCallback(
@@ -121,15 +103,9 @@ export const HotkeysSectionProvider = ({
           : rootPath;
       }
 
-      if (destinationPath === undefined) {
-        return;
-      }
-
-      return resolvePastePath
-        ? resolvePastePath(clipboard, destinationPath, isCut)
-        : destinationPath;
+      return destinationPath;
     },
-    [clipboard, isCut, childrenFieldMap, rootPath, resolvePastePath],
+    [clipboard, isCut, childrenFieldMap, rootPath],
   );
 
   const handlePaste = useCallback(
@@ -157,13 +133,13 @@ export const HotkeysSectionProvider = ({
 
   const handleDelete = useCallback(
     (selection = selectedPaths): void => {
-      if (!canRun('delete', selection)) {
+      if (!selection.length) {
         return;
       }
 
       onRemove(filterNestedPaths(selection));
     },
-    [selectedPaths, onRemove, canRun],
+    [selectedPaths, onRemove],
   );
 
   useEffect(() => {
@@ -192,23 +168,12 @@ export const HotkeysSectionProvider = ({
     () => ({
       clipboard,
       isCut,
-      canRun,
-      getPastePath,
       cut: handleCut,
       copy: handleCopy,
       paste: handlePaste,
       remove: handleDelete,
     }),
-    [
-      clipboard,
-      isCut,
-      canRun,
-      getPastePath,
-      handleCut,
-      handleCopy,
-      handlePaste,
-      handleDelete,
-    ],
+    [clipboard, isCut, handleCut, handleCopy, handlePaste, handleDelete],
   );
 
   return (

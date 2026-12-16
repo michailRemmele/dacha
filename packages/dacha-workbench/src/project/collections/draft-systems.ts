@@ -4,6 +4,9 @@ import type { Draft } from '../../store/store';
 import type { DataValue } from '../../store/types';
 import { Collection } from './collection';
 
+/**
+ * System names identify entries. List order determines execution order.
+ */
 export class DraftSystems extends Collection<SystemConfig> {
   constructor(private changes: Draft) {
     super(

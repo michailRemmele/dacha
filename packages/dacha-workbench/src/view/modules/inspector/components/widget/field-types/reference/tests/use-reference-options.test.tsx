@@ -73,9 +73,6 @@ const run = <T,>(hook: () => T): T =>
   renderHook(hook, { wrapper: wrapper(createTestStore(data())) }).result
     .current;
 
-const SCENE_PATH = ['scenes', 'id:s1', 'actors', 'id:turret', 'components'];
-const TEMPLATE_PATH = ['templates', 'id:hive', 'components'];
-
 describe('reference options', () => {
   it('lists scenes by ID', () => {
     expect(run(() => useSceneOptions()).options).toEqual([
@@ -92,7 +89,7 @@ describe('reference options', () => {
   });
 
   it('lists the actors of the scene being edited with their parent path', () => {
-    expect(run(() => useActorOptions(SCENE_PATH))).toEqual({
+    expect(run(() => useActorOptions({ kind: 'scene', id: 's1' }))).toEqual({
       available: true,
       options: [
         { title: 'Turret Block', value: 'turret' },
@@ -102,7 +99,9 @@ describe('reference options', () => {
   });
 
   it('offers no actors outside a scene', () => {
-    expect(run(() => useActorOptions(TEMPLATE_PATH))).toEqual({
+    expect(
+      run(() => useActorOptions({ kind: 'template', id: 'hive' })),
+    ).toEqual({
       available: false,
       options: [],
     });

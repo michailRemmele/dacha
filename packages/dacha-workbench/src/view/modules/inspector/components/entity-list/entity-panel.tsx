@@ -1,17 +1,17 @@
 import { Transform } from 'dacha';
 import { useCallback, useMemo, ReactElement } from 'react';
 
-import { getSceneIdByPath } from '../../../../../utils/entity-paths/get-scene-id-by-path';
-import { getIdByPath } from '../../../../../utils/entity-paths/get-id-by-path';
-import { TransformForm } from './transform-form';
+import { useInspectorConfig } from '../../../../hooks/use-inspector-config';
 import { CollapsePanel } from '../collapse-panel';
 import { useStore, useCommander } from '../../../../hooks';
 import { deleteValue } from '../../../../commands';
 
+import { TransformForm } from './transform-form';
 import { CONFIG_KEY_MAP, PATH_FIELD_MAP, NON_DELETABLE_MAP } from './consts';
 import { EntityForm } from './entity-form';
-import * as styles from './entity-list.module.css';
 import type { Entity, EntityType } from './types';
+
+import * as styles from './entity-list.module.css';
 
 export interface EntityPanelProps {
   path: string[];
@@ -29,7 +29,7 @@ export const EntityPanel = ({
   const { editor } = useStore();
   const { dispatch } = useCommander();
 
-  const sceneId = type === 'component' ? getSceneIdByPath(path) : undefined;
+  const { actor } = useInspectorConfig();
   const entityPath = useMemo(
     () => path.concat(PATH_FIELD_MAP[type], `name:${entity.data.name}`),
     [entity, path, type],
@@ -58,16 +58,11 @@ export const EntityPanel = ({
       persistKey={`${type}:${entity.data.name}`}
       dataTestId={`entity-panel-${entity.label}`}
     >
-      {sceneId &&
+      {actor &&
+      type === 'component' &&
       entity.data.name === Transform.componentName &&
       entity.data.schema?.fields ? (
-        <TransformForm
-          actor={{
-            context: { kind: 'scene', id: sceneId },
-            id: getIdByPath(path),
-          }}
-          fields={entity.data.schema.fields}
-        />
+        <TransformForm actor={actor} fields={entity.data.schema.fields} />
       ) : (
         <EntityForm {...entity} path={widgetPath} />
       )}

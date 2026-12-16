@@ -2,6 +2,7 @@ import { useContext, useCallback, useRef } from 'react';
 import type { ReferenceWalker } from 'dacha';
 
 import type { Command, GetStateFn } from '../../../store/types';
+
 export type { Command, GetStateFn } from '../../../store/types';
 
 import { executeThunk } from './execute-thunk';
@@ -47,6 +48,7 @@ export const useCommander: UseCommanderHook = () => {
           commandOrThunkFn,
           context.current,
           inspectorConfigRef.current.path,
+          inspectorConfigRef.current.actor,
         );
         return;
       }

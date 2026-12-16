@@ -1,11 +1,11 @@
-import type { Published } from '../../../../../project/types';
-import { resolveScene } from '../../../../../project/actors/hierarchy';
-import { parseActor } from '../tree/parse-actor';
 import type { SceneDefinition, TemplateDefinition } from 'dacha';
 import { Boxes3 } from '@gravity-ui/icons';
 
+import type { Published } from '../../../../../project/types';
+import { resolveScene } from '../../../../../project/actors/hierarchy';
+import { parseActor } from '../tree/parse-actor';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
-import { getExplorerKey } from '../tree/key';
+import { getRefKey } from '../../../../../project/selection/references';
 import { Icon } from '../../../../components';
 
 export const parseScenes = (
@@ -14,10 +14,11 @@ export const parseScenes = (
   templates?: Published<TemplateDefinition[]>,
 ): ExplorerDataNode[] =>
   scenes.map((scene) => {
+    const value = { kind: 'scene', id: scene.id } as const;
     const node: ExplorerDataNode = {
-      key: getExplorerKey(['scenes', `id:${scene.id}`]),
+      key: getRefKey(value),
+      value,
       title: scene.name,
-      path: ['scenes', `id:${scene.id}`],
       className:
         inactiveSelectedSceneId === scene.id
           ? 'scenes-tree__scene_inactive'
@@ -26,19 +27,8 @@ export const parseScenes = (
     };
 
     node.children = resolveScene(scene, templates).roots.map((actor) =>
-      parseActor(actor, ['scenes', `id:${scene.id}`, 'actors'], node),
+      parseActor(actor, value, node),
     );
 
     return node;
   });
-
-export const getInspectedKey = (path?: string[]): string | undefined => {
-  if (!path || path[0] !== 'scenes') {
-    return void '';
-  }
-
-  return getExplorerKey(path);
-};
-
-export const getSelectedPaths = (paths: string[][]): string[][] =>
-  paths.filter((path) => path[0] === 'scenes');

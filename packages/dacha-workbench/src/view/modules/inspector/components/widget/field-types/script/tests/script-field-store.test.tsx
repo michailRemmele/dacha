@@ -152,7 +152,13 @@ describe('ScriptField through Field and the store', () => {
       actorPath = path,
     ): ReactElement => (
       <Harness store={source}>
-        <InspectorConfigProvider path={actorPath}>
+        <InspectorConfigProvider
+          actor={{
+            context: { kind: 'scene', id: 's' },
+            id: actorPath[3].slice(3),
+          }}
+          path={actorPath}
+        >
           <Field
             name="material"
             type="script"

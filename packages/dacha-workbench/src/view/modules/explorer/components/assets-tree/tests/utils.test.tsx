@@ -21,7 +21,7 @@ jest.mock('../../tree/render-folder-icon', () => ({
 }));
 
 import type { ExplorerDataNode } from '../../../../../../types/tree-node';
-import { parseAssets, getInspectedKey, getSelectedPaths } from '../utils';
+import { parseAssets } from '../utils';
 
 const assets: AssetDefinition[] = [
   { id: 'a1', name: 'Hero', kind: 'texture', data: {} },
@@ -42,32 +42,15 @@ describe('parseAssets', () => {
     expect(typeof nodes[0].icon).toBe('function');
   });
 
-  it('creates asset leaf nodes with the correct path', () => {
+  it('creates asset leaf nodes with the correct reference', () => {
     const nodes = parseAssets(assets);
     const textureChildren = (nodes[0].children ?? []) as ExplorerDataNode[];
 
     expect(textureChildren).toHaveLength(2);
-    expect(textureChildren[0].key).toBe('a1');
+    expect(textureChildren[0].key).toBe(JSON.stringify(['asset', 'a1']));
     expect(textureChildren[0].title).toBe('Hero');
-    expect(textureChildren[0].path).toEqual(['assets', 'id:a1']);
+    expect(textureChildren[0].value).toEqual({ kind: 'asset', id: 'a1' });
     expect(textureChildren[0].isLeaf).toBe(true);
     expect(isValidElement(textureChildren[0].icon)).toBe(true);
-  });
-});
-
-describe('getInspectedKey / getSelectedPaths', () => {
-  it('returns the asset id only for assets paths', () => {
-    expect(getInspectedKey(['assets', 'id:a1'])).toBe('a1');
-    expect(getInspectedKey(['scenes', 'id:s1'])).toBeUndefined();
-    expect(getInspectedKey(undefined)).toBeUndefined();
-  });
-
-  it('keeps only assets selection paths', () => {
-    expect(
-      getSelectedPaths([
-        ['assets', 'id:a1'],
-        ['scenes', 'id:s1'],
-      ]),
-    ).toEqual([['assets', 'id:a1']]);
   });
 });

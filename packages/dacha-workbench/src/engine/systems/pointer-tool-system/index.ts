@@ -2,21 +2,20 @@ import { SceneSystem, RendererAPI, ActorCollection, Transform } from 'dacha';
 import type { World, SceneSystemOptions, Actor, Templates } from 'dacha';
 import type { MouseControlEvent } from 'dacha/events';
 
+import type { ExplorerRef } from '../../../project';
 import { EventType } from '../../../events';
 import type { SelectEntitiesEvent, SelectSceneEvent } from '../../../events';
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id';
 import { getSavedEntitySelection } from '../../../utils/get-saved-entity-selection';
-import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
 import { getCurrentZoom } from '../../../utils/get-current-zoom';
 import type { Editor } from '../../../editor';
-import type { CommanderStore } from '../../../store';
 import { Frame } from '../../components';
 
 import { SelectionMovementSubsystem } from './selection-movement';
 import {
   updateFrameSize,
   updateAreaSize,
-  getActorIdByPath,
+  selectedActorId,
   getSelectableActors,
   findDebugBounds,
 } from './utils';
@@ -50,9 +49,7 @@ export class PointerToolSystem extends SceneSystem {
     this.mainActor = world.data.mainActor as Actor;
 
     this.selectedActors = {
-      actorPaths: getSavedEntitySelection(
-        world.data.configStore as CommanderStore,
-      ),
+      entities: getSavedEntitySelection(this.editor),
       frames: [],
       sceneId: getSavedSelectedSceneId(this.editor),
     };
@@ -119,12 +116,12 @@ export class PointerToolSystem extends SceneSystem {
   };
 
   private handleSelectEntities = (event: SelectEntitiesEvent): void => {
-    this.selectedActors.actorPaths = event.paths;
+    this.selectedActors.entities = event.entities;
     this.updateFrames();
   };
 
   private handleSelectionMoveStart = (event: MouseControlEvent): void => {
-    const { actorPaths, sceneId } = this.selectedActors;
+    const { entities, sceneId } = this.selectedActors;
 
     if (sceneId === undefined) {
       return;
@@ -136,23 +133,28 @@ export class PointerToolSystem extends SceneSystem {
     const shiftPick = nativeEvent.shiftKey;
     const isWithinSelection =
       selectedActor &&
-      actorPaths.some(
-        (path) => getActorIdByPath(path, sceneId) === selectedActor.id,
+      entities.some(
+        (entity) => selectedActorId(entity, sceneId) === selectedActor.id,
       );
 
     if (isWithinSelection && shiftPick) {
-      const newSelection = actorPaths.filter(
-        (path) => getActorIdByPath(path, sceneId) !== selectedActor.id,
+      const newSelection = entities.filter(
+        (entity) => selectedActorId(entity, sceneId) !== selectedActor.id,
       );
       this.sendSelectionEvents(newSelection, newSelection.at(-1));
       return;
     }
 
     if (selectedActor && !isWithinSelection) {
-      const hierarchy = this.editor.getSnapshot().actors(sceneId);
-      const path = hierarchy.selectionPath(selectedActor.id);
-      const selection = shiftPick ? [...actorPaths, path] : [path];
-      this.sendSelectionEvents(selection, path);
+      const hierarchy = this.editor
+        .getSnapshot()
+        .actors({ kind: 'scene', id: sceneId });
+      const entity: ExplorerRef = {
+        kind: 'actor',
+        ref: hierarchy.get(selectedActor.id).ref,
+      };
+      const selection = shiftPick ? [...entities, entity] : [entity];
+      this.sendSelectionEvents(selection, entity);
       return;
     }
 
@@ -189,7 +191,7 @@ export class PointerToolSystem extends SceneSystem {
   };
 
   private handleSelectionMoveEnd = (event: MouseControlEvent): void => {
-    const { sceneId, actorPaths } = this.selectedActors;
+    const { sceneId, entities } = this.selectedActors;
     const { x, y } = event;
 
     if (!sceneId || !this.selectionArea) {
@@ -211,18 +213,20 @@ export class PointerToolSystem extends SceneSystem {
       rendererApi.intersectsWithRectangle(minX, minY, maxX, maxY),
     );
 
-    const hierarchy = this.editor.getSnapshot().actors(sceneId);
+    const hierarchy = this.editor
+      .getSnapshot()
+      .actors({ kind: 'scene', id: sceneId });
     const selectedActorIds = new Set(
-      actorPaths.map((path) => getIdByPath(path)),
+      entities.map((entity) => selectedActorId(entity, sceneId)),
     );
     const newSelection = actors.reduce(
       (acc, actor) => {
         if (!selectedActorIds.has(actor.id)) {
-          acc.push(hierarchy.selectionPath(actor.id));
+          acc.push({ kind: 'actor', ref: hierarchy.get(actor.id).ref });
         }
         return acc;
       },
-      [...actorPaths],
+      [...entities],
     );
 
     this.sendSelectionEvents(newSelection, newSelection.at(-1));
@@ -231,17 +235,17 @@ export class PointerToolSystem extends SceneSystem {
   };
 
   private sendSelectionEvents(
-    selection: string[][],
-    inspectedEntity: string[] | undefined,
+    selection: ExplorerRef[],
+    inspectedEntity: ExplorerRef | undefined,
   ): void {
     this.world.dispatchEvent(EventType.SelectEntities, {
-      paths: selection,
+      entities: selection,
     });
     this.world.dispatchEvent(EventType.InspectEntity, {
-      path: inspectedEntity,
+      entity: inspectedEntity,
     });
 
-    this.selectedActors.actorPaths = selection;
+    this.selectedActors.entities = selection;
     this.updateFrames();
   }
 
@@ -251,15 +255,11 @@ export class PointerToolSystem extends SceneSystem {
   }
 
   private updateFrames(): void {
-    if (!this.selectedActors.sceneId) {
-      return;
-    }
-
     this.selectedActors.frames.forEach((frame) => frame.remove());
 
-    this.selectedActors.frames = this.selectedActors.actorPaths.reduce(
-      (acc: Actor[], path) => {
-        const id = getActorIdByPath(path, this.selectedActors.sceneId);
+    this.selectedActors.frames = this.selectedActors.entities.reduce(
+      (acc: Actor[], entity) => {
+        const id = selectedActorId(entity, this.selectedActors.sceneId);
         if (!id) {
           return acc;
         }

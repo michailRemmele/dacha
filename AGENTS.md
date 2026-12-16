@@ -329,12 +329,20 @@ watches the engine.
 
 ## Working agreements
 
+- Separate functions, class methods, types and interfaces with a blank line.
+  Keep related constants together. In longer functions, use blank lines
+  so readers can see where validation, computation and writes begin. Keep closely
+  related statements together. Follow the surrounding import groups and apply
+  the same spacing to tests. Review the diff for readability after formatting.
 - Prefer readable, sequential code. Use braces and multiline bodies for every
   control statement, including early returns. Name intermediate results when they
   clarify a decision. Avoid nested ternaries and expressions with several effects.
 - Name ordinary functions and methods for the action they perform. Distinguish
   lookup, resolution, construction and mutation. Keep conventional predicate and
   hook names, and use nouns for types and values.
+- Use JSDoc for behavior callers cannot infer from TypeScript, such as ownership,
+  lifetime, side effects and transaction boundaries. Avoid repeating names,
+  return types, optionality or required fields.
 - When adding a feature, trace one real caller from reading data through editing it
   and observing the result. Check which existing module owns the rules that change.
 - If callers repeat the same orchestration, pass the same context through several

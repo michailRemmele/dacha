@@ -1,16 +1,17 @@
 import type { TreeProps, DataNode } from 'antd/lib/tree';
 
-export interface ExplorerDataNode extends DataNode {
-  path: string[];
-  parent?: ExplorerDataNode;
+import type { ExplorerRef } from '../project';
+
+export interface ItemNode<T> extends DataNode {
+  value?: T;
+  parent?: ItemNode<T>;
   'data-testid'?: string;
 }
-
-export type TreeContextMenuItems = (
-  node: ExplorerDataNode | undefined,
-  selection: string[][],
+export type ExplorerDataNode = ItemNode<ExplorerRef>;
+export type TreeContextMenuItems<T = ExplorerRef> = (
+  node: ItemNode<T> | undefined,
+  selection: T[],
 ) => NonNullable<import('antd').MenuProps['items']>;
-
 export type ExpandFn = Required<TreeProps>['onExpand'];
 export type SelectFn<T extends DataNode = DataNode> = Required<
   TreeProps<T>

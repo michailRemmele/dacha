@@ -4,6 +4,10 @@ import type { DataValue } from '../../store/types';
 import type { Published } from '../types';
 import { Collection } from './collection';
 
+/**
+ * Shared edits for scenes and assets. Renaming preserves the ID used by
+ * references.
+ */
 export abstract class DraftEntities<
   T extends SceneDefinition | AssetDefinition,
 > extends Collection<T> {

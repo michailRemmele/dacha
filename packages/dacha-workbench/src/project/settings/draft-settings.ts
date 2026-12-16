@@ -4,6 +4,10 @@ import type { DataValue } from '../../store/types';
 import { Collection } from '../collections/collection';
 import { DraftPhysicsSettings } from './draft-physics-settings';
 
+/**
+ * Edits global options by group. Use `physics` for changes that must also
+ * update the collision matrix.
+ */
 export class DraftSettings extends Collection<GlobalOption> {
   readonly physics = new DraftPhysicsSettings(this);
 

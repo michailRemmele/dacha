@@ -1,7 +1,10 @@
 import type { ActorDefinition, ComponentConfig } from 'dacha';
 
-// Saved additions survive a missing template target. Partial overrides are
-// field patches and never belong to a list of complete components.
+/**
+ * Visits saved declarations, including additions whose template target is gone.
+ * The components callback receives complete lists only. Partial overrides
+ * contain field edits and must keep missing fields unset.
+ */
 export function visitDeclarations(
   actors: ActorDefinition[],
   path: string[],

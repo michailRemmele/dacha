@@ -1,17 +1,16 @@
-import { FieldControl } from '../../components/input-field';
-import { getIdByPath } from '../../../../../utils/entity-paths/get-id-by-path';
-import { useProject, useStore } from '../../../../hooks';
 import { useMemo, useContext, FC } from 'react';
 import { useTranslation, I18nextProvider } from 'react-i18next';
 
+import { FieldControl } from '../../components/input-field';
+import { useProject, useStore } from '../../../../hooks';
 import { SchemasContext } from '../../../../providers';
 import { LabelledTextInput, Form } from '../../components';
 import { Widget } from '../../components/widget';
 import type { FormComponentProps } from '../types';
 
-export const AssetForm: FC<FormComponentProps> = ({ path }) => {
+export const AssetForm: FC<FormComponentProps> = ({ id, path }) => {
   const { editor } = useStore();
-  const id = getIdByPath(path);
+
   const asset = useProject((project) => project.assets.find(id));
   const { t, i18n } = useTranslation();
   const { assets } = useContext(SchemasContext);

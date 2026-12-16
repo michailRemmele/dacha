@@ -8,8 +8,9 @@ import {
   type GameDefinition,
   TemplateResolver,
 } from 'dacha';
-import fixture from '../../../../../tests/fixtures/template-overrides.json';
 import { Editor } from '..';
+
+import fixture from '../../../../../tests/fixtures/template-overrides.json';
 import { CommanderStore } from '../../store';
 import { DELETE } from '../../command-types';
 import type { ActorRef } from '../../project';
@@ -53,6 +54,7 @@ test('an inherited Transform survives JSON and a fresh engine, independently of 
   let entered!: Scene;
   class Probe extends WorldSystem {
     static systemName = 'Probe';
+
     onSceneEnter(scene: Scene): void {
       entered = scene;
     }
@@ -83,24 +85,26 @@ test('a missing target aborts even a caught failure and preserves redo', () => {
   const editor = new Editor(fixture);
   const commands = new CommanderStore(editor);
   const selection = [flame.id, 'house-1'].map((id) => ({ id, offset }));
-  const hierarchy = editor.getSnapshot().actors('village');
-  const removed = hierarchy.selectionPath('house-1');
+  const hierarchy = editor
+    .getSnapshot()
+    .actors({ kind: 'scene', id: 'village' });
+  const removed = hierarchy.get('house-1').owner.savedPath;
   commands.dispatch({
     scope: 'root',
     command: DELETE,
     options: { path: removed },
   });
-  editor.execute((p) => p.actor(flame).transform.set('offset', offset));
+  editor.execute((draft) => draft.actor(flame).transform.set('offset', offset));
   editor.undo();
   const before = editor.getSnapshot();
   const changed = jest.fn();
   editor.subscribe(changed);
   expect(() =>
-    editor.execute((p) => {
-      p.actor(flame).transform.set('offset', offset);
-      expect(() => p.actors('village').setOffsets(selection)).toThrow(
-        /house-1/,
-      );
+    editor.execute((draft) => {
+      draft.actor(flame).transform.set('offset', offset);
+      expect(() =>
+        draft.actors({ kind: 'scene', id: 'village' }).setOffsets(selection),
+      ).toThrow(/house-1/);
     }),
   ).toThrow(/house-1/);
   expect(changed).not.toHaveBeenCalled();
@@ -127,13 +131,18 @@ test.each([1, 20])(
       .map(({ id }, i) => ({ id, offset: { x: i + 1, y: 1 } }));
     const resolve = jest.spyOn(TemplateResolver.prototype, 'resolveActors');
     try {
-      editor.subscribe(() => editor.getSnapshot().actors('village').roots);
+      editor.subscribe(
+        () =>
+          editor.getSnapshot().actors({ kind: 'scene', id: 'village' }).roots,
+      );
       editor.subscribe(() => {
         for (const { id } of moved) {
           editor.getSnapshot().actor({ ...flame, id });
         }
       });
-      editor.execute((p) => p.actors('village').setOffsets(moved));
+      editor.execute((draft) =>
+        draft.actors({ kind: 'scene', id: 'village' }).setOffsets(moved),
+      );
       for (const { id, offset } of moved) {
         expect(
           editor.getSnapshot().actor({ ...flame, id }).transform.offset,

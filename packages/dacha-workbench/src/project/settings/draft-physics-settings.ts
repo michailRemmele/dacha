@@ -4,6 +4,7 @@ import type { DraftSettings } from './draft-settings';
 
 export const DEFAULT_LAYER_ID = 'default';
 
+/** Keeps the collision matrix symmetric and in sync with the current layers. */
 export class DraftPhysicsSettings {
   constructor(private settings: DraftSettings) {}
 

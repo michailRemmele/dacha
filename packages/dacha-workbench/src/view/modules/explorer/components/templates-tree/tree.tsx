@@ -1,61 +1,72 @@
-import { useCallback, useContext, useMemo, FC } from 'react';
-import type { TemplateDefinition } from 'dacha';
-
-import {
-  InspectedEntityContext,
-  EntitySelectionContext,
-} from '../../../../providers';
+import { useCallback, useMemo, FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { addTemplate, createVariant } from '../../../../commands/templates';
-import { useCommander, useConfig } from '../../../../hooks';
+
+import { getActorRef } from '../../../../../project/selection/references';
+import { useStore, useProject } from '../../../../hooks';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
 import { Tree } from '../tree';
-import { CHILDREN_FIELD_MAP } from '../../consts';
 
-import { parseTemplates, getInspectedKey, getSelectedPaths } from './utils';
+import { parseTemplates } from './utils';
 
 export const TemplatesTree: FC = () => {
-  const { path: inspectedEntityPath } = useContext(InspectedEntityContext);
-  const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext);
-
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
-  const templates = useConfig('templates') as TemplateDefinition[];
+  const { editor } = useStore();
+  const templates = useProject((project) => project.templates.all);
   const treeData = useMemo(() => parseTemplates(templates), [templates]);
 
   const getContextMenuItems = useCallback<TreeContextMenuItems>(
-    (node, paths) => {
-      if (!node || paths.length !== 1) {
+    (node, refs) => {
+      if (!node?.value || refs.length !== 1) {
         return [];
       }
+
+      const entity = node.value;
+      const parent = getActorRef(entity);
+      if (!parent) {
+        return [];
+      }
+
       const items = [
         {
           key: 'child',
           label: t('explorer.templates.addChild'),
-          onClick: (): void => dispatch(addTemplate(node.path)),
+          onClick: (): void =>
+            editor.execute((draft) => {
+              draft
+                .actors(parent.context)
+                .create(
+                  t('explorer.templates.actionBar.template.new.title'),
+                  parent.id,
+                );
+            }),
         },
       ];
-      if (node.path.length === 2) {
+      if (entity.kind === 'template') {
         items.push({
           key: 'variant',
           label: t('explorer.templates.createVariant'),
-          onClick: (): void => dispatch(createVariant(node.path)),
+          onClick: (): void =>
+            editor.execute((draft) => {
+              const { name } = draft.templates.get(entity.id);
+              draft.templates.createVariant(
+                entity.id,
+                t('explorer.templates.variantName', { name }),
+              );
+            }),
         });
       }
+
       return items;
     },
-    [dispatch, t],
+    [editor, t],
   );
 
   return (
     <Tree
       getContextMenuItems={getContextMenuItems}
       treeData={treeData}
-      inspectedKey={getInspectedKey(inspectedEntityPath)}
-      selectedPaths={getSelectedPaths(selectedEntitiesPaths)}
       persistentStorageKey="explorer.tab.templates"
       draggable
-      childrenFieldMap={CHILDREN_FIELD_MAP}
     />
   );
 };

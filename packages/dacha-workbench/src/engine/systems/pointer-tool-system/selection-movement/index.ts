@@ -115,7 +115,9 @@ export class SelectionMovementSubsystem {
     }
 
     const moved: { id: string; offset: Position }[] = [];
-    const hierarchy = this.editor.getSnapshot().findActors(sceneId);
+    const hierarchy = this.editor
+      .getSnapshot()
+      .findActors({ kind: 'scene', id: sceneId });
     for (const [id, start] of starts) {
       const actor = this.actorCollection.getById(id);
       const transform = actor?.getComponent(Transform);
@@ -134,7 +136,7 @@ export class SelectionMovementSubsystem {
     }
     if (moved.length) {
       this.editor.execute((project) =>
-        project.actors(sceneId).setOffsets(moved),
+        project.actors({ kind: 'scene', id: sceneId }).setOffsets(moved),
       );
     }
   };

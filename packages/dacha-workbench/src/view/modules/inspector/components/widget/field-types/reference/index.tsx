@@ -1,7 +1,7 @@
 import { useCallback, useContext, FC } from 'react';
 import type { ReferenceType } from 'dacha';
 
-import { WidgetFieldContext } from '../../widget-field-context';
+import { InspectorConfigContext } from '../../../../../../providers/inspector-config-provider/context';
 
 import { ReferenceSelect } from './reference-select';
 import { ReferenceListField } from './reference-list-field';
@@ -105,8 +105,8 @@ export const SceneField: FC<ReferenceFieldProps> = (props) => {
 };
 
 export const ActorField: FC<ReferenceFieldProps> = (props) => {
-  const { fieldPath } = useContext(WidgetFieldContext);
-  const options = useActorOptions(fieldPath);
+  const actor = useContext(InspectorConfigContext)?.actor;
+  const options = useActorOptions(actor?.context);
   return <ReferenceField type="actor" {...options} {...props} />;
 };
 

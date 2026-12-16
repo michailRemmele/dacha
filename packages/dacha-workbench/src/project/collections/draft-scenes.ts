@@ -5,6 +5,10 @@ import { uuid } from '../../utils/uuid';
 import { allocateCopies, renewActorIds, remapActorReferences } from '../copy';
 import { DraftEntities } from './draft-entities';
 
+/**
+ * Deleting the start scene clears its ID. Each copied scene gets its own
+ * mapping from original actor IDs to copies.
+ */
 export class DraftScenes extends DraftEntities<SceneDefinition> {
   constructor(changes: Draft) {
     super(changes, 'scenes');

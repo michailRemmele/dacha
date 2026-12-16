@@ -3,15 +3,16 @@ import {
   type ActorDefinition,
   type ResolvedActorDefinition,
 } from 'dacha';
-import { CREATE_IF_MISSING, DELETE_BY_PATHS } from '../../command-types';
 import { createActorConfigView } from '..';
+
+import { CREATE_IF_MISSING, DELETE_BY_PATHS } from '../../command-types';
 import { createTestStore } from '../../store/tests/create-test-store';
 import type { Data } from '../../store';
 import { getByPath } from '../../utils/get-by-path';
 import { deleteValue } from '../../view/commands/base/delete';
 import { setValue } from '../../view/commands/base/set';
 import { translateActorCommand } from '../translate-command';
-import { findOwner } from '../../utils/entity-paths/find-owner';
+import { ActorHierarchy } from '../../project/actors/hierarchy';
 
 test('fields on a locally nested instance and its added component go to their saved owner', () => {
   const base: ActorDefinition = {
@@ -51,7 +52,12 @@ test('fields on a locally nested instance and its added component go to their sa
     );
     const commands = translateActorCommand(
       cmd,
-      findOwner(saved, rootPath, path),
+      new ActorHierarchy(
+        { kind: 'scene', id: 's' },
+        [resolver.resolve(saved)],
+        [saved],
+        ['actors'],
+      ).get('nested/leaf').owner,
       path,
       selected,
     );
@@ -114,7 +120,7 @@ test('a missing binding and undo of a new binding property both preserve inherit
 
   const commands = translateActorCommand(
     deleteValue([...path, ...field, 'id:missing']),
-    findOwner(actor, path, path),
+    { declaration: actor, savedPath: path, target: '' },
     path,
     resolve(),
   );
@@ -126,7 +132,7 @@ test('a missing binding and undo of a new binding property both preserve inherit
   const setKey = setValue([...path, ...field, 'id:jump', 'key'], 'Space');
   const bindingEdit = translateActorCommand(
     setKey,
-    findOwner(saved, path, path),
+    { declaration: saved, savedPath: path, target: '' },
     path,
     resolve(),
   );
@@ -175,7 +181,7 @@ test('undo and redo of an inherited field preserve animation edits from the moda
     );
     const commands = translateActorCommand(
       cmd,
-      findOwner(saved, path, path),
+      { declaration: saved, savedPath: path, target: '' },
       path,
       resolver.resolve(saved),
     );
@@ -230,7 +236,7 @@ test('one bulk edit restores an existing field override and removes a newly crea
         ],
       },
     },
-    findOwner(root, path, path),
+    { declaration: root, savedPath: path, target: '' },
     path,
     new TemplateResolver([base]).resolve(root),
   );
@@ -260,7 +266,7 @@ test('undo removes a Transform created by editing an implicit default on a plain
   );
   const commands = translateActorCommand(
     edit,
-    findOwner(root, path, path),
+    { declaration: root, savedPath: path, target: '' },
     path,
     new TemplateResolver([]).resolve(root),
   );
@@ -294,12 +300,15 @@ test('rename and undo an inherited child whose id is constructor', () => {
   } as unknown as Data);
   const root = ['scenes', 'id:s', 'actors', 'id:a'];
   const child = [...root, 'children', 'id:a/constructor'];
-  const view = createActorConfigView(store, child)!;
+  const view = createActorConfigView(
+    (key) => store.get(key),
+    { context: { kind: 'scene', id: 's' }, id: 'a/constructor' },
+    child,
+  )!;
   const name = child.concat('name');
-  store.dispatch({
-    scope: 'root',
-    commands: view.toStoreCommands(setValue(name, 'Renamed')),
-  });
+  store.editor.execute((draft) =>
+    draft.actors({ kind: 'scene', id: 's' }).rename('a/constructor', 'Renamed'),
+  );
   expect(store.get(root.concat('overrides'))).toEqual({
     constructor: { name: 'Renamed' },
   });
@@ -345,7 +354,7 @@ test('mixed bulk deletion prepares each override once and restores project and a
         ],
       },
     },
-    findOwner(root, path, path),
+    { declaration: root, savedPath: path, target: '' },
     path,
     selected,
   );
@@ -395,7 +404,7 @@ test('an unchanged local field and an unchanged inherited field both preserve hi
     expect(
       translateActorCommand(
         command,
-        findOwner(root, path, path),
+        { declaration: root, savedPath: path, target: '' },
         path,
         resolver.resolve(root),
       ),

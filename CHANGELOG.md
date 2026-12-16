@@ -14,6 +14,9 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Workbench keeps actor selection when you move a branch. Copy and move
+  check the entire selection, including actors added under inherited parents.
+  Template deletion skips dependencies inside branches it already removes.
 - Workbench clears the start scene when you delete it. Undo restores both the
   scene and its start setting.
 - Workbench fills missing schema defaults in components and children added

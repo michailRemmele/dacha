@@ -1,9 +1,4 @@
 import {
-  reconcileConfig,
-  type ReconcileSchemas,
-} from '../../schema/reconcile-config';
-import { CommanderStore } from '../../store';
-import {
   DefineAsset,
   DefineComponent,
   ReferenceWalker,
@@ -11,6 +6,12 @@ import {
   type GameDefinition,
 } from 'dacha';
 import { Editor } from '..';
+
+import {
+  reconcileConfig,
+  type ReconcileSchemas,
+} from '../../schema/reconcile-config';
+import { CommanderStore } from '../../store';
 
 @DefineComponent({
   name: 'Wire',
@@ -86,9 +87,11 @@ test('a scene rename needs no resolution and leaves the active hierarchy stable'
   try {
     editor.execute((p) => p.scenes.rename('one', 'First'));
     expect(resolve).not.toHaveBeenCalled();
-    const hierarchy = editor.getSnapshot().actors('one');
+    const hierarchy = editor.getSnapshot().actors({ kind: 'scene', id: 'one' });
     editor.undo();
-    expect(editor.getSnapshot().actors('one')).toBe(hierarchy);
+    expect(editor.getSnapshot().actors({ kind: 'scene', id: 'one' })).toBe(
+      hierarchy,
+    );
   } finally {
     resolve.mockRestore();
   }

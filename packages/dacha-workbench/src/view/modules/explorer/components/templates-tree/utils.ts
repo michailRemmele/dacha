@@ -1,26 +1,15 @@
-import { getTemplateResolver } from '../../../../../utils/get-template-resolver';
-import { parseActor } from '../tree/parse-actor';
 import type { TemplateDefinition } from 'dacha';
 
-import { ExplorerDataNode } from '../../../../../types/tree-node';
-import { getExplorerKey } from '../tree/key';
+import type { Published } from '../../../../../project/types';
+import { resolveDefinition } from '../../../../../project/actors/hierarchy';
+import { parseActor } from '../tree/parse-actor';
+import type { ExplorerDataNode } from '../../../../../types/tree-node';
 
-export const parseTemplates = (
-  templates: TemplateDefinition[],
-): ExplorerDataNode[] =>
-  templates.map((template) =>
-    parseActor(getTemplateResolver(templates).resolveTemplate(template.id), [
-      'templates',
-    ]),
-  );
-
-export const getInspectedKey = (path?: string[]): string | undefined => {
-  if (!path || path[0] !== 'templates') {
-    return void '';
-  }
-
-  return getExplorerKey(path);
-};
-
-export const getSelectedPaths = (paths: string[][]): string[][] =>
-  paths.filter((path) => path[0] === 'templates');
+export function parseTemplates(
+  templates: Published<TemplateDefinition[]>,
+): ExplorerDataNode[] {
+  return templates.map((source) => {
+    const tree = resolveDefinition(source, templates);
+    return parseActor(tree.roots[0], tree.context);
+  });
+}

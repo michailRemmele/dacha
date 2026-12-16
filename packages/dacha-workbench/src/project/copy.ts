@@ -4,12 +4,17 @@ import type {
   SceneDefinition,
   AssetDefinition,
 } from 'dacha';
-import { visitDeclarations } from './actors/declarations';
+
 import { uuid } from '../utils/uuid';
 import { getUniqueName } from '../utils/get-unique-name';
+
+import { remapActorId } from './actors/identity';
+import { visitDeclarations } from './actors/declarations';
 import type { Published } from './types';
 
-export function allocateCopies<T extends SceneDefinition | AssetDefinition>(
+export function allocateCopies<
+  T extends ActorDefinition | SceneDefinition | AssetDefinition,
+>(
   sources: readonly Published<T>[],
   siblings: readonly Published<T>[],
 ): { copies: T[]; ids: Map<string, string> } {
@@ -19,13 +24,16 @@ export function allocateCopies<T extends SceneDefinition | AssetDefinition>(
     if (ids.has(source.id)) {
       throw new Error(`Duplicate copy source "${source.id}"`);
     }
+
     const copy = structuredClone(source) as T;
     copy.id = uuid();
     ids.set(source.id, copy.id);
     copy.name = getUniqueName(source.name, names);
     names.push(copy);
+
     return copy;
   });
+
   return { copies, ids };
 }
 
@@ -38,6 +46,7 @@ export function renewActorIds(actors: ActorDefinition[]): Map<string, string> {
       actor.id = id;
     },
   });
+
   return ids;
 }
 
@@ -46,20 +55,17 @@ export function remapActorReferences(
   actors: ActorDefinition[],
   ids: Map<string, string>,
   scenes?: Map<string, string>,
+  scope?: string,
 ): void {
   walker.visit({ actors }, ({ type, id }) => {
     if (type === 'scene') {
       return scenes?.get(id);
     }
+
     if (type !== 'actor') {
       return;
     }
-    // Only the first segment belongs to the scene. The template owns the suffix.
-    const slash = id.indexOf('/');
-    if (slash < 0) {
-      return ids.get(id);
-    }
-    const owner = ids.get(id.slice(0, slash));
-    return owner && owner + id.slice(slash);
+
+    return remapActorId(id, ids, scope);
   });
 }

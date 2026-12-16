@@ -6,24 +6,17 @@ import {
   useEffect,
   FC,
 } from 'react';
-
-import {
-  EngineContext,
-  InspectedEntityContext,
-  EntitySelectionContext,
-} from '../../../../providers';
 import { useTranslation } from 'react-i18next';
+
+import { EngineContext, EntitySelectionContext } from '../../../../providers';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
-import { addActor } from '../../../../commands/scenes';
-import { useCommander, useProject, useStore } from '../../../../hooks';
+import { useProject, useStore } from '../../../../hooks';
 import { EventType } from '../../../../../events';
 import type { SelectSceneEvent } from '../../../../../events';
 import { Tree } from '../tree';
 import { getSavedSelectedSceneId } from '../../../../../utils/get-saved-selected-scene-id';
-import { getIdByPath } from '../../../../../utils/entity-paths/get-id-by-path';
-import { CHILDREN_FIELD_MAP } from '../../consts';
 
-import { parseScenes, getInspectedKey, getSelectedPaths } from './utils';
+import { parseScenes } from './utils';
 
 interface ScenesTreeProps {
   className?: string;
@@ -31,15 +24,14 @@ interface ScenesTreeProps {
 
 export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   const { world } = useContext(EngineContext);
-  const { path: inspectedEntityPath } = useContext(InspectedEntityContext);
-  const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext);
-  const store = useStore();
+  const selection = useContext(EntitySelectionContext);
+  const { editor } = useStore();
 
   const templates = useProject((project) => project.game.templates);
   const scenes = useProject((project) => project.scenes.all);
 
   const [selectedScene, setSelectedScene] = useState<string | undefined>(() =>
-    getSavedSelectedSceneId(store.editor),
+    getSavedSelectedSceneId(editor),
   );
 
   useEffect(() => {
@@ -56,11 +48,13 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   }, [selectedScene]);
 
   const inactiveSelectedSceneId = useMemo(() => {
-    const selectedIds = selectedEntitiesPaths.map((path) => getIdByPath(path));
-    return selectedScene && !selectedIds.includes(selectedScene)
+    return selectedScene &&
+      !selection.some(
+        (item) => item.kind === 'scene' && item.id === selectedScene,
+      )
       ? selectedScene
       : undefined;
-  }, [selectedScene, selectedEntitiesPaths]);
+  }, [selectedScene, selection]);
 
   const treeData = useMemo(
     () => parseScenes(scenes, inactiveSelectedSceneId, templates),
@@ -68,24 +62,35 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   );
 
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+
   const getContextMenuItems = useCallback<TreeContextMenuItems>(
-    (node, paths) => {
-      if (!node || paths.length !== 1) {
+    (node, refs) => {
+      if (!node?.value || refs.length !== 1) {
         return [];
       }
-      const destination = node.path.concat(
-        node.path.length === 2 ? 'actors' : 'children',
-      );
+
+      const target = node.value;
+      if (target.kind !== 'actor' && target.kind !== 'scene') {
+        return [];
+      }
+
+      const context = target.kind === 'actor' ? target.ref.context : target;
+      const parent = target.kind === 'actor' ? target.ref.id : undefined;
+
       return [
         {
           key: 'addActor',
           label: t('explorer.scenes.actionBar.addActor.button.title'),
-          onClick: (): void => dispatch(addActor(destination)),
+          onClick: (): void =>
+            editor.execute((draft) => {
+              draft
+                .actors(context)
+                .create(t('explorer.scenes.actionBar.actor.new.title'), parent);
+            }),
         },
       ];
     },
-    [t, dispatch],
+    [t, editor],
   );
 
   return (
@@ -93,11 +98,8 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
       getContextMenuItems={getContextMenuItems}
       className={className}
       treeData={treeData}
-      inspectedKey={getInspectedKey(inspectedEntityPath)}
-      selectedPaths={getSelectedPaths(selectedEntitiesPaths)}
       persistentStorageKey="explorer.tab.scenes"
       draggable
-      childrenFieldMap={CHILDREN_FIELD_MAP}
     />
   );
 };

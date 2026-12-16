@@ -1,9 +1,10 @@
 import { Actor, Transform, type SceneSystemOptions } from 'dacha';
+import { SceneViewer } from '..';
+
 import fixture from '../../../../../../../tests/fixtures/template-overrides.json';
 import { Editor } from '../../../../editor';
 import { CommanderStore } from '../../../../store';
 import { SET } from '../../../../command-types';
-import { SceneViewer } from '..';
 
 jest.mock('../../../../utils/get-saved-selected-scene-id', () => ({
   getSavedSelectedSceneId: (): string => 'village',
@@ -38,8 +39,8 @@ test('preview rebuilds only the active scene once per publication and detaches o
     options: { path: ['scenes', 'id:other', 'name'], value: 'Closed' },
   });
   expect(appended).not.toHaveBeenCalled();
-  editor.execute((p) =>
-    p.actors('village').setOffsets([
+  editor.execute((draft) =>
+    draft.actors({ kind: 'scene', id: 'village' }).setOffsets([
       { id: 'house-1', offset: { x: 1, y: 2 } },
       { id: 'house-2/n-torch/n-fire', offset: { x: 3, y: 4 } },
     ]),

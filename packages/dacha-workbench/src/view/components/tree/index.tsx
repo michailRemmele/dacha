@@ -7,44 +7,40 @@ import { ContextMenu } from '../context-menu';
 import { Icon } from '../icon';
 import { useTreeKeys } from '../../hooks';
 import type {
-  ExplorerDataNode,
+  ItemNode,
   TreeContextMenuItems,
   ExpandFn,
   SelectFn,
   DropFn,
 } from '../../../types/tree-node';
 import { isScrolledIntoView } from '../../../utils/is-scrolled-into-view';
-import { getIdByPath } from '../../../utils/entity-paths/get-id-by-path';
-import { filterNestedPaths } from '../../../utils/filter-nested-paths';
-import { arraysEqual } from '../../../utils/arrays-equal';
+import { cx } from '../../../utils/cx';
 
 import { useTreeData } from './hooks/use-tree-data';
 import { ListWrapper } from './list-wrapper';
-import { cx } from '../../../utils/cx';
 
 import * as styles from './tree.module.css';
 
 interface TreeNodeTitleProps {
-  title?: ReactNode | ((data: ExplorerDataNode) => ReactNode);
+  title?: ReactNode;
   selected: boolean;
   getContainer: () => HTMLDivElement;
 }
 
-interface TreeProps {
-  allowDrop?: AntdTreeProps<ExplorerDataNode>['allowDrop'];
-  getContextMenuItems?: TreeContextMenuItems;
-  /** Maps a selected path to the matching node's key in treeData. */
-  getKeyForPath?: (path: string[]) => string;
+interface TreeProps<T> {
+  allowDrop?: AntdTreeProps<ItemNode<T>>['allowDrop'];
+  getContextMenuItems?: TreeContextMenuItems<T>;
+  itemKey: (item: T) => string;
+  cutKeys?: string[];
   className?: string;
-  treeData: ExplorerDataNode[];
-  selectedPaths?: string[][];
+  treeData: ItemNode<T>[];
+  selection: T[];
   inspectedKey?: string;
   persistentStorageKey?: string;
   draggable?: boolean;
-  onDrop?: (sourcePaths: string[][], destinationPath: string[]) => void;
-  childrenFieldMap?: Record<string, string | undefined>;
-  onSelect?: (paths: string[][]) => void;
-  onInspect?: (path: string[] | undefined) => void;
+  onDrop?: (sources: T[], target: T) => void;
+  onSelect?: (selection: T[]) => void;
+  onInspect?: (item?: T) => void;
   onClickOutside?: () => void;
   showIcon?: boolean;
 }
@@ -90,28 +86,28 @@ export const TreeNodeTitle: FC<TreeNodeTitleProps> = ({
   );
 };
 
-export const Tree: FC<TreeProps> = ({
+export const Tree = <T,>({
   getContextMenuItems,
   allowDrop,
   className,
   treeData,
   inspectedKey,
-  selectedPaths,
-  getKeyForPath = getIdByPath,
+  selection,
+  itemKey,
+  cutKeys,
   persistentStorageKey,
   draggable,
   onDrop,
-  childrenFieldMap,
   onSelect,
   onInspect,
   onClickOutside,
   showIcon = true,
-}) => {
+}: TreeProps<T>): React.ReactElement => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
-    items: ReturnType<TreeContextMenuItems>;
+    items: ReturnType<TreeContextMenuItems<T>>;
   }>();
   const returnFocus = useRef<HTMLElement | null>(null);
   const [containerHeight, setContainerHeight] = useState<number>();
@@ -135,84 +131,60 @@ export const Tree: FC<TreeProps> = ({
     inspectedKey,
     persistentStorageKey ? `${persistentStorageKey}.expandedKeys` : undefined,
   );
-  const { treeData: parsedTreeData } = useTreeData(treeData);
+  const parsedTreeData = useTreeData(treeData, cutKeys);
 
   const selectedKeys = useMemo(
-    () => selectedPaths?.map(getKeyForPath),
-    [selectedPaths, getKeyForPath],
+    () => selection.map(itemKey),
+    [selection, itemKey],
   );
 
   const handleExpand = useCallback<ExpandFn>((keys) => {
     setExpandedKeys(keys as string[]);
   }, []);
 
-  const handleSelect = useCallback<SelectFn<ExplorerDataNode>>(
+  const handleSelect = useCallback<SelectFn<ItemNode<T>>>(
     (keys, info) => {
       const { selectedNodes, node } = info;
 
-      onSelect?.(
-        selectedNodes.map((selectedNode) => selectedNode.path.slice(0)),
+      const selected = selectedNodes.flatMap((item) =>
+        item.value === undefined ? [] : [item.value],
       );
-      onInspect?.(selectedNodes.length ? node.path.slice(0) : undefined);
+      onSelect?.(selected);
+      onInspect?.(info.selected ? node.value : selected.at(-1));
     },
     [onSelect, onInspect],
   );
 
-  const handleDrop = useCallback<DropFn<ExplorerDataNode>>(
+  const handleDrop = useCallback<DropFn<ItemNode<T>>>(
     (info) => {
-      if (!onDrop || !childrenFieldMap) {
-        return;
-      }
       const { node, dragNode } = info;
-
-      const isWithinSelection = selectedPaths?.some((path) =>
-        arraysEqual(path, dragNode.path),
-      );
-      const paths = isWithinSelection
-        ? (selectedPaths as string[][])
-        : [dragNode.path];
-
-      const sourcePaths = filterNestedPaths(paths);
-      const childrenField = childrenFieldMap[node.path.at(-2) as string];
-      if (!childrenField) {
+      if (node.value === undefined || dragNode.value === undefined) {
         return;
       }
-      const destinationPath = node.path.concat(childrenField);
-
-      if (
-        sourcePaths.some((path) =>
-          arraysEqual(path.slice(0, -1), destinationPath),
-        )
-      ) {
-        return;
-      }
-      if (sourcePaths.some((path) => arraysEqual(path, node.path))) {
-        return;
-      }
-
-      onDrop(sourcePaths, destinationPath);
+      const sources = selectedKeys.includes(String(dragNode.key))
+        ? selection
+        : [dragNode.value];
+      onDrop?.(sources, node.value);
     },
-    [selectedPaths, onDrop, childrenFieldMap],
+    [selection, onDrop, selectedKeys],
   );
-
   const handleRightClick = useCallback<
-    NonNullable<AntdTreeProps<ExplorerDataNode>['onRightClick']>
+    NonNullable<AntdTreeProps<ItemNode<T>>['onRightClick']>
   >(
     ({ node, event }) => {
       if (!getContextMenuItems) {
         return;
       }
       event.stopPropagation();
-      const selected = selectedPaths?.some((path) =>
-        arraysEqual(path, node.path),
-      );
+      const selected = selectedKeys.includes(String(node.key));
+      const itemsForNode = node.value === undefined ? [] : [node.value];
       if (!selected && node.selectable !== false) {
-        onSelect?.([node.path]);
-        onInspect?.(node.path);
+        onSelect?.(itemsForNode);
+        onInspect?.(node.value);
       }
       const items = getContextMenuItems(
         node,
-        selected ? selectedPaths! : [node.path],
+        selected ? selection : itemsForNode,
       );
       returnFocus.current =
         containerRef.current?.querySelector('[role="tree"]') ?? null;
@@ -222,7 +194,7 @@ export const Tree: FC<TreeProps> = ({
           : undefined,
       );
     },
-    [getContextMenuItems, selectedPaths, onSelect, onInspect],
+    [getContextMenuItems, selectedKeys, selection, onSelect, onInspect],
   );
 
   const handleBackgroundMenu = useCallback<MouseEventHandler<HTMLDivElement>>(
@@ -310,9 +282,13 @@ export const Tree: FC<TreeProps> = ({
         expandAction="doubleClick"
         draggable={draggable ? { icon: false } : undefined}
         multiple
-        titleRender={(nodeData: ExplorerDataNode): ReactNode => (
+        titleRender={(nodeData: ItemNode<T>): ReactNode => (
           <TreeNodeTitle
-            title={nodeData.title}
+            title={
+              typeof nodeData.title === 'function'
+                ? nodeData.title(nodeData)
+                : nodeData.title
+            }
             selected={selectedKeys?.includes(String(nodeData.key)) ?? false}
             getContainer={getContainer}
           />

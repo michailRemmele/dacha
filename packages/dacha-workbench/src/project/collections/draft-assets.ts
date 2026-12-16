@@ -6,6 +6,10 @@ import { uuid } from '../../utils/uuid';
 import { allocateCopies } from '../copy';
 import { DraftEntities } from './draft-entities';
 
+/**
+ * Creates assets from schema defaults and redirects links between assets copied
+ * together.
+ */
 export class DraftAssets extends DraftEntities<AssetDefinition> {
   constructor(changes: Draft) {
     super(changes, 'assets');

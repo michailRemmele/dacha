@@ -1,4 +1,4 @@
-import { ProjectDraft } from '../../../project';
+import type { ActorRef } from '../../../project';
 import { applyCommand } from '../../../store/commands';
 import { createActorConfigView } from '../../../actor-config';
 import type { CommanderStore } from '../../../store';
@@ -10,15 +10,11 @@ export function executeThunk(
   action: ThunkFn,
   context: CommandContext,
   path?: string[],
-  // Mixed Explorer selections still need actor commands until A5.
-  edit?: (project: ProjectDraft) => void,
+  actor?: ActorRef,
 ): void {
   store.batch(scope, (draft) => {
-    if (edit) {
-      edit(new ProjectDraft(draft));
-    }
     const get = (key: string[]): unknown => draft.find(key);
-    const view = createActorConfigView({ get }, path);
+    const view = createActorConfigView(get, actor, path);
     const read = view?.get ?? get;
     const send: DispatchFn = (step) => {
       if (typeof step === 'function') {

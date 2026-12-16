@@ -12,7 +12,7 @@ import * as styles from './state-list.module.css';
 
 export interface StateDataNode extends DataNode {
   parent?: StateDataNode;
-  path: string[];
+  value: string[];
 }
 
 const parseSubstate = (
@@ -25,7 +25,7 @@ const parseSubstate = (
   icon: <Icon icon={<ArrowsExpand />} />,
   isLeaf: true,
   parent,
-  path: path.concat('substates', `id:${id}`),
+  value: path.concat('substates', `id:${id}`),
 });
 
 export const parseStates = (
@@ -55,7 +55,7 @@ export const parseStates = (
           icon={state.type === STATE_TYPE.GROUP ? <Layers /> : <Square />}
         />
       ),
-      path: statePath,
+      value: statePath,
     };
 
     node.children = (state as Animation.GroupStateConfig)?.substates?.map(

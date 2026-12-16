@@ -1,7 +1,9 @@
 import { Transform, type ComponentConfig } from 'dacha';
+
 import { DELETE } from '../command-types';
-import type { ActorOwner } from '../utils/entity-paths/find-owner';
-import { resolveComponentStorage } from '../project/actors/component-storage';
+import type { ActorOwner } from '../project/actors/hierarchy';
+import { resolveComponentStorage } from '../project/actors/components/storage';
+
 import type { ActorEdits } from './edit-list';
 
 export function addComponent(
@@ -10,7 +12,7 @@ export function addComponent(
   component: ComponentConfig,
 ): void {
   const path =
-    owner.actor.templateId === undefined
+    owner.declaration.templateId === undefined
       ? owner.savedPath.concat('components')
       : owner.savedPath.concat('overrides', owner.target, 'addedComponents');
   edits.append(path, [component]);
