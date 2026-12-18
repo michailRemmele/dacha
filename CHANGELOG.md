@@ -14,6 +14,10 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- The animation editor clears the initial state when you delete it. Frames
+  and transitions stay individually selectable when moved into a copied state.
+- The starter project's TypeScript configuration supports TSX widgets.
+
 - Workbench keeps actor selection when you move a branch. Copy and move
   check the entire selection, including actors added under inherited parents.
   Template deletion skips dependencies inside branches it already removes.
@@ -30,6 +34,14 @@ Releases made before this file existed are recorded in the
   the active scene once per edit.
 
 ### Changed
+
+- **Breaking:** Workbench widgets now receive `fields`. Use `fields.get(name)`
+  for one value and `fields.edit` for one undoable group. Use `useProject` for
+  read-only queries. The path hooks, `commands` and `Data` are gone.
+  Dynamic select options receive `{ values, globalOptions }`. The game JSON
+  stays the same.
+- Workbench applies field dependencies in the triggering edit. Set
+  `deleteOnHide: false` to keep a local value when the field becomes hidden.
 
 - **Breaking:** Import `GameDefinition` in place of `Config`. The scene, actor
   (including inline, templated and resolved actors), template and asset types now

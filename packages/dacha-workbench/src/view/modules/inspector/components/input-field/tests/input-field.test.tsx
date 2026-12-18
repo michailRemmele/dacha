@@ -1,11 +1,3 @@
-jest.mock('../../../../../hooks', () => {
-  const { useConfig } = jest.requireActual('../../../../../hooks/use-config');
-  const { useCommander } = jest.requireActual(
-    '../../../../../hooks/use-commander',
-  );
-  return { useConfig, useCommander };
-});
-
 jest.mock('../../../../../providers', () => ({
   ...jest.requireActual('../../../../../providers/command-provider'),
   SchemasContext: jest.requireActual('react').createContext({}),
@@ -18,10 +10,10 @@ import '@testing-library/jest-dom';
 import { InputField } from '..';
 import { NumberInput } from '../../number-input';
 import { fieldValueValidators } from '../../widget/field-value-validators';
+import { useFields } from '../../../hooks/use-fields';
 import { CommandContext } from '../../../../../providers';
-import type { CommanderStore, Data } from '../../../../../../store';
+import type { CommanderStore } from '../../../../../../store';
 import { createTestStore } from '../../../../../../store/tests/create-test-store';
-import { ROOT_SCOPE } from '../../../../../../consts/scopes';
 
 const isFiniteNumber = (value: unknown): boolean =>
   typeof value === 'number' && Number.isFinite(value);
@@ -29,38 +21,31 @@ const isFiniteNumber = (value: unknown): boolean =>
 const Harness: FC<{
   store: CommanderStore;
   validate?: (value: unknown) => boolean;
-}> = ({ store, validate }) => {
-  const context = React.useMemo(
-    () => ({
-      store,
-    }),
-    [store],
-  );
+}> = ({ store, validate }) => (
+  <CommandContext.Provider value={{ store }}>
+    <Controls validate={validate} />
+  </CommandContext.Provider>
+);
 
-  return (
-    <CommandContext.Provider value={context}>
-      <InputField
-        path={['collider', 'radius']}
-        component={NumberInput}
-        validate={validate}
-      />
-    </CommandContext.Provider>
-  );
+const Controls: FC<{ validate?: (value: unknown) => boolean }> = ({
+  validate,
+}) => {
+  const fields = useFields({ kind: 'system', name: 'Collider' }, {});
+  return fields ? (
+    <InputField
+      field={fields.get('radius')}
+      component={NumberInput}
+      validate={validate}
+    />
+  ) : null;
 };
-
-const createStore = (): CommanderStore => {
-  const data: Data = {
-    collider: {
-      radius: 5,
-    },
-  };
-  return createTestStore(data);
-};
+const createStore = (): CommanderStore =>
+  createTestStore({ systems: [{ name: 'Collider', options: { radius: 5 } }] });
 
 describe('InputField', () => {
   it('reverts to the committed value when input is cleared and blurred', () => {
     const store = createStore();
-    const dispatchSpy = jest.spyOn(store, 'dispatch');
+    const dispatchSpy = jest.spyOn(store.editor, 'execute');
 
     render(<Harness store={store} validate={isFiniteNumber} />);
 
@@ -71,11 +56,15 @@ describe('InputField', () => {
     fireEvent.blur(input);
 
     expect(input.value).toBe('5');
-    expect(store.get(['collider', 'radius'])).toBe(5);
+    expect(store.get(['systems', 'name:Collider', 'options', 'radius'])).toBe(
+      5,
+    );
     expect(dispatchSpy).not.toHaveBeenCalled();
 
-    store.undo({ scope: ROOT_SCOPE });
-    expect(store.get(['collider', 'radius'])).toBe(5);
+    store.editor.undo();
+    expect(store.get(['systems', 'name:Collider', 'options', 'radius'])).toBe(
+      5,
+    );
   });
 
   it('commits normally for a valid new value', () => {
@@ -89,7 +78,9 @@ describe('InputField', () => {
     fireEvent.blur(input);
 
     expect(input.value).toBe('7');
-    expect(store.get(['collider', 'radius'])).toBe(7);
+    expect(store.get(['systems', 'name:Collider', 'options', 'radius'])).toBe(
+      7,
+    );
   });
 
   it('commits null when no validator is wired, which is why call sites must pass one', () => {
@@ -101,7 +92,9 @@ describe('InputField', () => {
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.blur(input);
 
-    expect(store.get(['collider', 'radius'])).toBeNull();
+    expect(
+      store.get(['systems', 'name:Collider', 'options', 'radius']),
+    ).toBeNull();
   });
 
   it('reverts instead of committing null when wired with the shared fieldValueValidators', () => {
@@ -113,6 +106,8 @@ describe('InputField', () => {
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.blur(input);
 
-    expect(store.get(['collider', 'radius'])).toBe(5);
+    expect(store.get(['systems', 'name:Collider', 'options', 'radius'])).toBe(
+      5,
+    );
   });
 });

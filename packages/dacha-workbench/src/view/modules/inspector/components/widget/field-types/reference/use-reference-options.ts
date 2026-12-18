@@ -56,7 +56,7 @@ export const useAssetOptions = (kind: string | undefined): ReferenceOptions => {
 };
 
 export const useTemplateOptions = (): ReferenceOptions => {
-  const templates = useProject((project) => project.game.templates);
+  const templates = useProject((project) => project.templates.all);
   return useMemo(
     () => ({ available: true, options: (templates ?? []).map(toOption) }),
     [templates],

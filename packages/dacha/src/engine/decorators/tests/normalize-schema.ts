@@ -1,3 +1,5 @@
+import type { GetFieldOptionsFn } from '..';
+
 type AnyRecord = Record<string, unknown>;
 
 const LAYERS = [
@@ -5,8 +7,11 @@ const LAYERS = [
   { id: 'layer-2', name: 'second' },
 ];
 
-/** Returns the same sample list for any path an option function reads. */
-export const fakeGetState = (): unknown => LAYERS;
+const globalOptions = {
+  sorting: { layers: LAYERS },
+  audioGroups: { groups: LAYERS },
+  physics: { collisionLayers: LAYERS },
+};
 
 export interface NormalizedSchema {
   title?: string;
@@ -30,9 +35,10 @@ export const normalizeSchema = (schema: {
         ...field,
         options:
           typeof field.options === 'function'
-            ? (
-                field.options as (get: () => unknown, ctx: AnyRecord) => unknown
-              )(fakeGetState, { path: [], data: {} })
+            ? (field.options as GetFieldOptionsFn)({
+                values: {},
+                globalOptions,
+              })
             : field.options,
       })),
     }),

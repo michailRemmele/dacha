@@ -63,6 +63,7 @@ export function prepareComponentFields(
     edits.ensure(storage.fields, {});
   } else if (storage.kind === 'local') {
     // A plain actor can receive its Transform entirely from engine defaults.
+    edits.ensure(storage.componentPath.slice(0, -1), []);
     edits.ensure(storage.componentPath, { name, config: {} });
   }
 }

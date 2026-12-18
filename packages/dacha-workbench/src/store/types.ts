@@ -6,14 +6,3 @@ export interface DataObjectValue {
 export type DataValue = DataSimpleValue | DataObjectValue | DataValue[];
 
 export type Data = Record<string, DataValue>;
-
-export interface CommandPayload {
-  command: string;
-  options: unknown;
-}
-
-export interface Command extends CommandPayload {
-  isEffect?: boolean;
-}
-
-export type GetStateFn = (path: string[]) => unknown;

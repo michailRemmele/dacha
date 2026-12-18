@@ -41,6 +41,18 @@ export class Editor {
     this.store.execute((draft) => action(new ProjectDraft(draft)));
   }
 
+  /** A modal owns this history until close. Its callbacks cannot write to a later window. */
+  openScope(): Pick<Editor, 'execute' | 'undo' | 'redo'> & { close(): void } {
+    const scope = this.store.openScope();
+    return {
+      execute: (action: (project: ProjectDraft) => void): void =>
+        scope.execute((draft) => action(new ProjectDraft(draft))),
+      undo: scope.undo,
+      redo: scope.redo,
+      close: scope.close,
+    };
+  }
+
   reconcile(fixes: readonly ReconcileFix[]): void {
     if (!fixes.length) {
       return;

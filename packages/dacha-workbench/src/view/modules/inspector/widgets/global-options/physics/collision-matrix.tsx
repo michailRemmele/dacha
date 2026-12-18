@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { Checkbox } from 'antd';
 import type { CheckboxChangeEvent } from 'antd/lib/checkbox';
 
-import { useProject, useStore } from '../../../../../hooks';
+import { useProject, useEditor } from '../../../../../hooks';
 import type { CollisionLayer, CollisionMatrix } from 'dacha/physics';
 
 import { cx } from '../../../../../../utils/cx';
@@ -16,7 +16,7 @@ export interface CollisionMatrixProps {
 }
 
 export const CollisionMatrixField: FC<CollisionMatrixProps> = ({ layers }) => {
-  const { editor } = useStore();
+  const editor = useEditor();
 
   const matrix = useProject(
     (project) => project.settings.find('physics')?.options.collisionMatrix,

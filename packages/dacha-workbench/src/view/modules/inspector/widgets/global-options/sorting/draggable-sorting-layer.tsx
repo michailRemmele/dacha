@@ -10,10 +10,11 @@ import * as styles from './sorting.module.css';
 const ACTIVE_ENTITY_OPACITY = 0.5;
 
 export interface SortingLayerProps {
+  list: import('../../../../../../project/fields').WidgetField;
   id: string;
 }
 
-export const DraggableSortingLayer: FC<SortingLayerProps> = ({ id }) => {
+export const DraggableSortingLayer: FC<SortingLayerProps> = ({ id, list }) => {
   const { attributes, listeners, setNodeRef, transform, transition, active } =
     useSortable({ id });
 
@@ -26,6 +27,7 @@ export const DraggableSortingLayer: FC<SortingLayerProps> = ({ id }) => {
   return (
     <div ref={setNodeRef} style={style}>
       <SortingLayer
+        list={list}
         id={id}
         expandExtra={
           <Icon

@@ -1,7 +1,7 @@
 import { useEffect, useContext, useRef, useState } from 'react';
 
 import { EventType } from '../../../events';
-import { useConfig } from '../use-config';
+import { useProject } from '../use-project';
 import { useSaveProject } from '../use-save-project';
 import { EngineContext } from '../../providers';
 import { persistentStorage } from '../../../persistent-storage';
@@ -10,7 +10,7 @@ import { persistentStorage } from '../../../persistent-storage';
 export const useUnsavedChanges = (): boolean => {
   const context = useContext(EngineContext);
 
-  const game = useConfig([]);
+  const game = useProject((project) => project.game);
   const { save } = useSaveProject();
 
   const didMountRef = useRef(false);

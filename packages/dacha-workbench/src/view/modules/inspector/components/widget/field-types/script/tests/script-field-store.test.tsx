@@ -1,13 +1,7 @@
 const mockSchemas: Record<string, unknown> = {};
 
 jest.mock('../../../../../../../hooks', () => {
-  const { useConfig } = jest.requireActual(
-    '../../../../../../../hooks/use-config',
-  );
-  const { useCommander } = jest.requireActual(
-    '../../../../../../../hooks/use-commander',
-  );
-  return { useConfig, useCommander, useSchemas: (): unknown => mockSchemas };
+  return { useSchemas: (): unknown => mockSchemas };
 });
 jest.mock('../../../../../../../providers', () => ({
   ...jest.requireActual('../../../../../../../providers/command-provider'),
@@ -19,9 +13,6 @@ jest.mock('../..', () => ({
   },
 }));
 jest.mock('../../..', () => ({ Widget: (): null => null }));
-jest.mock('../../../../custom-widget', () => ({
-  CustomWidget: (): null => null,
-}));
 jest.mock('../../../../section', () => ({
   Section: (props: { children: React.ReactNode }): React.ReactElement => (
     <div>{props.children}</div>
@@ -51,11 +42,10 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { Field } from '../../../../field';
-import { InspectorConfigProvider } from '../../../../../../../providers/inspector-config-provider';
+import { useFields } from '../../../../../hooks/use-fields';
 import { CommandContext } from '../../../../../../../providers';
 import type { CommanderStore, Data } from '../../../../../../../../store';
 import { createTestStore } from '../../../../../../../../store/tests/create-test-store';
-import { ROOT_SCOPE } from '../../../../../../../../consts/scopes';
 
 const Harness: FC<{ store: CommanderStore; children: ReactElement }> = ({
   store,
@@ -89,31 +79,63 @@ beforeEach(() => {
   });
 });
 
+const Script: FC<{ id?: string }> = ({ id }) => {
+  const fields = useFields(
+    id
+      ? {
+          kind: 'component',
+          actor: { context: { kind: 'scene', id: 's' }, id },
+          name: 'Mesh',
+        }
+      : { kind: 'system', name: 'Test' },
+    {},
+  );
+  if (!fields) {
+    return null;
+  }
+  return id ? (
+    <Field name="material" type="script" kind="shader" fields={fields} />
+  ) : (
+    <Field name="list" type="script" kind="behavior" multiple fields={fields} />
+  );
+};
 describe('ScriptField through Field and the store', () => {
   it('keeps an option edited inside an entry when the list changes', () => {
     const store = createTestStore({
-      actor: { list: [{ id: 'b1', name: 'Patrol', options: { speed: 1 } }] },
+      systems: [
+        {
+          name: 'Test',
+          options: {
+            list: [{ id: 'b1', name: 'Patrol', options: { speed: 1 } }],
+          },
+        },
+      ],
     } as Data);
     render(
       <Harness store={store}>
-        <Field
-          name="list"
-          type="script"
-          kind="behavior"
-          multiple
-          path={['actor']}
-        />
+        <Script />
       </Harness>,
     );
 
     act(() => {
       store.editor.reconcile([
-        { path: ['actor', 'list', 'id:b1', 'options', 'speed'], value: 5 },
+        {
+          path: [
+            'systems',
+            'name:Test',
+            'options',
+            'list',
+            'id:b1',
+            'options',
+            'speed',
+          ],
+          value: 5,
+        },
       ]);
     });
     fireEvent.click(screen.getByText('add Wave'));
 
-    expect(store.get(['actor', 'list'])).toEqual([
+    expect(store.get(['systems', 'name:Test', 'options', 'list'])).toEqual([
       { id: 'b1', name: 'Patrol', options: { speed: 5 } },
       { id: 'new-id', name: 'Wave', options: {} },
     ]);
@@ -147,25 +169,9 @@ describe('ScriptField through Field and the store', () => {
       ],
     });
     const path = ['scenes', 'id:s', 'actors', 'id:a'];
-    const inspector = (
-      source: CommanderStore,
-      actorPath = path,
-    ): ReactElement => (
+    const inspector = (source: CommanderStore, actorId = 'a'): ReactElement => (
       <Harness store={source}>
-        <InspectorConfigProvider
-          actor={{
-            context: { kind: 'scene', id: 's' },
-            id: actorPath[3].slice(3),
-          }}
-          path={actorPath}
-        >
-          <Field
-            name="material"
-            type="script"
-            kind="shader"
-            path={actorPath.concat('components', 'name:Mesh', 'config')}
-          />
-        </InspectorConfigProvider>
+        <Script id={actorId} />
       </Harness>
     );
     const { rerender } = render(inspector(store));
@@ -177,16 +183,16 @@ describe('ScriptField through Field and the store', () => {
       '': { components: { Mesh: { material: null } } },
     });
 
-    act(() => store.undo({ scope: ROOT_SCOPE }));
+    act(() => store.editor.undo());
     expect(store.get(overrides)).toStrictEqual({});
     expect(screen.getByText('Wave')).toBeVisible();
-    act(() => store.redo({ scope: ROOT_SCOPE }));
+    act(() => store.editor.redo());
     expect(JSON.stringify(store.get([]))).toBe(saved);
 
     const reopened = createTestStore(JSON.parse(saved) as Data);
     rerender(inspector(reopened));
     expect(screen.getByText('none')).toBeVisible();
-    rerender(inspector(reopened, ['scenes', 'id:s', 'actors', 'id:b']));
+    rerender(inspector(reopened, 'b'));
     expect(screen.getByText('Wave')).toBeVisible();
   });
 });

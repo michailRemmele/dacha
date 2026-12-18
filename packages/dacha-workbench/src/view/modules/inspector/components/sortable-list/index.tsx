@@ -103,7 +103,11 @@ export const SortableList = <T,>({
       if (!over || active.id === over.id) {
         return;
       }
-      onMove(keys.indexOf(String(active.id)), keys.indexOf(String(over.id)));
+      const from = keys.indexOf(String(active.id));
+      const to = keys.indexOf(String(over.id));
+      if (from >= 0 && to >= 0) {
+        onMove(from, to);
+      }
     },
     [keys, onMove],
   );

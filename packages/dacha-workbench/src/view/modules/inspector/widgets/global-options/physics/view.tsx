@@ -1,32 +1,27 @@
-import type { Published } from '../../../../../../project/types';
 import { useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
+import type { PhysicsSettings } from 'dacha/physics';
+
+import type { Published } from '../../../../../../project/types';
 import { uuid } from '../../../../../../utils/uuid';
 
 import type { WidgetProps } from '../../../../../../types/widget-schema';
 import { Section } from '../../../components/section';
-import { useProject, useStore } from '../../../../../hooks';
+import { useEditor } from '../../../../../hooks';
 import { getUniqueName } from '../../../../../../utils/get-unique-name';
-import type { PhysicsSettings } from 'dacha/physics';
 
 import { CollisionLayerField } from './collision-layer';
 import { CollisionMatrixField } from './collision-matrix';
 import * as styles from './physics.module.css';
 
-export const PhysicsWidget: FC<WidgetProps> = () => {
+export const PhysicsWidget: FC<WidgetProps> = ({ fields }) => {
   const { t } = useTranslation();
-  const { editor } = useStore();
+  const editor = useEditor();
 
-  const settings = useProject(
-    (project) => project.settings.find('physics')?.options,
-  ) as Published<PhysicsSettings> | undefined;
+  const settings = fields.values as Published<PhysicsSettings>;
 
   const handleAddNewLayer = useCallback(() => {
-    if (!settings) {
-      return;
-    }
-
     const { collisionLayers } = settings;
 
     const newLayers = [
@@ -44,10 +39,6 @@ export const PhysicsWidget: FC<WidgetProps> = () => {
 
   const handleDeleteLayer = useCallback(
     (id: string) => {
-      if (!settings) {
-        return;
-      }
-
       const { collisionLayers } = settings;
 
       const newLayers = collisionLayers.filter((layer) => layer.id !== id);
@@ -65,10 +56,11 @@ export const PhysicsWidget: FC<WidgetProps> = () => {
         title={t('globalOptions.physics.collisionLayers.title')}
         defaultOpen
       >
-        {settings?.collisionLayers.length ? (
+        {settings.collisionLayers.length ? (
           <div className={styles.layers}>
-            {settings?.collisionLayers.map((layer, index) => (
+            {settings.collisionLayers.map((layer, index) => (
               <CollisionLayerField
+                fields={fields.get('collisionLayers').item(layer.id)}
                 key={layer.id}
                 id={layer.id}
                 index={index}
@@ -91,7 +83,7 @@ export const PhysicsWidget: FC<WidgetProps> = () => {
         title={t('globalOptions.physics.collisionMatrix.title')}
         defaultOpen
       >
-        <CollisionMatrixField layers={settings?.collisionLayers} />
+        <CollisionMatrixField layers={settings.collisionLayers} />
       </Section>
     </>
   );

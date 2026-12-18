@@ -8,7 +8,6 @@ import { arraysEqual } from '../../../../../../../../../utils/arrays-equal';
 import { HotkeysSectionContext } from '../../../../../../../../providers';
 import { getStatePath, getSubstatePath } from '../../utils/paths';
 import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path';
-import { useConfig } from '../../../../../../../../hooks';
 import { AnimationEditorContext } from '../../providers';
 import { Tree } from '../../../../../../../../components';
 import { cx } from '../../../../../../../../../utils/cx';
@@ -25,7 +24,7 @@ export interface StateListProps {
 export const List: FC<StateListProps> = ({ onDrop }) => {
   const { t } = useTranslation();
   const {
-    path,
+    fields,
     inspectedEntity,
     inspectEntity,
     selectEntities,
@@ -39,22 +38,18 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
     ? getSubstatePath(inspectedEntity.path)
     : undefined;
 
-  const initialStatePath = useMemo(() => path.concat('initialState'), [path]);
-  const statesPath = useMemo(() => path.concat('states'), [path]);
+  const initialState = fields.values.initialState as string;
 
-  const initialState = useConfig(initialStatePath) as string;
-
-  const states = useConfig(statesPath) as Animation.StateConfig[];
+  const states = fields.values.states as Animation.StateConfig[];
 
   const treeData = useMemo(
     () =>
       parseStates(
         states,
-        path,
         initialState,
         t('components.animatable.editor.state.initial.title'),
       ),
-    [states, initialState, path],
+    [states, initialState, t],
   );
 
   const { clipboard, isCut } = useContext(HotkeysSectionContext);

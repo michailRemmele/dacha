@@ -2,11 +2,10 @@ import { useCallback, useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input, Button, Space, ConfigProvider } from 'antd';
 import { ArrowRight } from '@gravity-ui/icons';
-import type { ActorDefinition } from 'dacha';
 
 import { Icon } from '../../../../components';
 import { Labelled } from '../../components';
-import { useConfig, useProject } from '../../../../hooks';
+import { useProject } from '../../../../hooks';
 import { EngineContext } from '../../../../providers';
 import { EventType } from '../../../../../events';
 
@@ -19,12 +18,11 @@ const BUTTON_THEME = {
 };
 
 interface TemplateFieldProps {
-  path: string[];
+  templateId: string;
 }
 
-export const TemplateField: FC<TemplateFieldProps> = ({ path }) => {
+export const TemplateField: FC<TemplateFieldProps> = ({ templateId }) => {
   const { t } = useTranslation();
-  const { templateId } = useConfig(path) as ActorDefinition;
 
   const { world } = useContext(EngineContext);
 

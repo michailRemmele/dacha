@@ -1,53 +1,47 @@
-import {
-  useCallback,
-  useContext,
-  useMemo,
-  FC,
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import {
-  Plus,
-  CirclePlus,
-  CircleChevronRight,
-} from '@gravity-ui/icons'
-import type { Animation } from 'dacha'
+import { useCallback, useContext, useMemo, FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Plus, CirclePlus, CircleChevronRight } from '@gravity-ui/icons';
+import type { Animation } from 'dacha';
 
-import { getStatePath } from '../../utils/paths'
-import * as editorStyles from '../../editor.module.css'
-import { useConfig, useCommander } from '../../../../../../../../hooks'
-import { HotkeysBar, Icon, IconButton } from '../../../../../../../../components'
-import { AnimationEditorContext } from '../../providers'
-import { addState, addSubstate, setInitialState } from '../../commands/states'
+import { useAnimationValue } from '../../animation';
+import { addEntry, setInitialState } from '../../entries';
+
+import { getStatePath } from '../../utils/paths';
+import * as editorStyles from '../../editor.module.css';
+import {
+  HotkeysBar,
+  Icon,
+  IconButton,
+} from '../../../../../../../../components';
+import { AnimationEditorContext } from '../../providers';
 
 export const ActionBar: FC = () => {
-  const { t } = useTranslation()
-  const { dispatch } = useCommander()
-  const {
-    path,
-    inspectedEntity,
-  } = useContext(AnimationEditorContext)
+  const { t } = useTranslation();
+  const { fields, inspectedEntity } = useContext(AnimationEditorContext);
 
-  const statePath = inspectedEntity ? getStatePath(inspectedEntity.path) : undefined
+  const statePath = inspectedEntity
+    ? getStatePath(inspectedEntity.path)
+    : undefined;
 
-  const statesPath = useMemo(() => path.concat('states'), [path])
   const substatesPath = useMemo(
     () => statePath && statePath.concat('substates'),
     [statePath],
-  )
+  );
 
-  const selectedStateConfig = useConfig(statePath) as Animation.StateConfig | undefined
+  const selectedStateConfig = useAnimationValue(statePath) as
+    Animation.StateConfig | undefined;
 
   const handleAddSubstate = useCallback(() => {
-    dispatch(addSubstate(substatesPath as string[]))
-  }, [dispatch, substatesPath])
+    addEntry(fields, substatesPath as string[]);
+  }, [fields, substatesPath]);
 
   const handleAddState = useCallback(() => {
-    dispatch(addState(statesPath))
-  }, [dispatch, statesPath])
+    addEntry(fields, ['states']);
+  }, [fields]);
 
   const handleInitialSet = useCallback(() => {
-    dispatch(setInitialState(statePath as string[]))
-  }, [dispatch, statePath])
+    setInitialState(fields, statePath as string[]);
+  }, [fields, statePath]);
 
   return (
     <header className={editorStyles.actionBar}>
@@ -60,7 +54,11 @@ export const ActionBar: FC = () => {
         icon={<Icon icon={<CirclePlus />} />}
         onClick={handleAddSubstate}
         title={t('components.animatable.editor.substate.add.button.title')}
-        disabled={(inspectedEntity?.type !== 'state' || selectedStateConfig?.type !== 'group') && inspectedEntity?.type !== 'substate'}
+        disabled={
+          (inspectedEntity?.type !== 'state' ||
+            selectedStateConfig?.type !== 'group') &&
+          inspectedEntity?.type !== 'substate'
+        }
       />
       <IconButton
         icon={<Icon icon={<CircleChevronRight />} />}
@@ -73,5 +71,5 @@ export const ActionBar: FC = () => {
 
       <HotkeysBar />
     </header>
-  )
-}
+  );
+};

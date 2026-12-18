@@ -24,6 +24,7 @@ export const Frame: FC<FrameProps> = ({
   return (
     <button
       type="button"
+      aria-pressed={isSelected}
       className={cx(
         styles.frameButton,
         isSelected && styles.frameButtonSelected,

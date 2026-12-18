@@ -1,30 +1,28 @@
-import { useMemo, ReactElement } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useMemo, ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import type { SchemasDataEntry } from '../../../../providers'
-import { formatWidgetName } from '../../../../../utils/format-widget-name'
+import type { SchemasDataEntry } from '../../../../providers';
+import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
-import * as styles from './entity-list.module.css'
-import { EntityPicker } from './entity-picker'
-import { Panels } from './panels'
-import { DraggablePanels } from './draggable-panels'
+import * as styles from './entity-list.module.css';
+import { EntityPicker } from './entity-picker';
+import { Panels } from './panels';
+import { DraggablePanels } from './draggable-panels';
 
-import type { EntityType } from './types'
+import type { EntityType } from './types';
 
 interface EntityListProps {
-  path?: string[]
-  entities: SchemasDataEntry[]
-  addedEntities: Set<string>
-  placeholder: string
-  type: EntityType
-  sort?: boolean
-  onDragEntity?: (from: number, to: number) => void
-  draggable?: boolean
-  onCreate: (name: string, path: string) => void
+  entities: SchemasDataEntry[];
+  addedEntities: Set<string>;
+  placeholder: string;
+  type: EntityType;
+  sort?: boolean;
+  onDragEntity?: (from: number, to: number) => void;
+  draggable?: boolean;
+  onCreate: (name: string, path: string) => void;
 }
 
 export const EntityList = ({
-  path = [],
   entities,
   addedEntities,
   placeholder,
@@ -34,71 +32,68 @@ export const EntityList = ({
   draggable,
   onCreate,
 }: EntityListProps): ReactElement => {
-  const { t } = useTranslation()
-
-  const pathKey = useMemo(() => path.join('.'), [path])
+  const { t } = useTranslation();
 
   const panels = useMemo(() => {
-    const entitesMap = entities.reduce((acc, entity) => {
-      acc[entity.name] = entity
-      return acc
-    }, {} as Record<string, SchemasDataEntry | undefined>)
+    const entitiesByName = entities.reduce(
+      (acc, entity) => {
+        acc[entity.name] = entity;
+        return acc;
+      },
+      {} as Record<string, SchemasDataEntry | undefined>,
+    );
 
-    const widgets = Array.from(addedEntities)
-      .map((name) => {
-        const entity = entitesMap[name]
+    const widgets = Array.from(addedEntities).map((name) => {
+      const entity = entitiesByName[name];
 
-        if (!entity) {
-          return {
-            id: `${pathKey}.${name}`,
-            label: formatWidgetName(name),
-            data: { name },
-          }
-        }
-
+      if (!entity) {
         return {
-          id: `${pathKey}.${entity.name}`,
-          label: entity.schema.title
-            ? t(entity.schema.title, { ns: entity.namespace })
-            : formatWidgetName(entity.name),
-          data: entity,
-        }
-      })
+          id: `${name}`,
+          label: formatWidgetName(name),
+          data: { name },
+        };
+      }
+
+      return {
+        id: `${entity.name}`,
+        label: entity.schema.title
+          ? t(entity.schema.title, { ns: entity.namespace })
+          : formatWidgetName(entity.name),
+        data: entity,
+      };
+    });
 
     if (sort) {
       widgets.sort((a, b) => {
-        const labelA = a.label.toLowerCase()
-        const labelB = b.label.toLowerCase()
+        const labelA = a.label.toLowerCase();
+        const labelB = b.label.toLowerCase();
 
         if (labelA < labelB) {
-          return -1
+          return -1;
         }
         if (labelA > labelB) {
-          return 1
+          return 1;
         }
-        return 0
-      })
+        return 0;
+      });
     }
 
-    return widgets
-  }, [pathKey, entities, addedEntities, sort])
+    return widgets;
+  }, [entities, addedEntities, sort]);
 
   return (
     <div className={styles.entityList}>
       {draggable && panels ? (
         <DraggablePanels
-          path={path}
           panels={panels}
           type={type}
           onDragEntity={onDragEntity}
         />
       ) : null}
 
-      {!draggable && panels ? <Panels path={path} panels={panels} type={type} /> : null}
+      {!draggable && panels ? <Panels panels={panels} type={type} /> : null}
 
       <EntityPicker
-        key={pathKey}
-        path={path}
         entities={entities}
         addedEntities={addedEntities}
         placeholder={placeholder}
@@ -106,5 +101,5 @@ export const EntityList = ({
         onCreate={onCreate}
       />
     </div>
-  )
-}
+  );
+};

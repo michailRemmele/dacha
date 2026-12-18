@@ -11,8 +11,6 @@ import {
 import { Editor } from '..';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
-import { CommanderStore } from '../../store';
-import { DELETE } from '../../command-types';
 import type { ActorRef } from '../../project';
 
 const flame: ActorRef = {
@@ -83,17 +81,12 @@ test('an inherited Transform survives JSON and a fresh engine, independently of 
 
 test('a missing target aborts even a caught failure and preserves redo', () => {
   const editor = new Editor(fixture);
-  const commands = new CommanderStore(editor);
   const selection = [flame.id, 'house-1'].map((id) => ({ id, offset }));
-  const hierarchy = editor
-    .getSnapshot()
-    .actors({ kind: 'scene', id: 'village' });
-  const removed = hierarchy.get('house-1').owner.savedPath;
-  commands.dispatch({
-    scope: 'root',
-    command: DELETE,
-    options: { path: removed },
-  });
+  editor.execute((project) =>
+    project.remove([
+      { kind: 'actor', ref: { context: flame.context, id: 'house-1' } },
+    ]),
+  );
   editor.execute((draft) => draft.actor(flame).transform.set('offset', offset));
   editor.undo();
   const before = editor.getSnapshot();

@@ -1,4 +1,7 @@
-import type { GameDefinition, ReferenceWalker } from 'dacha';
+import type { GameDefinition, ReferenceWalker, Field } from 'dacha';
+
+import { createFieldDraft, type FieldDraft } from './fields/draft';
+import type { FieldOwner } from './fields/owner';
 
 import type { Draft } from '../store/store';
 
@@ -40,6 +43,11 @@ export class ProjectDraft {
     this.assets = new DraftAssets(draft);
     this.systems = new DraftSystems(draft);
     this.settings = new DraftSettings(draft);
+  }
+
+  /** Supply the owner’s schema so direct edits apply the same dependencies as the form. */
+  fields(owner: FieldOwner, schema: Field[]): FieldDraft {
+    return createFieldDraft(this.draft, owner, schema);
   }
 
   get startSceneId(): string | null {

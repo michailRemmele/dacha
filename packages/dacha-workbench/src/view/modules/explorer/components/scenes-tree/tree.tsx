@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EngineContext, EntitySelectionContext } from '../../../../providers';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
-import { useProject, useStore } from '../../../../hooks';
+import { useProject, useEditor } from '../../../../hooks';
 import { EventType } from '../../../../../events';
 import type { SelectSceneEvent } from '../../../../../events';
 import { Tree } from '../tree';
@@ -25,7 +25,7 @@ interface ScenesTreeProps {
 export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   const { world } = useContext(EngineContext);
   const selection = useContext(EntitySelectionContext);
-  const { editor } = useStore();
+  const editor = useEditor();
 
   const templates = useProject((project) => project.game.templates);
   const scenes = useProject((project) => project.scenes.all);

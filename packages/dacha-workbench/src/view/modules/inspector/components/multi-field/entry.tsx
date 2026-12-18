@@ -1,11 +1,10 @@
-import { useMemo, useCallback, FC } from 'react';
+import { useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Field } from '../field';
 import { LabelledSelect } from '../select';
 import { Section } from '../section';
-import { useCommander } from '../../../../hooks';
-import { deleteValue, setValue } from '../../../../commands';
+import type { WidgetField } from '../../../../../project/fields';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 
 import type { MultiFieldEntryType } from './types';
@@ -44,55 +43,47 @@ const TYPES_INITIAL_VALUES_MAP = {
 };
 
 interface MultiFieldEntryProps {
-  path: string[];
+  field: WidgetField;
   order: number;
   id: string;
   type: MultiFieldEntryType;
 }
 
-export const Entry: FC<MultiFieldEntryProps> = ({ path, id, order, type }) => {
+export const Entry: FC<MultiFieldEntryProps> = ({ field, id, order, type }) => {
   const { t } = useTranslation(NAMESPACE_EDITOR);
-  const { dispatch } = useCommander();
-
-  const entryPath = useMemo(() => path.concat(`id:${id}`), [path]);
-  const valuePath = useMemo(() => entryPath.concat('value'), [entryPath]);
-
-  const handleDeleteField = useCallback(() => {
-    dispatch(deleteValue(entryPath));
-  }, [dispatch, entryPath]);
-
+  const fields = field.item(id);
+  const handleDeleteField = (): void => field.remove(id);
   const handleTypeChange = useCallback(
-    (newType: unknown) => {
-      dispatch(
-        setValue(
-          valuePath,
-          TYPES_INITIAL_VALUES_MAP[newType as MultiFieldEntryType],
-          true,
-        ),
-      );
+    (value: unknown) => {
+      fields.edit((draft) => {
+        draft.set('type', value);
+        draft.set(
+          'value',
+          TYPES_INITIAL_VALUES_MAP[value as MultiFieldEntryType],
+        );
+      });
     },
-    [dispatch, valuePath],
+    [fields],
   );
-
   return (
     <Section
       title={t('inspector.multifield.field.title', { index: order + 1 })}
       onDelete={handleDeleteField}
     >
-      <Field name="name" type="string" path={entryPath} />
+      <Field name="name" type="string" fields={fields} />
       <Field
         name="type"
         component={LabelledSelect}
         options={TYPES}
-        onAccept={handleTypeChange}
-        path={entryPath}
+        commit={handleTypeChange}
+        fields={fields}
       />
       <Field
         // Reset component on type change to prevent issues with value mismatch
         key={type}
         name="value"
         type={FIELD_TYPE_MAP[type]}
-        path={entryPath}
+        fields={fields}
       />
     </Section>
   );

@@ -1,5 +1,7 @@
 import type { GameDefinition } from 'dacha';
 
+import { DraftComponents } from './components/edit';
+
 import type { Draft } from '../../store/store';
 import type { DraftTemplates } from '../collections/draft-templates';
 
@@ -43,6 +45,10 @@ export class DraftActors {
     private context: ActorContext,
     private templates: DraftTemplates,
   ) {}
+
+  components(id: string): DraftComponents {
+    return new DraftComponents(this.draft, () => this.get(id));
+  }
 
   private getHierarchy(): ActorHierarchy {
     const game = this.draft.get([]) as GameDefinition;

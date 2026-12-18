@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SchemasContext } from '../../../../providers';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
-import { useStore, useProject } from '../../../../hooks';
+import { useEditor, useProject } from '../../../../hooks';
 import { Tree } from '../tree';
 
 import { parseAssets } from './utils';
@@ -13,7 +13,7 @@ export const AssetsTree: FC = () => {
   const treeData = useMemo(() => parseAssets(assets), [assets]);
 
   const { t } = useTranslation();
-  const { editor } = useStore();
+  const editor = useEditor();
   const schemas = useContext(SchemasContext);
   const getContextMenuItems = useCallback<TreeContextMenuItems>(
     (node) => {

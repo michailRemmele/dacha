@@ -5,16 +5,12 @@ import { Copy } from '@gravity-ui/icons';
 
 import { Icon, IconButton } from '../../../../components';
 import { InspectedEntityContext } from '../../../../providers';
-import { useConfig } from '../../../../hooks';
+import { getRefKey } from '../../../../../project/selection/references';
 import { forms } from '../../forms';
 
 import * as styles from './entity-inspector.module.css';
 
-export const EntityInspector = ({
-  path,
-}: {
-  path?: string[];
-}): ReactElement | null => {
+export const EntityInspector = (): ReactElement | null => {
   const { t } = useTranslation();
   const ref = useContext(InspectedEntityContext);
   let type = ref?.kind;
@@ -22,13 +18,13 @@ export const EntityInspector = ({
     type = 'template';
   }
 
-  const entity = useConfig(path) as { id: string } | undefined;
   const FormComponent = type ? forms[type] : null;
 
-  if (!FormComponent || !path || !entity) {
+  if (!FormComponent || !ref) {
     return null;
   }
 
+  const id = ref.kind === 'actor' ? ref.ref.id : ref.id;
   return (
     <>
       <header className={styles.header}>
@@ -37,11 +33,11 @@ export const EntityInspector = ({
         </Typography.Text>
         <IconButton
           icon={<Icon icon={<Copy />} />}
-          onClick={() => void navigator.clipboard.writeText(entity.id)}
+          onClick={() => void navigator.clipboard.writeText(id)}
           title={t('inspector.entityInspector.copyIdButton.title')}
         />
       </header>
-      <FormComponent id={entity.id} path={path} />
+      <FormComponent id={id} key={getRefKey(ref)} />
     </>
   );
 };

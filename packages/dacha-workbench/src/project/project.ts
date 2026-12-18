@@ -7,6 +7,12 @@ import type {
   GlobalOption,
 } from 'dacha';
 
+import { removedComponents } from './actors/components/edit';
+import {
+  resolveFields,
+  type FieldOwner,
+  type FieldSnapshot,
+} from './fields/owner';
 import type { Published } from './types';
 
 import { Collection } from './collections/collection';
@@ -76,6 +82,16 @@ export class Project {
     return requireHierarchy(this.game, context);
   }
 
+  /** Effective fields and local authorship in this revision, if the owner still exists. */
+  findFields(owner: FieldOwner): FieldSnapshot | undefined {
+    const source = resolveFields(this.game, owner);
+    if (!source) {
+      return;
+    }
+    const { values, overrides, added } = source;
+    return { values, overrides, added };
+  }
+
   findTransform({ context, id }: ActorRef): TransformValues | undefined {
     const binding = this.findActors(context)?.find(id);
     if (binding) {
@@ -92,6 +108,10 @@ export class Project {
    */
   getRemovedChildren({ context, id }: ActorRef): RemovedChild[] {
     return getRemovedChildren(this.game, this.actors(context).get(id));
+  }
+
+  getRemovedComponents({ context, id }: ActorRef): string[] {
+    return removedComponents(this.game, this.actors(context).get(id));
   }
 
   canTransfer(

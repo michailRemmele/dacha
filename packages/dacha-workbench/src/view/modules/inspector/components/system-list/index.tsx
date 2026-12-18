@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import { EntityList } from '../entity-list';
 import { SchemasContext } from '../../../../providers';
-import { useProject, useStore } from '../../../../hooks';
+import { useProject, useEditor } from '../../../../hooks';
 
 export const SystemList: FC = () => {
   const { t } = useTranslation();
-  const { editor } = useStore();
+  const editor = useEditor();
 
   const { systems: availableSystems } = useContext(SchemasContext);
 

@@ -2,10 +2,11 @@ import { useCallback, useContext, useMemo, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Animation } from 'dacha';
 
+import { useAnimationValue } from '../../animation';
+
 import { HotkeysSectionContext } from '../../../../../../../../providers';
 import { getStatePath } from '../../utils/paths';
 import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path';
-import { useConfig } from '../../../../../../../../hooks';
 import { Tree } from '../../../../../../../../components';
 import { AnimationEditorContext } from '../../providers';
 
@@ -16,7 +17,7 @@ import * as editorStyles from '../../editor.module.css';
 export const List: FC = () => {
   const { t } = useTranslation();
   const {
-    path,
+    fields,
     inspectedEntity,
     inspectEntity,
     entitySelection,
@@ -27,15 +28,14 @@ export const List: FC = () => {
   const transitionPath =
     inspectedEntity?.type === 'transition' ? inspectedEntity.path : undefined;
 
-  const statesPath = useMemo(() => path.concat('states'), [path]);
   const transitionsPath = useMemo(
     () => statePath.concat('transitions'),
     [statePath],
   );
 
-  const statesConfigs = useConfig(statesPath) as Animation.StateConfig[];
-  const stateConfig = useConfig(statePath) as Animation.StateConfig;
-  const transitions = useConfig(
+  const statesConfigs = fields.values.states as Animation.StateConfig[];
+  const stateConfig = useAnimationValue(statePath) as Animation.StateConfig;
+  const transitions = useAnimationValue(
     transitionsPath,
   ) as Animation.TransitionConfig[];
 

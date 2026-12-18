@@ -1,20 +1,18 @@
 import { useCallback, useMemo, FC, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useStore, useCommander } from '../../../../hooks';
-import { addValue } from '../../../../commands';
-import type { SchemasDataEntry } from '../../../../providers';
 import type { WidgetSchema } from '../../../../../types/widget-schema';
+import { useActor } from '../../hooks/use-actor';
+
+import { useEditor } from '../../../../hooks';
+import type { SchemasDataEntry } from '../../../../providers';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
-import { buildInitialState } from '../../../../../schema';
 import { EntityMultiselect } from '../entity-picker';
 
 import * as styles from './entity-list.module.css';
-import { CONFIG_KEY_MAP, PATH_FIELD_MAP } from './consts';
 import type { EntityType } from './types';
 
 interface EntityPickerProps {
-  path: string[];
   entities: SchemasDataEntry[];
   addedEntities: Set<string>;
   placeholder: string;
@@ -23,7 +21,6 @@ interface EntityPickerProps {
 }
 
 export const EntityPicker: FC<EntityPickerProps> = ({
-  path,
   entities,
   addedEntities,
   placeholder,
@@ -31,14 +28,8 @@ export const EntityPicker: FC<EntityPickerProps> = ({
   onCreate,
 }): ReactElement => {
   const { t } = useTranslation();
-  const { editor } = useStore();
-  const { dispatch } = useCommander();
-
-  const rootPath = useMemo(
-    () => path.concat(PATH_FIELD_MAP[type]),
-    [path, type],
-  );
-
+  const editor = useEditor();
+  const actor = useActor();
   const options = useMemo(
     () =>
       entities
@@ -72,16 +63,16 @@ export const EntityPicker: FC<EntityPickerProps> = ({
         );
         return;
       }
-      dispatch(
-        addValue(rootPath, {
-          name: value,
-          [CONFIG_KEY_MAP[type]]: buildInitialState(
-            schemasMap[value].fields ?? [],
-          ),
-        }),
-      );
+      if (actor) {
+        editor.execute((project) =>
+          project
+            .actors(actor.context)
+            .components(actor.id)
+            .add(value, schemasMap[value].fields ?? []),
+        );
+      }
     },
-    [schemasMap, rootPath, type, editor, dispatch],
+    [schemasMap, actor, type, editor],
   );
 
   return (

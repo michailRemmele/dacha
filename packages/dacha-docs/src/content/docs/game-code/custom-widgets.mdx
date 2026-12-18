@@ -5,208 +5,158 @@ description: "Replace a component's generated inspector panel with a React compo
 
 import WidgetStore from '../../../components/diagrams/WidgetStore.astro';
 
-The [field decorator](/game-code/inspector-fields/) generates a panel: one labeled input
-per field, top to bottom. That covers most components. When it stops being enough, you
-replace the whole panel with a component of your own.
+Workbench draws an input for each [field you declare](/game-code/inspector-fields/).
+For most components, those inputs are all you need. You can change their labels, group
+them into sections or hide them until another setting applies.
 
-The editor is a React application, so a widget is a React component. That is the one place
-where the editor's own stack reaches into your project. Your game is untouched by it, and if
-you never write a widget you never import React.
+Imagine balancing two weapons. A rifle deals 25 damage every 0.25 seconds.
+A pistol deals 40 damage every 0.5 seconds. Which one deals more damage over time?
 
-A widget is worth the effort when the panel has to show something the values alone do not
-say. A preview of what the settings produce, a number that would otherwise be worked out on
-paper, a control that writes several fields at once, a list whose rows have their own shape.
-If the panel only needs different labels or a different order, stay with fields.
+A custom widget is a React component that draws the inspector panel. You can keep
+the usual inputs and show damage per second (DPS) right below them. As you tune
+each weapon, you can compare the results without reaching for a calculator.
+The widget runs only in Workbench.
 
-## The file
+## Show damage per second
 
-A widget lives in a file named `*.widget.tsx` and registers itself by the name of the class it
-draws:
+Create a [component](/game-code/components/) in `weapon.component.ts` with two fields.
+`damage` is the damage per shot. `fireInterval` is the time in seconds between shots.
+
+```ts
+import { Component, DefineComponent, DefineField } from 'dacha';
+
+@DefineComponent({ name: 'Weapon' })
+export default class Weapon extends Component {
+  @DefineField({ initialValue: 25 })
+  damage!: number;
+
+  @DefineField({ initialValue: 0.25, title: 'Fire interval (s)' })
+  fireInterval!: number;
+}
+```
+
+Create `weapon.widget.tsx` next to `weapon.component.ts`. Register the widget with
+the same name you used in `@DefineComponent`.
 
 ```tsx
-import { useState, type FC } from 'react';
-import {
-  defineWidget,
-  Widget,
-  LabelledSelect,
-  useConfig,
-  useCommander,
-  commands,
-} from 'dacha-workbench';
-import type { WidgetProps } from 'dacha-workbench';
+import React from 'react';
+import { defineWidget, Widget, type WidgetProps } from 'dacha-workbench';
 
-const HealthWidget: FC<WidgetProps> = ({ path, fields, sections }) => {
-  const { dispatch } = useCommander();
-  const [preset, setPreset] = useState<string | null>('grunt');
-
-  const points = useConfig(path.concat('points')) as number;
-
-  const applyPreset = (name: string | null): void => {
-    setPreset(name);
-
-    const brute = name === 'brute';
-
-    dispatch(commands.setValue(path.concat('points'), brute ? 200 : 30));
-    // `true` joins this write to the one above, so one undo takes back both
-    dispatch(commands.setValue(path.concat('armor'), brute ? 5 : 0, true));
-  };
+function WeaponWidget({ fields }: WidgetProps) {
+  const damage = fields.get('damage').value as number;
+  const interval = fields.get('fireInterval').value as number;
 
   return (
     <>
-      <LabelledSelect
-        label="Preset"
-        value={preset}
-        options={[
-          { title: 'Grunt', value: 'grunt' },
-          { title: 'Brute', value: 'brute' },
-        ]}
-        onChange={applyPreset}
-      />
-
-      <Widget path={path} fields={fields} sections={sections} />
-
-      <p>Dies in {Math.ceil(points / 10)} hits from the starting weapon.</p>
+      <Widget fields={fields} />
+      {interval > 0 ? (
+        <p>Damage per second: {(damage / interval).toFixed(1)}</p>
+      ) : (
+        <p>Enter a fire interval greater than zero.</p>
+      )}
     </>
   );
-};
+}
 
-defineWidget('Health')(HealthWidget);
+defineWidget('Weapon')(WeaponWidget);
 ```
 
-Three rules are doing the work in that file.
+Save both files and add **Weapon** to an actor. `Widget` draws the two inputs.
+The line below them shows **100.0** DPS for the rifle. Change **Damage** to `40`
+and **Fire interval (s)** to `0.5`. The pistol deals **80.0** DPS.
 
-**The name passed to `defineWidget` is the component's name**, the same string
-`@DefineComponent` was given. That is the only link between the two. Systems and behaviors work
-the same way, so a widget can replace their panels too.
+The widget calculates DPS from the two fields, so you don't need to store it
+on the component.
 
-**There is no default export.** Unlike a component or a system, a widget file is imported for
-its side effect. The call to `defineWidget` is the registration, and the editor never looks for
-an export.
+## Add weapon presets
 
-**`<Widget/>` draws the fields you declared.** You are not obliged to hand-write every input.
-Render it where you want the generated part to sit, and put your own controls around it.
+Add **Rifle** and **Pistol** buttons so you can switch between the two weapons
+without typing both numbers each time. Each button calls `fields.edit` to change
+the damage and fire interval in one step.
 
-The `fields` and `sections` the widget receives are its own schema, handed back to it. That is
-what makes the line above work, and it is also how you draw one field on its own:
+Replace the contents of `weapon.widget.tsx` with this version.
 
 ```tsx
-<Field {...fields[0]} path={path} />
+import React from 'react';
+import { defineWidget, Widget, type WidgetProps } from 'dacha-workbench';
+
+function WeaponWidget({ fields }: WidgetProps) {
+  const damage = fields.get('damage').value as number;
+  const interval = fields.get('fireInterval').value as number;
+
+  function applyPreset(damage: number, interval: number) {
+    fields.edit((draft) => {
+      draft.set('damage', damage);
+      draft.set('fireInterval', interval);
+    });
+  }
+
+  return (
+    <>
+      <Widget fields={fields} />
+      <button type="button" onClick={() => applyPreset(25, 0.25)}>
+        Rifle
+      </button>
+      <button type="button" onClick={() => applyPreset(40, 0.5)}>
+        Pistol
+      </button>
+      {interval > 0 ? (
+        <p>Damage per second: {(damage / interval).toFixed(1)}</p>
+      ) : (
+        <p>Enter a fire interval greater than zero.</p>
+      )}
+    </>
+  );
+}
+
+defineWidget('Weapon')(WeaponWidget);
 ```
 
-`WidgetProps` carries a `context` as well. The editor uses it for its own nested panels, such
-as the one drawn for a behavior inside the `Behaviors` list. A widget in a project passes it
-through or ignores it.
+Click **Pistol**, then **Rifle**. Undo once. Both inputs return to the pistol
+settings and the panel shows **80.0** DPS.
 
-## What a widget is actually editing
-
-Not a component. There is no `Health` instance behind the panel, and nothing in the inspector
-holds one. What a widget edits is the project's configuration, the same JSON the engine will
-later build the component from. The editor keeps that configuration in one store, and every
-panel is a view onto a part of it.
+To change just one field, call its `set` method. For example,
+`fields.get('damage').set(25)` leaves the fire interval unchanged.
 
 <WidgetStore />
 
-`path` is the address of this component's part, as an array of keys:
+## Work with templates
 
-```tsx
-['scenes', 'id:8f2a', 'actors', 'id:31c0', 'components', 'name:Health', 'config']
+Suppose an actor inherits its weapon from a rifle template. Changing `damage`
+overrides the damage for this actor alone. It still inherits `fireInterval`.
+
+Use `fields.get('damage').isOverridden` to decide when to show a reset button.
+Call `fields.get('damage').revert()` to follow the template again.
+To reset all overrides on this component, call `fields.revertAll()`.
+
+## Read other project data
+
+If your panel needs information outside the current component, import `useProject`
+from `dacha-workbench`. For example, a level picker can show how many scenes the
+project contains.
+
+```ts
+const sceneCount = useProject((project) => project.scenes.all.length);
 ```
 
-Most segments are ordinary object keys. A segment that indexes into an array can be a number,
-or a `field:value` lookup that finds the entry whose field holds that value. The lookup form
-is what the editor uses for anything a person can reorder, because an index stops meaning the
-same thing the moment a list is sorted.
+Workbench updates the count when you add or remove a scene.
 
-You rarely build a path from scratch. You extend the one you were given, which is what
-`path.concat('points')` does above. Building one from the root is for reaching somewhere else
-in the project, such as the sorting layers a field wants to
-[offer as options](/game-code/inspector-fields/#options-that-depend-on-the-project).
+## Reuse the editor's inputs
 
-## Reading and writing values
+Import controls from `dacha-workbench` to give your widget the same appearance as
+the rest of the inspector.
 
-`useConfig(path)` reads the value at a path and subscribes to it. The widget re-renders when
-that value changes, whoever changed it: your own write, another panel, an undo.
-
-Writes go through a command, dispatched by the hook that owns the undo history:
-
-```tsx
-const { dispatch } = useCommander();
-
-dispatch(commands.setValue(path.concat('points'), 120));
-```
-
-`setValue` replaces a value, `addValue` appends to a list, and `deleteValue` removes an entry.
-
-The preset in the example writes this way, and the readout under it reads the same value back.
-Pick a preset and the number of hits changes, because `useConfig` re-renders the widget when
-the value it watches changes.
-
-It matters that these are commands rather than assignments. The editor never writes into the
-configuration directly. Each command applies the change and hands back the function that
-reverses it, and the store keeps that pair on an undo stack a hundred entries deep. Undo
-walks that stack backward and redo walks it forward. So a value written through a command
-is a value that can be taken back, and a value written any other way is not.
-
-### Several writes, one undo
-
-The preset in the example writes two fields. Left alone that would be two entries on the undo
-stack, and one undo would leave half a preset behind.
-
-Passing `true` as the third argument attaches a write to the previous one instead of starting
-a new entry. The two become a single step in the history:
-
-```tsx
-dispatch(commands.setValue(path.concat('points'), brute ? 200 : 30));
-dispatch(commands.setValue(path.concat('armor'), brute ? 5 : 0, true));
-```
-
-Undo now reverses both, in reverse order, as one step. The first write in a group is always
-the plain one. Every write after it carries the flag.
-
-## Reusing the editor's inputs
-
-The editor exports the inputs it uses itself, so a custom panel looks like the rest of the
-application without any styling work:
-
-| Export | Draws |
+| To draw | Use |
 | --- | --- |
-| `Widget` | The whole generated field list |
-| `Field` | One declared field, by its schema |
-| `Section` | A collapsible group |
-| `LabelledNumberInput`, `LabelledTextInput`, `LabelledSelect`, `LabelledCheckbox`, `LabelledColorInput`, `LabelledFileInput`, `LabelledVectorInput`, `LabelledTextArea`, `LabelledMultiTextInput`, `LabelledMultiSelect` | One input with its label |
-| `MultiField` | An editable list of name and value pairs |
+| All the declared inputs and sections | `<Widget fields={fields} />` |
+| Just the first field | `<Field {...fields.schema[0]} fields={fields} />` |
+| A collapsible group | `Section` |
+| An input with a label | `LabelledNumberInput`, `LabelledSelect`, `LabelledCheckbox` |
+| An input with your own label | `NumberInput`, `Select`, `Checkbox` |
+| A list of names and values | `MultiField` |
 
-Each labeled input has an unlabeled twin under the same name without the prefix, for when you
-lay out the label yourself.
-
-## Saving the file reloads it
-
-You do not restart the editor to see a widget change. Saving the file rebuilds the extension
-bundle, and the editor drops its widget registry, loads the new bundle, and redraws the
-inspector with it. That is the same rebuild [a generated class goes
-through](/editor/generating-scripts/#after-create), and it clears the undo history for the
-same reason.
-
-## How the file reaches the editor
-
-The editor compiles your project's widgets into a separate bundle and loads it into the
-inspector.
-
-A widget never reaches your game. The `*.widget.tsx` suffix is not in the
-globs your game's entry point uses, and nothing in the game imports the file. See
-[how scripts are found](/game-code/auto-registration/).
-
-## Fields still matter
-
-A widget replaces the panel, not the schema. Keep declaring fields, because they are what
-decides the shape of the saved configuration, what fills in the initial values for a new
-component, and what the editor writes into actors that already exist when you add a field
-later.
-
-The `data` field type exists for exactly this pairing: a value your widget maintains and
-saves, which no generated input should draw. See
-[choosing the widget](/game-code/inspector-fields/#choosing-the-widget).
-
-Keep references to other entities in declared fields too. The engine finds references through
-the fields. It does not see an id inside a value that only your widget understands. See
-[referring to scenes, templates and actors](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors).
+If you draw an input yourself, declare its value with the
+[`data` field type](/game-code/inspector-fields/#choosing-the-widget) to keep it out of
+the generated panel. For links to scenes, templates and actors, use
+[reference fields](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors)
+so the engine can find them.

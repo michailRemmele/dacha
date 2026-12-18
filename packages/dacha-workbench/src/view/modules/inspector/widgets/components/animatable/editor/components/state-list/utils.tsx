@@ -30,12 +30,11 @@ const parseSubstate = (
 
 export const parseStates = (
   states: Animation.StateConfig[],
-  path: string[],
   initialState: string,
   initialSuffix: string,
 ): StateDataNode[] =>
   states.map((state) => {
-    const statePath = path.concat('states', `id:${state.id}`);
+    const statePath = ['states', `id:${state.id}`];
 
     const node: StateDataNode = {
       key: state.id,

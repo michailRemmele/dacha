@@ -1,36 +1,41 @@
+import { useCallback, useContext, FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Plus } from '@gravity-ui/icons';
+import type { Animation } from 'dacha';
+
+import { useAnimationValue } from '../../animation';
+import { addEntry } from '../../entries';
+
+import { getStatePath, getSubstatePath } from '../../utils/paths';
+import * as editorStyles from '../../editor.module.css';
 import {
-  useCallback,
-  useContext,
-  FC,
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import { Plus } from '@gravity-ui/icons'
-import type { Animation } from 'dacha'
+  HotkeysBar,
+  Icon,
+  IconButton,
+} from '../../../../../../../../components';
+import { AnimationEditorContext } from '../../providers';
 
-import { getStatePath, getSubstatePath } from '../../utils/paths'
-import * as editorStyles from '../../editor.module.css'
-import { useConfig, useCommander } from '../../../../../../../../hooks'
-import { HotkeysBar, Icon, IconButton } from '../../../../../../../../components'
-import { AnimationEditorContext } from '../../providers'
-import { addFrame } from '../../commands/frames'
-
-import { getFramesPath } from './utils'
+import { getFramesPath } from './utils';
 
 export const ActionBar: FC = () => {
-  const { t } = useTranslation()
-  const { dispatch } = useCommander()
-  const { inspectedEntity } = useContext(AnimationEditorContext)
+  const { t } = useTranslation();
+  const { fields, inspectedEntity } = useContext(AnimationEditorContext);
 
-  const statePath = inspectedEntity ? getStatePath(inspectedEntity.path) : undefined
-  const substatePath = inspectedEntity ? getSubstatePath(inspectedEntity.path) : undefined
+  const statePath = inspectedEntity
+    ? getStatePath(inspectedEntity.path)
+    : undefined;
+  const substatePath = inspectedEntity
+    ? getSubstatePath(inspectedEntity.path)
+    : undefined;
 
-  const state = useConfig(statePath) as Animation.StateConfig | undefined
+  const state = useAnimationValue(statePath) as
+    Animation.StateConfig | undefined;
 
-  const framesPath = getFramesPath(state, statePath, substatePath)
+  const framesPath = getFramesPath(state, statePath, substatePath);
 
   const handleAdd = useCallback(() => {
-    dispatch(addFrame(framesPath as string[]))
-  }, [dispatch, framesPath])
+    addEntry(fields, framesPath as string[]);
+  }, [fields, framesPath]);
 
   return (
     <header className={editorStyles.actionBar}>
@@ -45,5 +50,5 @@ export const ActionBar: FC = () => {
 
       <HotkeysBar />
     </header>
-  )
-}
+  );
+};

@@ -28,14 +28,4 @@ export class DraftSettings extends Collection<GlobalOption> {
       );
     }
   }
-
-  removeItem(group: string, field: string, id: string): void {
-    this.changes.remove([
-      'globalOptions',
-      'name:' + group,
-      'options',
-      field,
-      'id:' + id,
-    ]);
-  }
 }

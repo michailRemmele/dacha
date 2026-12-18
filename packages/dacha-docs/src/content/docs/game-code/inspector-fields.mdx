@@ -189,30 +189,48 @@ it does not compare the way you expect. Write `value: '^circle$'` when you mean 
 value.
 :::
 
-A hidden field is not saved. The editor deletes the value when the condition stops matching,
-and writes the initial value again when it starts matching. So a number typed into a
-conditional field does not survive switching the shape to something else and back.
+Try changing a circle to a rectangle and back. When you select the rectangle,
+Workbench removes the radius you entered. When you return to the circle, the radius
+comes from the template or the field's default value.
+
+To keep the radius when you switch shapes, add `deleteOnHide: false` to the
+`@DefineField` options for `radius`.
 
 ## Options that depend on the project
 
-`options` on a `select` takes a plain list, or a function the editor calls when it draws the
-field:
+A layer picker should offer the sorting layers in your project. Pass a function
+to `options` on a `select` or `multiselect` field so the list stays up to date
+when you add or rename a layer.
 
 ```ts
 @DefineField({
   type: 'select',
-  options: (getState) =>
-    (getState(['globalOptions', 'name:sorting', 'options', 'layers']) as Layer[])
-      .map((layer) => layer.name),
+  options: ({ globalOptions }) => {
+    const layers = globalOptions.sorting?.layers as
+      readonly { name: string }[] | undefined;
+    return (layers ?? []).map((layer) => layer.name);
+  },
 })
 layer: string;
 ```
 
-The function receives a reader over the project's configuration, so the list can come from
-anywhere in it. A second argument carries the field's own `path` and whatever `context` the
-widget was drawn with. The built-in components use this to offer the sorting layers, the
-audio groups and the collision groups the project actually defines, rather than a list that
-goes stale.
+Here, `globalOptions` gives you the project settings. If the project has no sorting
+layers, the picker shows an empty list.
+
+You can also build the list from other fields on the same component. For example,
+a character might face left or right when you control it manually and follow its
+target otherwise.
+
+```ts
+@DefineField({
+  type: 'select',
+  options: ({ values }) => values.manual ? ['left', 'right'] : ['auto'],
+})
+direction: string;
+```
+
+The choices change when you toggle `manual`. In a behavior, `values` contains
+the settings for that behavior.
 
 ## Referring to scenes, templates and actors
 

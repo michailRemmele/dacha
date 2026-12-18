@@ -11,7 +11,6 @@ import {
   reconcileConfig,
   type ReconcileSchemas,
 } from '../../schema/reconcile-config';
-import { CommanderStore } from '../../store';
 
 @DefineComponent({
   name: 'Wire',
@@ -217,12 +216,11 @@ test('assets, settings and systems use schema defaults and one history', () => {
 test('moving a system preserves edits made in another scope through undo and redo', () => {
   const editor = new Editor(game);
   editor.execute((p) => p.systems.move('A', 1));
-  const store = new CommanderStore(editor);
-  const close = store.openScope('options');
-  store.batch('options', (draft) =>
-    draft.set(['systems', 'name:A', 'options', 'speed'], 42),
+  const modal = editor.openScope();
+  modal.execute((p) =>
+    p.fields({ kind: 'system', name: 'A' }, []).set('speed', 42),
   );
-  close();
+  modal.close();
   for (let i = 0; i < 2; i++) {
     editor.undo();
     expect(editor.getSnapshot().systems.all[0]).toEqual({

@@ -24,6 +24,17 @@ import '@testing-library/jest-dom';
 import type { Field } from 'dacha';
 
 import { Widget } from '..';
+import { createFields } from '../../../../../../project/fields';
+import type { WidgetSchema } from '../../../../../../types/widget-schema';
+
+function bind(schema: WidgetSchema): ReturnType<typeof createFields> {
+  return createFields(
+    { values: {} },
+    { kind: 'system', name: 'Test' },
+    schema,
+    jest.fn(),
+  );
+}
 
 beforeEach(() => {
   mockFieldSpy.mockClear();
@@ -44,7 +55,7 @@ describe('Widget', () => {
       { name: 'b', type: 'number' },
     ];
 
-    render(<Widget path={[]} fields={fields} />);
+    render(<Widget fields={bind({ fields })} />);
 
     expect(screen.queryByTestId('section')).not.toBeInTheDocument();
     expect(mockFieldSpy).toHaveBeenCalledTimes(2);
@@ -60,9 +71,7 @@ describe('Widget', () => {
 
     render(
       <Widget
-        path={[]}
-        fields={fields}
-        sections={{ Dynamics: { defaultOpen: true } }}
+        fields={bind({ fields, sections: { Dynamics: { defaultOpen: true } } })}
       />,
     );
 
@@ -80,7 +89,7 @@ describe('Widget', () => {
       { name: 'mass', type: 'number', section: 'Dynamics' },
     ];
 
-    render(<Widget path={[]} fields={fields} />);
+    render(<Widget fields={bind({ fields })} />);
 
     expect(mockSectionSpy.mock.calls[0][0]).toMatchObject({
       defaultOpen: undefined,
@@ -94,7 +103,7 @@ describe('Widget', () => {
       { name: 'c', type: 'number', section: 'Physics' },
     ];
 
-    render(<Widget path={[]} fields={fields} />);
+    render(<Widget fields={bind({ fields })} />);
 
     expect(screen.getAllByTestId('section')).toHaveLength(2);
   });
@@ -105,7 +114,7 @@ describe('Widget', () => {
       { name: 'oneWayNormal', type: 'vector', section: 'oneWay' },
     ];
 
-    render(<Widget path={[]} fields={fields} />);
+    render(<Widget fields={bind({ fields })} />);
 
     expect(mockSectionSpy.mock.calls[0][0]).toMatchObject({ title: 'One Way' });
   });
@@ -115,7 +124,7 @@ describe('Widget', () => {
       { name: 'mass', type: 'number', section: 'Dynamics' },
     ];
 
-    render(<Widget path={[]} fields={fields} />);
+    render(<Widget fields={bind({ fields })} />);
 
     expect(mockFieldSpy).toHaveBeenCalledTimes(1);
     expect(mockFieldSpy.mock.calls[0][0]).not.toHaveProperty('section');

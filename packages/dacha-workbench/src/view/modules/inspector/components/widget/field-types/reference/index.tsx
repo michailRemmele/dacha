@@ -1,7 +1,7 @@
-import { useCallback, useContext, FC } from 'react';
+import { useCallback, FC } from 'react';
 import type { ReferenceType } from 'dacha';
 
-import { InspectorConfigContext } from '../../../../../../providers/inspector-config-provider/context';
+import { useActor } from '../../../../hooks/use-actor';
 
 import { ReferenceSelect } from './reference-select';
 import { ReferenceListField } from './reference-list-field';
@@ -105,7 +105,7 @@ export const SceneField: FC<ReferenceFieldProps> = (props) => {
 };
 
 export const ActorField: FC<ReferenceFieldProps> = (props) => {
-  const actor = useContext(InspectorConfigContext)?.actor;
+  const actor = useActor();
   const options = useActorOptions(actor?.context);
   return <ReferenceField type="actor" {...options} {...props} />;
 };

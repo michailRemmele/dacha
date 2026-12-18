@@ -6,7 +6,7 @@ jest.mock('../../../../../../../providers', () =>
 );
 
 import React, { FC, ReactNode } from 'react';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 
 import {
   useAssetOptions,
@@ -79,6 +79,21 @@ describe('reference options', () => {
       { title: 'Level 1', value: 's1' },
       { title: 'Menu', value: 's2' },
     ]);
+  });
+
+  it('renaming a template updates its label and keeps the selected ID', () => {
+    const store = createTestStore(data());
+    const { result } = renderHook(useTemplateOptions, {
+      wrapper: wrapper(store),
+    });
+    act(() =>
+      store.editor.execute((project) =>
+        project.actors({ kind: 'template', id: 'hive' }).rename('hive', 'Nest'),
+      ),
+    );
+    expect(result.current.options[0]).toEqual({ title: 'Nest', value: 'hive' });
+    act(() => store.editor.undo());
+    expect(result.current.options[0]).toEqual({ title: 'Hive', value: 'hive' });
   });
 
   it('lists root templates only', () => {

@@ -1,7 +1,6 @@
 import { ReferenceWalker, type ActorDefinition } from 'dacha';
 
 import { createTestStore } from '../../store/tests/create-test-store';
-import { setValue } from '../../view/commands';
 import { relocateSelection } from '../../project/selection/references';
 import type { ExplorerRef, ActorContext } from '../../project';
 
@@ -125,12 +124,20 @@ test.each([true, false])(
       editor.undo();
     }
 
-    const close = store.openScope('animation');
-    store.dispatch({
-      ...setValue((before ? moved : original).concat(field), ['walk']),
-      scope: 'animation',
-    });
-    close();
+    const modal = editor.openScope();
+    modal.execute((draft) =>
+      draft
+        .fields(
+          {
+            kind: 'component',
+            actor: { context: before ? to : from, id: 'root' },
+            name: 'Animatable',
+          },
+          [],
+        )
+        .set('states', ['walk']),
+    );
+    modal.close();
 
     if (!before) {
       editor.redo();
@@ -439,25 +446,9 @@ test('cascade restores order and the latest independent edit to a surviving sibl
   editor.execute((draft) => draft.remove(refs, plan));
 
   expect(notify).toHaveBeenCalledTimes(1);
-  const close = store.openScope('animation');
-  store.dispatch({
-    ...setValue(
-      [
-        'scenes',
-        'id:from',
-        'actors',
-        'id:middle',
-        'overrides',
-        '',
-        'addedChildren',
-        'id:survivor',
-        'name',
-      ],
-      'Edited',
-    ),
-    scope: 'animation',
-  });
-  close();
+  const modal = editor.openScope();
+  modal.execute((draft) => draft.actors(from).rename('survivor', 'Edited'));
+  modal.close();
 
   for (let i = 0; i < 2; i++) {
     editor.undo();

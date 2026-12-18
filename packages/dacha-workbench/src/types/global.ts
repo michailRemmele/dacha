@@ -100,7 +100,7 @@ declare global {
         modules: unknown[];
       };
     };
-    DachaWorkbench: Record<string, unknown>;
+    DachaWorkbench: typeof import('../index');
     Dacha: typeof import('dacha') & { events: typeof import('dacha/events') };
     PIXI: typeof import('pixi.js');
   }

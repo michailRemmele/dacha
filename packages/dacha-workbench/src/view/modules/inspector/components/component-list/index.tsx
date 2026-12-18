@@ -1,19 +1,23 @@
 import { useContext, useMemo, useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ActorDefinition } from 'dacha';
 
-import { useInspectorConfig } from '../../../../hooks/use-inspector-config';
+import { useActor } from '../../hooks/use-actor';
 import { EntityList } from '../entity-list';
 import { SchemasContext } from '../../../../providers';
-import { useConfig } from '../../../../hooks';
+import { useProject } from '../../../../hooks';
 
 export const ComponentList: FC = () => {
   const { t } = useTranslation();
 
-  const { path = [] } = useInspectorConfig();
+  const actor = useActor();
   const { components: availableComponents } = useContext(SchemasContext);
 
-  const { components = [] } = useConfig(path) as ActorDefinition;
+  const components =
+    useProject(
+      (project) =>
+        actor &&
+        project.findActors(actor.context)?.find(actor.id)?.actor.components,
+    ) ?? [];
 
   const addedComponents = useMemo(
     () =>
@@ -30,7 +34,6 @@ export const ComponentList: FC = () => {
 
   return (
     <EntityList
-      path={path}
       entities={availableComponents}
       addedEntities={addedComponents}
       type="component"

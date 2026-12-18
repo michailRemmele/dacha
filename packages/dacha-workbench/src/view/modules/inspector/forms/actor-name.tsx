@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
 
-import { useStore, useProject } from '../../../hooks';
-import { useInspectorConfig } from '../../../hooks/use-inspector-config';
+import { useEditor, useProject } from '../../../hooks';
+import { useActor } from '../hooks/use-actor';
 import { FieldControl } from '../components/input-field';
 import { LabelledTextInput } from '../components';
 
 export function ActorName({ label }: { label: string }): ReactElement | null {
-  const { actor } = useInspectorConfig();
-  const { editor } = useStore();
+  const actor = useActor();
+  const editor = useEditor();
   const name = useProject(
     (project) =>
       actor && project.findActors(actor.context)?.find(actor.id)?.actor.name,

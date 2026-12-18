@@ -1,21 +1,21 @@
 import { Component } from '../../../engine/component';
 import { DefineComponent, DefineField } from '../../../engine/decorators';
 import type { CollisionLayer } from '../../systems/physics-system/types';
-import type { GetFieldOptionsFn, FieldOption } from '../../../engine/decorators';
+import type {
+  GetFieldOptionsFn,
+  FieldOption,
+} from '../../../engine/decorators';
 import type { Point } from '../../../engine/math-lib';
 
-const COLLISION_LAYERS_PATH = [
-  'globalOptions',
-  'name:physics',
-  'options',
-  'collisionLayers',
-];
 const DEFAULT_LAYER = 'default';
 
-const collisionLayerOptions: GetFieldOptionsFn = (getState): FieldOption[] => [
+const collisionLayerOptions: GetFieldOptionsFn = ({
+  globalOptions,
+}): FieldOption[] => [
   { title: DEFAULT_LAYER, value: DEFAULT_LAYER },
   ...(
-    (getState(COLLISION_LAYERS_PATH) as CollisionLayer[] | undefined) ?? []
+    (globalOptions.physics?.collisionLayers as
+      readonly CollisionLayer[] | undefined) ?? []
   ).map((layer) => ({ title: layer.name, value: layer.id })),
 ];
 

@@ -27,7 +27,6 @@ interface DraggablePanelsProps extends PanelsProps {
 }
 
 export const DraggablePanels: FC<DraggablePanelsProps> = ({
-  path,
   panels,
   type,
   onDragEntity,
@@ -79,6 +78,10 @@ export const DraggablePanels: FC<DraggablePanelsProps> = ({
         (panel) => panel.id === over.id,
       );
 
+      if (activePanelIndex < 0 || overPanelIndex < 0) {
+        return;
+      }
+
       setDraggablePanels(
         arrayMove(draggablePanels, activePanelIndex, overPanelIndex),
       );
@@ -94,20 +97,15 @@ export const DraggablePanels: FC<DraggablePanelsProps> = ({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={panelsIds} strategy={verticalListSortingStrategy}>
-        <NewItemTracker resetKey={path.join('.')}>
+        <NewItemTracker resetKey={type}>
           {draggablePanels.map((entity) => (
-            <DraggableEntityPanel
-              key={entity.id}
-              path={path}
-              entity={entity}
-              type={type}
-            />
+            <DraggableEntityPanel key={entity.id} entity={entity} type={type} />
           ))}
         </NewItemTracker>
       </SortableContext>
       <DragOverlay>
         {activePanel ? (
-          <DragOverlayEntity path={path} entity={activePanel} type={type} />
+          <DragOverlayEntity entity={activePanel} type={type} />
         ) : null}
       </DragOverlay>
     </DndContext>

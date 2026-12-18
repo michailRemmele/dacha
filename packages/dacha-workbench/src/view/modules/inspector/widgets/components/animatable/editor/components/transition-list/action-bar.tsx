@@ -1,31 +1,34 @@
-import {
-  useCallback,
-  useContext,
-  useMemo,
-  FC,
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import { Plus } from '@gravity-ui/icons'
+import { useCallback, useContext, useMemo, FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Plus } from '@gravity-ui/icons';
 
-import { getStatePath } from '../../utils/paths'
-import * as editorStyles from '../../editor.module.css'
-import { useCommander } from '../../../../../../../../hooks'
-import { HotkeysBar, Icon, IconButton } from '../../../../../../../../components'
-import { AnimationEditorContext } from '../../providers'
-import { addTransition } from '../../commands/transitions'
+import { addEntry } from '../../entries';
+
+import { getStatePath } from '../../utils/paths';
+import * as editorStyles from '../../editor.module.css';
+import {
+  HotkeysBar,
+  Icon,
+  IconButton,
+} from '../../../../../../../../components';
+import { AnimationEditorContext } from '../../providers';
 
 export const ActionBar: FC = () => {
-  const { t } = useTranslation()
-  const { dispatch } = useCommander()
-  const { inspectedEntity } = useContext(AnimationEditorContext)
+  const { t } = useTranslation();
+  const { fields, inspectedEntity } = useContext(AnimationEditorContext);
 
-  const statePath = inspectedEntity ? getStatePath(inspectedEntity.path) : undefined
+  const statePath = inspectedEntity
+    ? getStatePath(inspectedEntity.path)
+    : undefined;
 
-  const transitionsPath = useMemo(() => statePath && statePath.concat('transitions'), [statePath])
+  const transitionsPath = useMemo(
+    () => statePath && statePath.concat('transitions'),
+    [statePath],
+  );
 
   const handleAdd = useCallback(() => {
-    dispatch(addTransition(transitionsPath as string[]))
-  }, [dispatch, transitionsPath])
+    addEntry(fields, transitionsPath as string[]);
+  }, [fields, transitionsPath]);
 
   return (
     <header className={editorStyles.actionBar}>
@@ -40,5 +43,5 @@ export const ActionBar: FC = () => {
 
       <HotkeysBar />
     </header>
-  )
-}
+  );
+};

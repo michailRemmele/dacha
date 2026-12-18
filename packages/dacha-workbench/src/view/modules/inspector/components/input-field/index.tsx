@@ -1,8 +1,7 @@
-import { useEffect, useCallback, useState, useRef, FC, HTMLProps } from 'react';
+import { useCallback, useState, useRef, FC, HTMLProps } from 'react';
 import isEqual from 'lodash.isequal';
 
-import { useConfig, useCommander } from '../../../../hooks';
-import { setValue as setValueCmd } from '../../../../commands';
+import type { WidgetField } from '../../../../../project/fields';
 
 interface ControlProps extends Omit<
   HTMLProps<HTMLElement>,
@@ -19,20 +18,15 @@ interface ControlProps extends Omit<
 }
 
 export interface InputFieldProps extends ControlProps {
-  path: string[];
+  field: WidgetField;
+  commit?: (value: unknown) => void;
 }
 
-export const InputField: FC<InputFieldProps> = ({ path, ...props }) => {
-  const initialValue = useConfig(path);
-  const { dispatch } = useCommander();
-  return (
-    <FieldControl
-      {...props}
-      initialValue={initialValue}
-      commit={(value) => dispatch(setValueCmd(path, value))}
-    />
-  );
-};
+export const InputField: FC<InputFieldProps> = ({
+  field,
+  commit = field.set,
+  ...props
+}) => <FieldControl {...props} initialValue={field.value} commit={commit} />;
 
 export const FieldControl: FC<
   ControlProps & { initialValue: unknown; commit: (value: unknown) => void }
@@ -51,10 +45,12 @@ export const FieldControl: FC<
 
   const InputComponent = component;
 
-  useEffect(() => {
+  const [previous, setPrevious] = useState(initialValue);
+  if (!Object.is(previous, initialValue)) {
+    setPrevious(initialValue);
     valueRef.current = initialValue;
     setValue(initialValue);
-  }, [initialValue]);
+  }
 
   const handleBlur = useCallback(() => {
     onBlur(valueRef.current);

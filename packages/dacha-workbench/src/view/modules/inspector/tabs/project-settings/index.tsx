@@ -1,21 +1,21 @@
 import { useMemo, FC } from 'react';
-import { useTranslation, I18nextProvider } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+
+import { SchemaForm } from '../../components/schema-form';
 import { FieldControl } from '../../components/input-field';
 
-import { useStore, useProject } from '../../../../hooks';
+import { useEditor, useProject } from '../../../../hooks';
 import { Form } from '../../components';
 import { ReferenceSelect } from '../../components/widget/field-types/reference';
-import { Widget } from '../../components/widget';
-import { CustomWidget } from '../../components/custom-widget';
 import { CollapsePanel } from '../../components/collapse-panel';
 import { globalOptionsSchema } from '../../widgets';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
 export const ProjectSettings: FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
-  const { editor } = useStore();
+  const editor = useEditor();
   const scenes = useProject((project) => project.scenes.all);
   const startSceneId = useProject((project) => project.startSceneId);
 
@@ -53,8 +53,6 @@ export const ProjectSettings: FC = () => {
 
       <>
         {widgets.map(([key, schema]) => {
-          const path = ['globalOptions', `name:${key}`, 'options'];
-
           return (
             <CollapsePanel
               key={key}
@@ -62,17 +60,11 @@ export const ProjectSettings: FC = () => {
               icon={schema.icon}
               deletable={false}
             >
-              {schema.view ? (
-                <CustomWidget
-                  {...schema}
-                  path={path}
-                  namespace={NAMESPACE_EDITOR}
-                />
-              ) : (
-                <I18nextProvider i18n={i18n} defaultNS={NAMESPACE_EDITOR}>
-                  <Widget {...schema} path={path} />
-                </I18nextProvider>
-              )}
+              <SchemaForm
+                owner={{ kind: 'setting', name: key }}
+                schema={schema}
+                namespace={NAMESPACE_EDITOR}
+              />
             </CollapsePanel>
           );
         })}

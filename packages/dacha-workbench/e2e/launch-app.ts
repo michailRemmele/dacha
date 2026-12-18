@@ -31,10 +31,7 @@ export const launchApp = async (
   cpSync(SOURCE_FIXTURE, fixtureCopy, { recursive: true });
 
   if (game) {
-    writeFileSync(
-      path.join(fixtureCopy, 'config.json'),
-      JSON.stringify(game),
-    );
+    writeFileSync(path.join(fixtureCopy, 'config.json'), JSON.stringify(game));
   }
 
   // A real project has a tsconfig.json at its root, where the editor puts the
@@ -44,6 +41,7 @@ export const launchApp = async (
     JSON.stringify({
       compilerOptions: {
         target: 'es2021',
+        jsx: 'react',
         module: 'esnext',
         moduleResolution: 'bundler',
         strict: true,

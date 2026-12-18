@@ -21,25 +21,17 @@ export interface FieldDependency {
 }
 
 /**
- * Reads a value from the project configuration by path.
- *
- * @inline
- * @hidden
- */
-export type GetStateFn = (path: string[]) => unknown;
-
-/**
- * Builds the options of a select field from the project configuration.
+ * Builds select options from the effective sibling values and the game's
+ * global settings. A missing settings group returns undefined.
  *
  * @category Editor Schema
  */
-export type GetFieldOptionsFn = (
-  getState: GetStateFn,
-  context: {
-    path: string[];
-    data: Record<string, unknown>;
-  },
-) => FieldOption[] | string[] | number[];
+export type GetFieldOptionsFn = (input: {
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly globalOptions: Readonly<
+    Record<string, Readonly<Record<string, unknown>> | undefined>
+  >;
+}) => FieldOption[] | string[] | number[];
 
 /**
  * One option of a select field.
@@ -92,6 +84,8 @@ export interface AnyField {
   initialValue?: unknown;
   /** Shows the field only while another field has a given value. */
   dependency?: FieldDependency;
+  /** Set to false to keep a local value when its dependency hides the field. */
+  deleteOnHide?: boolean;
   /** Section the field is grouped into. */
   section?: string;
 }

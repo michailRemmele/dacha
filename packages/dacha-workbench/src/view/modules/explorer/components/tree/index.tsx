@@ -2,7 +2,7 @@ import type { TreeProps as AntTreeProps } from 'antd';
 import { useContext, useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useStore } from '../../../../hooks';
+import { useEditor } from '../../../../hooks';
 import { ExplorerActionsContext } from '../explorer-section/actions';
 import { getRefKey } from '../../../../../project/selection/references';
 import { EngineContext } from '../../../../providers';
@@ -28,7 +28,7 @@ export const Tree: FC<TreeProps> = ({
   persistentStorageKey,
   draggable,
 }) => {
-  const { editor } = useStore();
+  const editor = useEditor();
   const { world } = useContext(EngineContext);
   const { t } = useTranslation();
   const {

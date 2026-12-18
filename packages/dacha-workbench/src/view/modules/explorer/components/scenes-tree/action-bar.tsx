@@ -2,7 +2,7 @@ import { useCallback, useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderPlus } from '@gravity-ui/icons';
 
-import { useStore } from '../../../../hooks';
+import { useEditor } from '../../../../hooks';
 import { InspectedEntityContext } from '../../../../providers';
 import { Icon, IconButton } from '../../../../components';
 
@@ -12,7 +12,7 @@ import * as styles from '../../explorer.module.css';
 
 export const ActionBar: FC = () => {
   const { t } = useTranslation();
-  const { editor } = useStore();
+  const editor = useEditor();
 
   const entity = useContext(InspectedEntityContext);
 

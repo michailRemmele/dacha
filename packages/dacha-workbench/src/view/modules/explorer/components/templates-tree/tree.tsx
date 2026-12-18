@@ -2,7 +2,7 @@ import { useCallback, useMemo, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getActorRef } from '../../../../../project/selection/references';
-import { useStore, useProject } from '../../../../hooks';
+import { useEditor, useProject } from '../../../../hooks';
 import type { TreeContextMenuItems } from '../../../../../types/tree-node';
 import { Tree } from '../tree';
 
@@ -10,7 +10,7 @@ import { parseTemplates } from './utils';
 
 export const TemplatesTree: FC = () => {
   const { t } = useTranslation();
-  const { editor } = useStore();
+  const editor = useEditor();
   const templates = useProject((project) => project.templates.all);
   const treeData = useMemo(() => parseTemplates(templates), [templates]);
 

@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState, createContext } from 'react';
 
-import { useStore } from '../../../../hooks';
+import { useEditor } from '../../../../hooks';
 import {
   EngineContext,
   HotkeysContext,
@@ -50,7 +50,7 @@ export function useExplorerActions(
   section: Section,
   confirm: (plan: RemovalPreview) => void,
 ): ExplorerActions {
-  const { editor } = useStore();
+  const editor = useEditor();
   const { world } = useContext(EngineContext);
   const { walker } = useContext(SchemasContext);
 

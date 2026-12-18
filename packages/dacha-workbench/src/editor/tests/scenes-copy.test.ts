@@ -2,7 +2,6 @@ import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { ActorDefinition, SceneDefinition } from 'dacha';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
-import { ROOT_SCOPE } from '../../consts/scopes';
 import { createTestStore } from '../../store/tests/create-test-store';
 
 @DefineComponent({
@@ -108,9 +107,9 @@ describe('scenes copy', () => {
       doors[2],
     ]);
     const expected = structuredClone(actors);
-    store.undo({ scope: ROOT_SCOPE });
+    store.editor.undo();
     expect(store.get(actorsPath)).toEqual(scene.actors);
-    store.redo({ scope: ROOT_SCOPE });
+    store.editor.redo();
     expect(store.get(actorsPath)).toEqual(expected);
   });
 
@@ -150,16 +149,9 @@ test('one copy allocates independent IDs for identical branches in two scenes', 
   for (const i of [0, 1, 2, 3]) {
     expect(copies[i].components[0].config.door).toBe(copies[i ^ 1].id);
   }
-  const close = store.openScope('animation');
-  store.dispatch({
-    command: 'SET',
-    scope: 'animation',
-    options: {
-      path: ['scenes', 'id:c', 'actors', 'id:' + copies[0].id, 'name'],
-      value: 'Edited',
-    },
-  });
-  close();
+  const modal = editor.openScope();
+  modal.execute((draft) => draft.actors(target).rename(copies[0].id, 'Edited'));
+  modal.close();
   for (let i = 0; i < 2; i++) {
     editor.undo();
     expect(editor.getSnapshot().actors(target).roots).toEqual([]);

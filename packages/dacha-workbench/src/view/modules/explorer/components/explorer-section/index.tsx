@@ -3,7 +3,7 @@ import { Button, Flex } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { Modal } from '../../../../components';
-import { useStore } from '../../../../hooks';
+import { useEditor } from '../../../../hooks';
 import type { RemovalPreview } from '../../../../../project';
 
 import {
@@ -15,7 +15,7 @@ import {
 export const ExplorerSection: FC<
   PropsWithChildren<{ collection: Section }>
 > = ({ collection, children }) => {
-  const { editor } = useStore();
+  const editor = useEditor();
   const { t } = useTranslation();
   const [pending, setPending] = useState<RemovalPreview>();
   const actions = useExplorerActions(collection, setPending);

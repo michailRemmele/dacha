@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
-import { uuid } from '../../../../../../../../../../utils/uuid';
 import type { Animation } from 'dacha';
+
+import { useAnimationFields, useAnimationValue } from '../../../animation';
+import { uuid } from '../../../../../../../../../../utils/uuid';
 
 import * as inspectorStyles from '../inspector.module.css';
 import {
@@ -10,8 +12,6 @@ import {
   LabelledSelect,
   NewItemTracker,
 } from '../../../../../../../components';
-import { useConfig, useCommander } from '../../../../../../../../../hooks';
-import { addValue } from '../../../../../../../../../commands';
 import { AnimationEditorContext } from '../../../providers';
 import { CONDITION_TYPE } from '../../../const';
 
@@ -20,18 +20,19 @@ import * as styles from './transition-inspector.module.css';
 
 export const TransitionInspector: FC = () => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
-  const { path, inspectedEntity } = useContext(AnimationEditorContext);
+  const { fields: machine, inspectedEntity } = useContext(
+    AnimationEditorContext,
+  );
 
-  const statesPath = useMemo(() => path.concat('states'), [path]);
   const transitionPath = inspectedEntity?.path as string[];
+  const fields = useAnimationFields(transitionPath);
 
   const conditionsPath = useMemo(
     () => transitionPath.concat('conditions'),
     [transitionPath],
   );
 
-  const states = useConfig(statesPath) as Animation.StateConfig[];
+  const states = machine.values.states as Animation.StateConfig[];
   const statesOptions = useMemo(
     () =>
       states.map((state) => ({
@@ -41,19 +42,19 @@ export const TransitionInspector: FC = () => {
     [states],
   );
 
-  const conditions = useConfig(conditionsPath) as Animation.ConditionConfig[];
+  const conditions = useAnimationValue(
+    conditionsPath,
+  ) as Animation.ConditionConfig[];
 
   const handleAddCondition = useCallback(() => {
-    dispatch(
-      addValue(conditionsPath, {
-        id: uuid(),
-        type: CONDITION_TYPE.EVENT,
-        props: {
-          eventType: '',
-        },
-      }),
-    );
-  }, [dispatch, conditionsPath]);
+    fields.get('conditions').append({
+      id: uuid(),
+      type: CONDITION_TYPE.EVENT,
+      props: {
+        eventType: '',
+      },
+    });
+  }, [fields]);
 
   return (
     <form className={inspectorStyles.form}>
@@ -61,16 +62,16 @@ export const TransitionInspector: FC = () => {
         name="state"
         component={LabelledSelect}
         options={statesOptions}
-        path={transitionPath}
+        fields={fields}
       />
-      <Field name="time" type="number" path={transitionPath} />
+      <Field name="time" type="number" fields={fields} />
 
       <ul className={styles.conditions}>
         <NewItemTracker resetKey={conditionsPath.join('.')}>
           {conditions.map((condition, index) => (
             <li className={styles.condition} key={condition.id}>
               <Condition
-                path={conditionsPath}
+                conditions={fields.get('conditions')}
                 id={condition.id}
                 order={index}
               />

@@ -1,3 +1,4 @@
+import { DraftExecution } from './draft-execution';
 import type { Data, DataValue } from './types';
 import {
   type Change,
@@ -25,39 +26,19 @@ export interface Draft {
 }
 
 export interface Scope {
-  execute(action: Action, joinPrevious?: boolean): void;
+  execute(action: Action): void;
   undo(): void;
   redo(): void;
   close(): void;
 }
 
 class Transaction {
-  private closed = false;
-  private failure?: { error: unknown };
+  readonly execution = new DraftExecution();
   private inverse: Change[] = [];
   private state: WritableState;
 
   constructor(root: Data) {
     this.state = new WritableState(root);
-  }
-
-  reject(error: unknown): never {
-    this.failure ??= { error };
-    throw error;
-  }
-
-  private guard<T>(operation: () => T): T {
-    if (this.closed) {
-      throw new Error('Draft is closed');
-    }
-    if (this.failure) {
-      throw this.failure.error;
-    }
-    try {
-      return operation();
-    } catch (error) {
-      this.reject(error);
-    }
   }
 
   private apply(change: Change): void {
@@ -69,10 +50,10 @@ class Transaction {
 
   private createDraft(): Draft {
     return {
-      guard: (operation) => this.guard(operation),
-      find: (path) => this.guard(() => this.state.find(path)),
+      guard: this.execution.guard,
+      find: (path) => this.execution.guard(() => this.state.find(path)),
       get: (path) =>
-        this.guard(() => {
+        this.execution.guard(() => {
           const value = this.state.find(path);
           if (value === undefined) {
             throw new Error(`Get failed at ${JSON.stringify(path)}`);
@@ -80,44 +61,33 @@ class Transaction {
           return value;
         }),
       set: (path, value) =>
-        this.guard(() => this.apply(set([...path], structuredClone(value)))),
+        this.execution.guard(() =>
+          this.apply(set([...path], structuredClone(value))),
+        ),
       ensure: (path, seed) =>
-        this.guard(() =>
+        this.execution.guard(() =>
           this.apply(ensure([...path], freezeTree(structuredClone(seed)))),
         ),
       insert: (path, value, index) =>
-        this.guard(() =>
+        this.execution.guard(() =>
           this.apply(insert([...path], structuredClone(value), index)),
         ),
-      remove: (path) => this.guard(() => this.apply(remove([...path]))),
+      remove: (path) =>
+        this.execution.guard(() => this.apply(remove([...path]))),
       move: (paths, destination, index) =>
-        this.guard(() => this.apply(move(paths, destination, index))),
+        this.execution.guard(() => this.apply(move(paths, destination, index))),
     };
   }
 
   run(action: Action | Change[]): { root: Data; inverse: Change[] } {
-    try {
-      if (Array.isArray(action)) {
-        for (const change of action) {
-          this.apply(change);
-        }
-      } else {
-        const result: unknown = action(this.createDraft());
-        if (
-          result &&
-          typeof (result as PromiseLike<unknown>).then === 'function'
-        ) {
-          void Promise.resolve(result).catch(() => undefined);
-          throw new Error('Actions must be synchronous');
-        }
+    if (Array.isArray(action)) {
+      for (const change of action) {
+        this.apply(change);
       }
-      if (this.failure) {
-        throw this.failure.error;
-      }
-      return { root: this.state.root, inverse: this.inverse.reverse() };
-    } finally {
-      this.closed = true;
+    } else {
+      this.execution.run(() => action(this.createDraft()));
     }
+    return { root: this.state.root, inverse: this.inverse.reverse() };
   }
 }
 
@@ -130,21 +100,11 @@ class Stacks {
     this.redo.length = 0;
   }
 
-  record(
-    operation: 'execute' | 'undo' | 'redo',
-    inverse: Change[],
-    joinPrevious: boolean,
-  ): void {
+  record(operation: 'execute' | 'undo' | 'redo', inverse: Change[]): void {
     if (operation === 'execute') {
       this.redo.length = 0;
     }
     const target = operation === 'undo' ? this.redo : this.undo;
-    // Legacy dependency fields still dispatch their effects after React renders.
-    const previous = joinPrevious ? target.at(-1) : undefined;
-    if (previous) {
-      previous.unshift(...inverse);
-      return;
-    }
     target.push(inverse);
     if (target.length > HISTORY_SIZE) {
       target.shift();
@@ -189,8 +149,8 @@ export class Store {
     return this.main.redo.length > 0;
   }
 
-  execute(action: Action, joinPrevious = false): void {
-    this.run(this.main, 'execute', action, joinPrevious);
+  execute(action: Action): void {
+    this.run(this.main, 'execute', action);
   }
 
   reconcile(action: Action): void {
@@ -210,8 +170,7 @@ export class Store {
     const stacks = new Stacks();
     this.active = stacks;
     return {
-      execute: (action: Action, joinPrevious = false) =>
-        this.run(stacks, 'execute', action, joinPrevious),
+      execute: (action: Action) => this.run(stacks, 'execute', action),
       undo: () => this.run(stacks, 'undo'),
       redo: () => this.run(stacks, 'redo'),
       close: (): void => {
@@ -224,7 +183,7 @@ export class Store {
 
   private checkActive(stacks: Stacks): void {
     if (this.transaction) {
-      this.transaction.reject(new Error('Nested history operation'));
+      this.transaction.execution.reject(new Error('Nested history operation'));
     }
     if (this.publishing) {
       throw new Error('Cannot write during publication');
@@ -238,7 +197,6 @@ export class Store {
     stacks: Stacks,
     operation: 'execute' | 'undo' | 'redo' | 'reconcile',
     action?: Action,
-    joinPrevious = false,
   ): void {
     this.checkActive(stacks);
     const source =
@@ -266,7 +224,7 @@ export class Store {
           stacks.clear();
         }
       } else {
-        stacks.record(operation, inverse, joinPrevious);
+        stacks.record(operation, inverse);
       }
     } finally {
       this.transaction = undefined;

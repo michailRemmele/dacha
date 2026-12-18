@@ -1,11 +1,3 @@
-jest.mock('../../../../../hooks', () => {
-  const { useConfig } = jest.requireActual('../../../../../hooks/use-config');
-  const { useCommander } = jest.requireActual(
-    '../../../../../hooks/use-commander',
-  );
-  return { useConfig, useCommander };
-});
-
 jest.mock('../../../../../providers', () => ({
   ...jest.requireActual('../../../../../providers/command-provider'),
   SchemasContext: jest.requireActual('react').createContext({}),
@@ -17,10 +9,10 @@ import '@testing-library/jest-dom';
 import type { Field as FieldSchema } from 'dacha';
 
 import { Field } from '../../field';
+import { useFields } from '../../../hooks/use-fields';
 import { CommandContext } from '../../../../../providers';
-import type { CommanderStore, Data } from '../../../../../../store';
+import type { CommanderStore } from '../../../../../../store';
 import { createTestStore } from '../../../../../../store/tests/create-test-store';
-import { ROOT_SCOPE } from '../../../../../../consts/scopes';
 
 jest.mock('../../widget/field-types', () => {
   const StubInput: FC<{
@@ -87,31 +79,26 @@ const buildFields = (): FieldSchema[] => [
   },
 ];
 
-const Harness: FC<{ store: CommanderStore }> = ({ store }) => {
-  const context = React.useMemo(
-    () => ({
-      store,
-    }),
-    [store],
-  );
+const Harness: FC<{ store: CommanderStore }> = ({ store }) => (
+  <CommandContext.Provider value={{ store }}>
+    <Controls />
+  </CommandContext.Provider>
+);
 
+const Controls: FC = () => {
+  const schema = { fields: buildFields() };
+  const fields = useFields({ kind: 'system', name: 'Collider' }, schema);
   return (
-    <CommandContext.Provider value={context}>
-      {buildFields().map((field) => (
-        <Field key={field.name} {...field} path={['collider']} />
-      ))}
-    </CommandContext.Provider>
+    <>
+      {fields &&
+        schema.fields.map((field) => (
+          <Field key={field.name} {...field} fields={fields} />
+        ))}
+    </>
   );
 };
-
-const createStore = (): CommanderStore => {
-  const data: Data = {
-    collider: {
-      mode: 'a',
-    },
-  };
-  return createTestStore(data);
-};
+const createStore = (): CommanderStore =>
+  createTestStore({ systems: [{ name: 'Collider', options: { mode: 'a' } }] });
 
 describe('Field + DependencyField', () => {
   it('does not render data fields', () => {
@@ -134,7 +121,7 @@ describe('Field + DependencyField', () => {
 
     const extraInput = screen.getByLabelText('Extra') as HTMLInputElement;
     expect(extraInput.value).toBe('5');
-    expect(store.get(['collider', 'extra'])).toBe(5);
+    expect(store.get(['systems', 'name:Collider', 'options', 'extra'])).toBe(5);
   });
 
   it('shows a script field only while its dependency holds', () => {
@@ -148,13 +135,17 @@ describe('Field + DependencyField', () => {
     fireEvent.blur(modeInput);
 
     expect(screen.getByTestId('script-field')).toHaveTextContent('Effects');
-    expect(store.get(['collider', 'effects'])).toEqual([]);
+    expect(
+      store.get(['systems', 'name:Collider', 'options', 'effects']),
+    ).toEqual([]);
 
     fireEvent.change(modeInput, { target: { value: 'a' } });
     fireEvent.blur(modeInput);
 
     expect(screen.queryByTestId('script-field')).toBeNull();
-    expect(store.get(['collider', 'effects'])).toBeUndefined();
+    expect(
+      store.get(['systems', 'name:Collider', 'options', 'effects']),
+    ).toBeUndefined();
   });
 
   it('groups the fill with the triggering change for undo', () => {
@@ -165,14 +156,20 @@ describe('Field + DependencyField', () => {
     fireEvent.change(modeInput, { target: { value: 'b' } });
     fireEvent.blur(modeInput);
 
-    expect(store.get(['collider', 'mode'])).toBe('b');
-    expect(store.get(['collider', 'extra'])).toBe(5);
+    expect(store.get(['systems', 'name:Collider', 'options', 'mode'])).toBe(
+      'b',
+    );
+    expect(store.get(['systems', 'name:Collider', 'options', 'extra'])).toBe(5);
 
     act(() => {
-      store.undo({ scope: ROOT_SCOPE });
+      store.editor.undo();
     });
 
-    expect(store.get(['collider', 'mode'])).toBe('a');
-    expect(store.get(['collider', 'extra'])).toBeUndefined();
+    expect(store.get(['systems', 'name:Collider', 'options', 'mode'])).toBe(
+      'a',
+    );
+    expect(
+      store.get(['systems', 'name:Collider', 'options', 'extra']),
+    ).toBeUndefined();
   });
 });

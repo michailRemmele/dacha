@@ -1,4 +1,4 @@
-import { useMemo, useCallback, FC } from 'react';
+import { useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabelledTextInput } from '../../../components/text-input';
@@ -6,16 +6,20 @@ import { LabelledSelect } from '../../../components/select';
 import { MultiField } from '../../../components/multi-field';
 import { Field } from '../../../components/field';
 import { Section } from '../../../components/section';
-import { useCommander, useExtension } from '../../../../../hooks';
-import { deleteValue, setValue } from '../../../../../commands';
+import { useExtension } from '../../../../../hooks';
+import type { WidgetField } from '../../../../../../project/fields';
 
 import { KeyPicker } from './key-picker';
 import * as styles from './keyboard-control.module.css';
 
-const KEEP_EMIT_DEPENDENCY_VALUE = true;
+const dependentField = {
+  type: 'boolean',
+  name: 'keepEmit',
+  dependency: { name: 'pressed', value: true },
+} as const;
 
 export interface InputBindProps {
-  path: string[];
+  bindings: WidgetField;
   id: string;
   inputKey: string;
   inputEventType: string;
@@ -23,59 +27,48 @@ export interface InputBindProps {
 }
 
 export const InputBind: FC<InputBindProps> = ({
-  path,
+  bindings,
   id,
   inputKey,
   inputEventType,
   order,
 }) => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+
   const { events } = useExtension();
 
-  const bindPath = useMemo(
-    () => path.concat('inputEventBindings', `id:${id}`),
-    [path],
-  );
-
+  const fields = bindings.item(id, { fields: [dependentField] });
   const title =
     inputKey || inputEventType
       ? `${inputKey || '—'} → ${inputEventType || '—'}`
       : t('components.keyboardControl.bind.title', { index: order + 1 });
-  const keyPath = useMemo(() => bindPath.concat('key'), [bindPath]);
-  const attrsPath = useMemo(() => bindPath.concat('attrs'), [bindPath]);
 
   const handleKeyChange = useCallback(
     (value: string) => {
-      dispatch(setValue(keyPath, value));
+      fields.get('key').set(value);
     },
-    [keyPath, keyPath],
+    [fields],
   );
 
   const handleDeleteBind = useCallback(() => {
-    dispatch(deleteValue(bindPath));
-  }, [dispatch, bindPath]);
+    bindings.remove(id);
+  }, [bindings, id]);
 
   return (
     <Section title={title} onDelete={handleDeleteBind}>
       <KeyPicker value={inputKey} onChange={handleKeyChange} />
-      <Field name="pressed" type="boolean" path={bindPath} />
-      <Field
-        name="keepEmit"
-        type="boolean"
-        dependency={{ name: 'pressed', value: KEEP_EMIT_DEPENDENCY_VALUE }}
-        path={bindPath}
-      />
+      <Field name="pressed" type="boolean" fields={fields} />
+      <Field {...dependentField} fields={fields} />
       <Field
         name="eventType"
         component={events ? LabelledSelect : LabelledTextInput}
         options={events}
-        path={bindPath}
+        fields={fields}
       />
       <span className={styles.sectionHeader}>
         {t('components.keyboardControl.bind.attributes.title')}
       </span>
-      <MultiField path={attrsPath} />
+      <MultiField field={fields.get('attrs')} />
     </Section>
   );
 };

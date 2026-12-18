@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 import { EngineContext } from '../engine-provider';
-import { useStore } from '../../hooks';
+import { useEditor } from '../../hooks';
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id';
 import {
   getSavedEntitySelection,
@@ -26,9 +26,8 @@ import { persistentStorage } from '../../../persistent-storage';
 import type { ExplorerRef } from '../../../project';
 import { hasEntity, getSceneId } from '../../../project/selection/references';
 
-export const InspectedEntityContext = createContext<ExplorerRef | undefined>(
-  undefined,
-);
+import { InspectedEntityContext } from './inspected';
+export { InspectedEntityContext };
 
 export const EntitySelectionContext = createContext<ExplorerRef[]>([]);
 
@@ -36,7 +35,7 @@ export function EntityExplorerProvider({
   children,
 }: PropsWithChildren): ReactElement {
   const { world } = useContext(EngineContext) ?? {};
-  const { editor } = useStore();
+  const editor = useEditor();
   const [inspected, setInspected] = useState(() =>
     getSavedInspectedEntity(editor),
   );

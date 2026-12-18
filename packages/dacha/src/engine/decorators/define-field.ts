@@ -97,6 +97,8 @@ export interface FieldBaseOptions {
   section?: string;
   /** Shows the field only while another field has a given value. */
   dependency?: FieldDependency;
+  /** Set to false to keep a local value when its dependency hides the field. */
+  deleteOnHide?: boolean;
 }
 
 /**

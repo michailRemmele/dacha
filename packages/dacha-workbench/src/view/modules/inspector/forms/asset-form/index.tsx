@@ -1,18 +1,19 @@
 import { useMemo, useContext, FC } from 'react';
-import { useTranslation, I18nextProvider } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
+
+import { SchemaForm } from '../../components/schema-form';
 
 import { FieldControl } from '../../components/input-field';
-import { useProject, useStore } from '../../../../hooks';
+import { useProject, useEditor } from '../../../../hooks';
 import { SchemasContext } from '../../../../providers';
 import { LabelledTextInput, Form } from '../../components';
-import { Widget } from '../../components/widget';
 import type { FormComponentProps } from '../types';
 
-export const AssetForm: FC<FormComponentProps> = ({ id, path }) => {
-  const { editor } = useStore();
+export const AssetForm: FC<FormComponentProps> = ({ id }) => {
+  const editor = useEditor();
 
   const asset = useProject((project) => project.assets.find(id));
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { assets } = useContext(SchemasContext);
 
   const schemaEntry = useMemo(
@@ -20,13 +21,9 @@ export const AssetForm: FC<FormComponentProps> = ({ id, path }) => {
     [assets, asset?.kind],
   );
 
-  const dataPath = useMemo(() => path.concat('data'), [path]);
-
   if (!asset || !schemaEntry) {
     return null;
   }
-
-  const { view: View } = schemaEntry.schema;
 
   return (
     <Form>
@@ -41,13 +38,11 @@ export const AssetForm: FC<FormComponentProps> = ({ id, path }) => {
         label={t('inspector.assetForm.field.name.label')}
       />
 
-      <I18nextProvider i18n={i18n} defaultNS={schemaEntry.namespace}>
-        {View ? (
-          <View {...schemaEntry.schema} path={dataPath} />
-        ) : (
-          <Widget {...schemaEntry.schema} path={dataPath} />
-        )}
-      </I18nextProvider>
+      <SchemaForm
+        owner={{ kind: 'asset', id, assetKind: asset.kind }}
+        schema={schemaEntry.schema}
+        namespace={schemaEntry.namespace}
+      />
     </Form>
   );
 };
