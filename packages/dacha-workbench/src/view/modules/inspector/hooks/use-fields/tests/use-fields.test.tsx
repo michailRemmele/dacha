@@ -1,13 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { createTestStore } from '../../../../../../store/tests/create-test-store';
+import { createTestEditor } from '../../../../../../editor/tests/create-test-editor';
 import { useFields } from '..';
 
 jest.mock('../../../../../hooks/use-editor', () => ({
-  useEditor: (): typeof mockStore.editor => mockStore.editor,
+  useEditor: (): typeof mockEditor => mockEditor,
 }));
 
-const mockStore = createTestStore({
+const mockEditor = createTestEditor({
   systems: [{ name: 'Choices', options: { mode: 'original' } }],
 });
 
@@ -21,10 +21,10 @@ test('a callback from a replaced schema or an unmounted widget cannot edit its s
   const first = result.current!.get('mode');
   rerender({ fields: [] });
   const next = result.current!.get('mode');
-  const before = mockStore.editor.getSnapshot();
+  const before = mockEditor.getSnapshot();
   act(() => first.set('stale'));
-  expect(mockStore.editor.getSnapshot()).toBe(before);
+  expect(mockEditor.getSnapshot()).toBe(before);
   unmount();
   next.set('closed');
-  expect(mockStore.editor.getSnapshot()).toBe(before);
+  expect(mockEditor.getSnapshot()).toBe(before);
 });

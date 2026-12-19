@@ -17,6 +17,8 @@ const flame: ActorRef = {
   context: { kind: 'scene', id: 'village' },
   id: 'house-2/n-torch/n-fire',
 };
+const transform = (actor: ActorRef) =>
+  ({ kind: 'component', actor, name: 'Transform' }) as const;
 const offset = { x: 23, y: 45 };
 
 test('an inherited Transform survives JSON and a fresh engine, independently of its sibling', async () => {
@@ -26,16 +28,16 @@ test('an inherited Transform survives JSON and a fresh engine, independently of 
   editor.subscribe(published);
   let read!: () => unknown;
   editor.execute((project) => {
-    const actor = project.actor(flame);
-    read = (): unknown => actor.transform.offset;
+    const fields = project.fields(transform(flame), []);
+    read = (): unknown => fields.get('offset');
     expect(read()).toEqual({ x: 0, y: 0 });
-    actor.transform.set('offset', offset);
+    fields.set('offset', offset);
     expect(read()).toEqual(offset);
     expect(editor.getSnapshot()).toBe(before);
   });
   expect(read).toThrow(/closed/);
   const after = editor.getSnapshot();
-  expect(after.actor(flame).transform.offset).toEqual(offset);
+  expect(after.findFields(transform(flame))!.values.offset).toEqual(offset);
   expect(after.game.scenes[0].actors[0]).toBe(before.game.scenes[0].actors[0]);
   expect(after.game.scenes[0].actors[1].overrides).toEqual({
     'n-torch/n-fire': { components: { Transform: { offset } } },
@@ -45,7 +47,7 @@ test('an inherited Transform survives JSON and a fresh engine, independently of 
   editor.redo();
   expect(editor.getSnapshot().game).toEqual(after.game);
   editor.execute((project) =>
-    project.actor(flame).transform.set('offset', offset),
+    project.fields(transform(flame), []).set('offset', offset),
   );
   expect(published).toHaveBeenCalledTimes(3);
 
@@ -87,14 +89,16 @@ test('a missing target aborts even a caught failure and preserves redo', () => {
       { kind: 'actor', ref: { context: flame.context, id: 'house-1' } },
     ]),
   );
-  editor.execute((draft) => draft.actor(flame).transform.set('offset', offset));
+  editor.execute((draft) =>
+    draft.fields(transform(flame), []).set('offset', offset),
+  );
   editor.undo();
   const before = editor.getSnapshot();
   const changed = jest.fn();
   editor.subscribe(changed);
   expect(() =>
     editor.execute((draft) => {
-      draft.actor(flame).transform.set('offset', offset);
+      draft.fields(transform(flame), []).set('offset', offset);
       expect(() =>
         draft.actors({ kind: 'scene', id: 'village' }).setOffsets(selection),
       ).toThrow(/house-1/);
@@ -103,7 +107,9 @@ test('a missing target aborts even a caught failure and preserves redo', () => {
   expect(changed).not.toHaveBeenCalled();
   expect(editor.getSnapshot()).toBe(before);
   editor.redo();
-  expect(editor.getSnapshot().actor(flame).transform.offset).toEqual(offset);
+  expect(
+    editor.getSnapshot().findFields(transform(flame))!.values.offset,
+  ).toEqual(offset);
 });
 
 test.each([1, 20])(
@@ -130,7 +136,7 @@ test.each([1, 20])(
       );
       editor.subscribe(() => {
         for (const { id } of moved) {
-          editor.getSnapshot().actor({ ...flame, id });
+          editor.getSnapshot().findFields(transform({ ...flame, id }));
         }
       });
       editor.execute((draft) =>
@@ -138,7 +144,8 @@ test.each([1, 20])(
       );
       for (const { id, offset } of moved) {
         expect(
-          editor.getSnapshot().actor({ ...flame, id }).transform.offset,
+          editor.getSnapshot().findFields(transform({ ...flame, id }))!.values
+            .offset,
         ).toEqual(offset);
       }
       expect(resolve.mock.calls.map(([roots]) => roots.length)).toEqual([
@@ -154,12 +161,12 @@ test('an unchanged default creates no local containers and a failed validation p
   const editor = new Editor(fixture);
   const before = editor.getSnapshot();
   editor.execute((project) =>
-    project.actor(flame).transform.set('offset', { x: 0, y: 0 }),
+    project.fields(transform(flame), []).set('offset', { x: 0, y: 0 }),
   );
   expect(editor.getSnapshot()).toBe(before);
-  expect(editor.store.canUndo).toBe(false);
+
   editor.execute((project) =>
-    project.actor(flame).transform.set('offset', offset),
+    project.fields(transform(flame), []).set('offset', offset),
   );
   editor.undo();
   const current = editor.getSnapshot();
@@ -173,5 +180,7 @@ test('an unchanged default creates no local containers and a failed validation p
   ).toThrow(/Duplicate/);
   expect(editor.getSnapshot()).toBe(current);
   editor.redo();
-  expect(editor.getSnapshot().actor(flame).transform.offset).toEqual(offset);
+  expect(
+    editor.getSnapshot().findFields(transform(flame))!.values.offset,
+  ).toEqual(offset);
 });

@@ -1,7 +1,11 @@
 import { useContext } from 'react';
-import { CommandContext } from '../../providers/command-provider/command-provider';
+import { EditorContext } from '../../providers/editor-provider/editor-provider';
 import type { Editor } from '../../../editor';
 
 export function useEditor(): Editor {
-  return useContext(CommandContext).store.editor;
+  const editor = useContext(EditorContext);
+  if (!editor) {
+    throw new Error('Missing EditorProvider');
+  }
+  return editor;
 }

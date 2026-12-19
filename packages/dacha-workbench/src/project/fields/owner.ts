@@ -3,7 +3,7 @@ import type { Draft } from '../../store/store';
 import type { DataValue } from '../../store/types';
 import { getByPath } from '../../utils/get-by-path';
 import type { ActorRef } from '../actors/identity';
-import { findHierarchy } from '../actors/hierarchy';
+import { findHierarchy, type ActorBinding } from '../actors/hierarchy';
 import {
   resolveComponentStorage,
   prepareComponentFields,
@@ -36,28 +36,9 @@ export function resolveFields(
   if (owner.kind === 'component') {
     const { actor, name } = owner;
     const binding = findHierarchy(game, actor.context)?.find(actor.id);
-    const component = binding?.actor.components.find(
-      (item) => item.name === name,
-    );
-    if (!binding || !component) {
-      return;
-    }
-    const storage = resolveComponentStorage(binding.owner, name);
-    return {
-      values: component.config,
-      added: storage.kind === 'added',
-      overrides:
-        storage.kind === 'inherited'
-          ? (getByPath(game, storage.fields) as Values | undefined)
-          : undefined,
-      write(draft, field, value): void {
-        if (value !== undefined) {
-          prepareComponentFields(draft, storage, name);
-        }
-        writeValue(draft, storage.fields.concat(field), value);
-      },
-    };
+    return binding && resolveComponentFields(binding, name);
   }
+
   let path: string[];
   if (owner.kind === 'asset') {
     const asset = game.assets.find((item) => item.id === owner.id);
@@ -69,6 +50,7 @@ export function resolveFields(
     const list = owner.kind === 'system' ? 'systems' : 'globalOptions';
     path = [list, 'name:' + owner.name, 'options'];
   }
+
   const values = getByPath(game, path) as Values | undefined;
   if (!values) {
     return;
@@ -77,6 +59,29 @@ export function resolveFields(
     values,
     write: (draft, field, value) =>
       writeValue(draft, path.concat(field), value),
+  };
+}
+
+export function resolveComponentFields(
+  binding: ActorBinding,
+  name: string,
+): FieldSource | undefined {
+  const component = binding.actor.components.find((item) => item.name === name);
+  if (!component) {
+    return;
+  }
+
+  const storage = resolveComponentStorage(binding.owner, name);
+  return {
+    values: component.config,
+    added: storage.kind === 'added',
+    overrides: storage.kind === 'inherited' ? storage.overrides : undefined,
+    write(draft, field, value): void {
+      if (value !== undefined) {
+        prepareComponentFields(draft, storage, name);
+      }
+      writeValue(draft, storage.fields.concat(field), value);
+    },
   };
 }
 

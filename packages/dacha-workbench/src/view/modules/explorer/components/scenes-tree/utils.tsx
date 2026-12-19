@@ -1,19 +1,16 @@
-import type { SceneDefinition, TemplateDefinition } from 'dacha';
 import { Boxes3 } from '@gravity-ui/icons';
 
-import type { Published } from '../../../../../project/types';
-import { resolveScene } from '../../../../../project/actors/hierarchy';
+import type { Project } from '../../../../../project';
 import { parseActor } from '../tree/parse-actor';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
 import { getRefKey } from '../../../../../project/selection/references';
 import { Icon } from '../../../../components';
 
 export const parseScenes = (
-  scenes: Published<SceneDefinition[]>,
+  project: Project,
   inactiveSelectedSceneId?: string,
-  templates?: Published<TemplateDefinition[]>,
 ): ExplorerDataNode[] =>
-  scenes.map((scene) => {
+  project.scenes.all.map((scene) => {
     const value = { kind: 'scene', id: scene.id } as const;
     const node: ExplorerDataNode = {
       key: getRefKey(value),
@@ -26,9 +23,9 @@ export const parseScenes = (
       icon: <Icon icon={<Boxes3 />} />,
     };
 
-    node.children = resolveScene(scene, templates).roots.map((actor) =>
-      parseActor(actor, value, node),
-    );
+    node.children = project
+      .actors(value)
+      .roots.map((actor) => parseActor(actor, value, node));
 
     return node;
   });

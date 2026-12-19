@@ -45,7 +45,7 @@ declare module 'dacha' {
     [EventType.InspectedEntityChange]: InspectEntityEvent;
     [EventType.SelectEntities]: SelectEntitiesEvent;
     [EventType.SelectEntitiesChange]: SelectEntitiesEvent;
-    [EventType.SaveProject]: WorldEvent;
+    [EventType.ProjectSaved]: WorldEvent;
     [EventType.ExtensionUpdated]: WorldEvent;
   }
 

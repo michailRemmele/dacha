@@ -14,8 +14,7 @@ import { DraftSystems } from './collections/draft-systems';
 
 import { DraftSettings } from './settings/draft-settings';
 
-import type { ActorContext, ActorRef } from './actors/identity';
-import type { DraftTransform } from './actors/components/transform';
+import type { ActorContext } from './actors/identity';
 import { DraftActors } from './actors/draft-actors';
 
 import {
@@ -66,11 +65,6 @@ export class ProjectDraft {
     return this.draft.guard(
       () => new DraftActors(this.draft, context, this.templates),
     );
-  }
-
-  /** Reads the latest values on each access until the transaction ends. */
-  actor({ context, id }: ActorRef): { readonly transform: DraftTransform } {
-    return { transform: this.actors(context).transform(id) };
   }
 
   /**

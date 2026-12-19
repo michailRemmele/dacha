@@ -4,7 +4,6 @@ jest.mock('../../../../../../../hooks', () => {
   return { useSchemas: (): unknown => mockSchemas };
 });
 jest.mock('../../../../../../../providers', () => ({
-  ...jest.requireActual('../../../../../../../providers/command-provider'),
   SchemasContext: jest.requireActual('react').createContext({}),
 }));
 jest.mock('../..', () => ({
@@ -43,26 +42,9 @@ import '@testing-library/jest-dom';
 
 import { Field } from '../../../../field';
 import { useFields } from '../../../../../hooks/use-fields';
-import { CommandContext } from '../../../../../../../providers';
-import type { CommanderStore, Data } from '../../../../../../../../store';
-import { createTestStore } from '../../../../../../../../store/tests/create-test-store';
-
-const Harness: FC<{ store: CommanderStore; children: ReactElement }> = ({
-  store,
-  children,
-}) => {
-  const context = React.useMemo(
-    () => ({
-      store,
-    }),
-    [store],
-  );
-  return (
-    <CommandContext.Provider value={context}>
-      {children}
-    </CommandContext.Provider>
-  );
-};
+import { EditorContext } from '../../../../../../../providers/editor-provider/editor-provider';
+import type { Editor } from '../../../../../../../../editor';
+import { createTestEditor } from '../../../../../../../../editor/tests/create-test-editor';
 
 beforeEach(() => {
   Object.keys(mockSchemas).forEach((key) => delete mockSchemas[key]);
@@ -99,9 +81,9 @@ const Script: FC<{ id?: string }> = ({ id }) => {
     <Field name="list" type="script" kind="behavior" multiple fields={fields} />
   );
 };
-describe('ScriptField through Field and the store', () => {
+describe('ScriptField through Field and the editor', () => {
   it('keeps an option edited inside an entry when the list changes', () => {
-    const store = createTestStore({
+    const editor = createTestEditor({
       systems: [
         {
           name: 'Test',
@@ -110,39 +92,30 @@ describe('ScriptField through Field and the store', () => {
           },
         },
       ],
-    } as Data);
+    });
     render(
-      <Harness store={store}>
+      <EditorContext.Provider value={editor}>
         <Script />
-      </Harness>,
+      </EditorContext.Provider>,
     );
 
     act(() => {
-      store.editor.reconcile([
-        {
-          path: [
-            'systems',
-            'name:Test',
-            'options',
-            'list',
-            'id:b1',
-            'options',
-            'speed',
-          ],
-          value: 5,
-        },
-      ]);
+      editor.execute((draft) =>
+        draft
+          .fields({ kind: 'system', name: 'Test' }, [])
+          .set('list', [{ id: 'b1', name: 'Patrol', options: { speed: 5 } }]),
+      );
     });
     fireEvent.click(screen.getByText('add Wave'));
 
-    expect(store.get(['systems', 'name:Test', 'options', 'list'])).toEqual([
+    expect(editor.getSnapshot().systems.get('Test').options.list).toEqual([
       { id: 'b1', name: 'Patrol', options: { speed: 5 } },
       { id: 'new-id', name: 'Wave', options: {} },
     ]);
   });
 
   it('persists an explicit clear on one instance and restores inheritance on undo', () => {
-    const store = createTestStore({
+    const editor = createTestEditor({
       templates: [
         {
           id: 'base',
@@ -159,6 +132,7 @@ describe('ScriptField through Field and the store', () => {
       scenes: [
         {
           id: 's',
+          name: 'Scene',
           actors: ['a', 'b'].map((id) => ({
             id,
             name: id,
@@ -168,28 +142,29 @@ describe('ScriptField through Field and the store', () => {
         },
       ],
     });
-    const path = ['scenes', 'id:s', 'actors', 'id:a'];
-    const inspector = (source: CommanderStore, actorId = 'a'): ReactElement => (
-      <Harness store={source}>
+
+    const inspector = (source: Editor, actorId = 'a'): ReactElement => (
+      <EditorContext.Provider value={source}>
         <Script id={actorId} />
-      </Harness>
+      </EditorContext.Provider>
     );
-    const { rerender } = render(inspector(store));
+    const { rerender } = render(inspector(editor));
     fireEvent.click(screen.getByText('Wave'));
     expect(screen.getByText('none')).toBeVisible();
-    const saved = JSON.stringify(store.get([]));
-    const overrides = path.concat('overrides');
-    expect(store.get(overrides)).toEqual({
+    const saved = JSON.stringify(editor.getSnapshot().game);
+    const overrides = (): unknown =>
+      editor.getSnapshot().scenes.get('s').actors[0].overrides;
+    expect(overrides()).toEqual({
       '': { components: { Mesh: { material: null } } },
     });
 
-    act(() => store.editor.undo());
-    expect(store.get(overrides)).toStrictEqual({});
+    act(() => editor.undo());
+    expect(overrides()).toStrictEqual({});
     expect(screen.getByText('Wave')).toBeVisible();
-    act(() => store.editor.redo());
-    expect(JSON.stringify(store.get([]))).toBe(saved);
+    act(() => editor.redo());
+    expect(JSON.stringify(editor.getSnapshot().game)).toBe(saved);
 
-    const reopened = createTestStore(JSON.parse(saved) as Data);
+    const reopened = createTestEditor(JSON.parse(saved));
     rerender(inspector(reopened));
     expect(screen.getByText('none')).toBeVisible();
     rerender(inspector(reopened, 'b'));

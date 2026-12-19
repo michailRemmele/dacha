@@ -4,7 +4,6 @@ import * as Events from 'dacha/events';
 
 import { widgetRegistry } from '../../../hocs/widget-registry';
 import { EventType } from '../../../events';
-import { CommanderStore } from '../../../store';
 import type { Editor } from '../../../editor';
 import type { WorkbenchConfig, Extension } from '../../../types/global';
 import { globalOptionsSchema } from '../../../view/modules/inspector/widgets';
@@ -15,11 +14,12 @@ import {
   type SchemaEntry,
 } from '../../../schema/collect-schemas';
 import type { WidgetSchema } from '../../../types/widget-schema';
+import { saveProject } from '../../../utils/save-project';
 
 const DEFAULT_AUTO_SAVE_INTERVAL = 10;
 
 interface ProjectLoaderDependencies {
-  store: CommanderStore;
+  editor: Editor;
 }
 
 export class ProjectLoader extends WorldSystem {
@@ -27,6 +27,8 @@ export class ProjectLoader extends WorldSystem {
   private time: Time;
   private workbenchConfig: WorkbenchConfig;
   private editor: Editor;
+  private unsubscribeSave: () => void;
+  private unsubscribeUpdate: () => void;
 
   private extensionScript?: HTMLScriptElement;
 
@@ -41,86 +43,80 @@ export class ProjectLoader extends WorldSystem {
     this.world = options.world;
     this.time = options.time;
     this.workbenchConfig = window.electron.getWorkbenchConfig();
-    const store = dependencies?.store;
-    if (store === undefined) {
-      throw new Error('ProjectLoader requires a store.');
+    if (!dependencies) {
+      throw new Error('ProjectLoader requires an editor.');
     }
-    this.editor = store.editor;
-
-    this.world.data.configStore = store;
-    this.world.data.editor = store.editor;
-    this.world.data.workbenchConfig = this.workbenchConfig;
+    this.editor = dependencies.editor;
+    this.world.data.editor = this.editor;
 
     this.autoSaveInterval =
       this.workbenchConfig.autoSaveInterval ?? DEFAULT_AUTO_SAVE_INTERVAL;
 
-    window.electron.onSave(() => {
-      this.saveGameDefinition();
+    this.unsubscribeSave = window.electron.onSave(() => {
+      saveProject(this.editor, this.world);
     });
 
-    window.electron.onNeedsUpdate(() => {
-      void this.handleNeedsUpdate();
+    this.unsubscribeUpdate = window.electron.onNeedsUpdate(() => {
+      this.extensionScript?.remove();
+      widgetRegistry.clear();
+      window.extension = undefined;
+      void this.loadExtension();
     });
   }
 
-  private handleNeedsUpdate = async (): Promise<void> => {
+  onWorldDestroy(): void {
+    this.unsubscribeSave();
+    this.unsubscribeUpdate();
     this.extensionScript?.remove();
     this.extensionScript = undefined;
-
-    widgetRegistry.clear();
-    window.extension = undefined;
-
-    await this.loadScript('./extension.js');
-
-    this.setUpData({ ...(window.extension as Window['extension'])?.default });
-
-    this.reconcileGameDefinition();
-
-    this.world.dispatchEvent(EventType.ExtensionUpdated);
-  };
-
-  async onWorldLoad(): Promise<void> {
-    await this.loadScript('./extension.js');
-
-    this.setUpData({ ...window.extension?.default });
-
-    this.reconcileGameDefinition();
   }
 
-  private async loadScript(src: string): Promise<void> {
-    return new Promise<void>((resolve) => {
-      const script = document.createElement('script');
-      script.src = src;
+  onWorldLoad(): Promise<void> {
+    return this.loadExtension();
+  }
 
+  private async loadExtension(): Promise<void> {
+    const updating = this.extensionScript !== undefined;
+    const script = document.createElement('script');
+    script.src = './extension.js';
+    this.extensionScript = script;
+
+    await new Promise<void>((resolve) => {
       script.onload = (): void => resolve();
       script.onerror = (): void => {
-        console.warn(`Error while loading bundle: ${src}`);
+        console.warn('Error while loading bundle: ' + script.src);
         resolve();
       };
-
       document.body.appendChild(script);
-
-      this.extensionScript = script;
     });
+
+    if (this.extensionScript !== script) {
+      return;
+    }
+
+    this.applyExtension(window.extension?.default ?? {});
+    if (updating) {
+      this.world.dispatchEvent(EventType.ExtensionUpdated);
+    }
   }
 
-  private setUpData(extension: Extension): void {
+  private applyExtension(extension: Extension): void {
     const { events = [], locales = {}, modules = [] } = extension;
+
+    const schemas = collectSchemas(modules);
+    this.reconcileGameDefinition(schemas);
 
     this.world.data.extension = {
       events: [...events, ...Object.values(Events)],
       locales,
     };
-
-    const schemas = collectSchemas(modules);
     this.world.data.schemas = schemas;
 
     const rendererApi = this.world.systemApi.get(RendererAPI);
     rendererApi.reloadShaders(schemas.shaders.map((entry) => entry.class));
   }
 
-  private reconcileGameDefinition(): void {
-    const schemas = this.world.data.schemas as CollectedSchemas;
+  private reconcileGameDefinition(schemas: CollectedSchemas): void {
     const toMap = (entries: SchemaEntry[]): Record<string, WidgetSchema> =>
       Object.fromEntries(entries.map((entry) => [entry.name, entry.schema]));
 
@@ -139,13 +135,6 @@ export class ProjectLoader extends WorldSystem {
     this.editor.reconcile(fixes);
   }
 
-  private saveGameDefinition(): void {
-    const game = this.editor.getSnapshot().game;
-    window.electron.saveGameDefinition(game);
-
-    this.world.dispatchEvent(EventType.SaveProject);
-  }
-
   update(): void {
     if (!this.workbenchConfig.autoSave) {
       return;
@@ -153,7 +142,7 @@ export class ProjectLoader extends WorldSystem {
 
     this.autoSaveInterval -= this.time.deltaTime;
     if (this.autoSaveInterval <= 0) {
-      this.saveGameDefinition();
+      saveProject(this.editor, this.world);
       this.autoSaveInterval =
         this.workbenchConfig.autoSaveInterval ?? DEFAULT_AUTO_SAVE_INTERVAL;
     }

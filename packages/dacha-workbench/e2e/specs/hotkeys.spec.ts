@@ -19,15 +19,19 @@ test('the Edit menu Copy and Paste commands duplicate an actor', async ({
   await expect(explorer.nodes('Actor 2')).toHaveCount(1);
 });
 
-test('the Edit menu Paste command inserts the system clipboard text into a focused field', async ({
+test('Paste and Undo in a focused name field use native text history', async ({
   editor,
 }) => {
   await editor.explorer.select('background_1');
   await editor.writeClipboard('pasted_name');
 
   const nameInput = editor.window.getByRole('textbox', { name: 'Name' });
-  await nameInput.fill('');
+  await nameInput.selectText();
   await editor.clickMenuItem('Edit', 'Paste');
 
   await expect(nameInput).toHaveValue('pasted_name');
+  await editor.clickMenuItem('Edit', 'Undo');
+  await expect(nameInput).toHaveValue('background_1');
+  await nameInput.blur();
+  await expect(editor.explorer.nodes('background_1')).toHaveCount(1);
 });

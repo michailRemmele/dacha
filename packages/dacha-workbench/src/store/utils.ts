@@ -63,7 +63,7 @@ export function copyBranch(
   return { root, target: getImmutable(root, path) };
 }
 
-export const getImmutable = (
+const getImmutable = (
   data: DataValue | Data,
   path: readonly string[],
   parent?: DataObjectValue | DataValue[] | Data,

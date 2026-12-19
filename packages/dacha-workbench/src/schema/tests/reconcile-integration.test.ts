@@ -7,9 +7,7 @@ jest.mock('dacha/renderer', () => ({}));
 jest.mock('pixi.js', () => ({}));
 
 jest.mock('../../view/providers', () => ({
-  ...jest.requireActual('../../view/providers/command-provider'),
   ...jest.requireActual('../../view/providers/theme-provider'),
-  ...jest.requireActual('../../view/providers/notification-provider'),
   ...jest.requireActual('../../view/providers/needs-reload-provider'),
   ...jest.requireActual('../../view/providers/hotkeys-provider'),
   EngineContext: React.createContext(null),

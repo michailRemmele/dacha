@@ -11,10 +11,9 @@ import {
   EngineProvider,
   EntityExplorerProvider,
   ThemeProvider,
-  NotificationProvider,
   NeedsReloadProvider,
-  CommandProvider,
-  CommandScopeProvider,
+  EditorProvider,
+  HistoryScopeProvider,
   HotkeysProvider,
   HotkeysScopeProvider,
   SchemasProvider,
@@ -43,24 +42,22 @@ const root = createRoot(document.getElementById(APP_ROOT) as HTMLElement);
 
 root.render(
   <ThemeProvider>
-    <CommandProvider>
+    <EditorProvider>
       <HotkeysProvider>
         <HotkeysScopeProvider name={ROOT_SCOPE}>
-          <CommandScopeProvider name={ROOT_SCOPE}>
+          <HistoryScopeProvider>
             <EngineProvider>
               <EntityExplorerProvider>
-                <NotificationProvider>
-                  <NeedsReloadProvider>
-                    <SchemasProvider>
-                      <App />
-                    </SchemasProvider>
-                  </NeedsReloadProvider>
-                </NotificationProvider>
+                <NeedsReloadProvider>
+                  <SchemasProvider>
+                    <App />
+                  </SchemasProvider>
+                </NeedsReloadProvider>
               </EntityExplorerProvider>
             </EngineProvider>
-          </CommandScopeProvider>
+          </HistoryScopeProvider>
         </HotkeysScopeProvider>
       </HotkeysProvider>
-    </CommandProvider>
+    </EditorProvider>
   </ThemeProvider>,
 );

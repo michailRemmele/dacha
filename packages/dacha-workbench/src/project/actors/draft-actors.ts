@@ -1,10 +1,10 @@
-import type { GameDefinition } from 'dacha';
-
-import { DraftComponents } from './components/edit';
+import { Transform, type GameDefinition, type Point } from 'dacha';
+import isEqual from 'lodash.isequal';
 
 import type { Draft } from '../../store/store';
 import type { DraftTemplates } from '../collections/draft-templates';
 
+import { DraftComponents } from './components/edit';
 import { qualifyLocalActorId, type ActorContext } from './identity';
 import { getRemovedChildren } from './removed-children';
 import {
@@ -12,13 +12,7 @@ import {
   type ActorBinding,
   type ActorHierarchy,
 } from './hierarchy';
-import {
-  readTransform,
-  writeTransform,
-  type DraftTransform,
-  type Offset,
-  type TransformValues,
-} from './components/transform';
+import { resolveComponentFields } from '../fields/owner';
 import {
   resolveDestination,
   createActorDefinition,
@@ -31,12 +25,12 @@ import {
  */
 interface Movement {
   readonly id: string;
-  offset: Offset;
+  offset: Readonly<Point>;
 }
 
 /**
  * Edits one scene or template by resolved actor ID. Each lookup sees earlier
- * edits in this transaction. Bindings returned by all, find and get keep the
+ * edits in this transaction. Bindings returned by find and get keep the
  * values they had at lookup time.
  */
 export class DraftActors {
@@ -53,10 +47,6 @@ export class DraftActors {
   private getHierarchy(): ActorHierarchy {
     const game = this.draft.get([]) as GameDefinition;
     return requireHierarchy(game, this.context);
-  }
-
-  get all(): readonly ActorBinding[] {
-    return this.draft.guard(() => this.getHierarchy().all);
   }
 
   find(id: string): ActorBinding | undefined {
@@ -79,7 +69,7 @@ export class DraftActors {
     });
   }
 
-  place(templateId: string, offset: Offset, parentId?: string): void {
+  place(templateId: string, offset: Readonly<Point>, parentId?: string): void {
     this.draft.guard(() => {
       const template = this.templates.get(templateId);
       const target = resolveDestination(this.getHierarchy(), parentId);
@@ -141,42 +131,25 @@ export class DraftActors {
     });
   }
 
-  transform(id: string): DraftTransform {
-    const read = (): TransformValues =>
-      this.draft.guard(() => readTransform(this.getHierarchy().get(id).actor));
-    read();
-
-    return {
-      get offset(): Offset {
-        return read().offset;
-      },
-
-      get rotation(): number {
-        return read().rotation;
-      },
-
-      get scale(): Offset {
-        return read().scale;
-      },
-
-      set: (name, value) =>
-        this.draft.guard(() =>
-          writeTransform(this.draft, this.getHierarchy().get(id), name, value),
-        ),
-    };
-  }
-
   setOffsets(moved: readonly Movement[]): void {
     this.draft.guard(() => {
       // Transform writes cannot change ownership. Bind the entire selection before writing.
       const hierarchy = this.getHierarchy();
-      const targets = moved.map(({ id, offset }) => ({
-        binding: hierarchy.get(id),
-        offset,
-      }));
+      const targets = moved.map(({ id, offset }) => {
+        const fields = resolveComponentFields(
+          hierarchy.get(id),
+          Transform.componentName,
+        );
+        if (!fields) {
+          throw new Error('Missing Transform for ' + id);
+        }
+        return { fields, offset: { x: offset.x, y: offset.y } };
+      });
 
-      for (const { binding, offset } of targets) {
-        writeTransform(this.draft, binding, 'offset', offset);
+      for (const { fields, offset } of targets) {
+        if (!isEqual(fields.values.offset, offset)) {
+          fields.write(this.draft, 'offset', offset);
+        }
       }
     });
   }

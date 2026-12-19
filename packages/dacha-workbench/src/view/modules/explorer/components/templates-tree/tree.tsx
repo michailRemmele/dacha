@@ -11,8 +11,11 @@ import { parseTemplates } from './utils';
 export const TemplatesTree: FC = () => {
   const { t } = useTranslation();
   const editor = useEditor();
-  const templates = useProject((project) => project.templates.all);
-  const treeData = useMemo(() => parseTemplates(templates), [templates]);
+  const project = useProject(
+    (snapshot) => snapshot,
+    (a, b) => a.templates.all === b.templates.all,
+  );
+  const treeData = useMemo(() => parseTemplates(project), [project]);
 
   const getContextMenuItems = useCallback<TreeContextMenuItems>(
     (node, refs) => {

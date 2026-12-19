@@ -25,7 +25,7 @@ export interface Draft {
   move(paths: readonly Path[], destination: Path, index: number): void;
 }
 
-export interface Scope {
+interface Scope {
   execute(action: Action): void;
   undo(): void;
   redo(): void;

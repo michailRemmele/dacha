@@ -62,8 +62,8 @@ export interface ElectronAPI {
   onWindowStateChanged: (
     callback: (isMaximized: boolean) => void,
   ) => () => void;
-  onSave: (callback: () => void) => void;
-  onSettings: (callback: (type: string) => void) => void;
+  onSave: (callback: () => void) => () => void;
+  onSettings: (callback: (type: string) => void) => () => void;
   onSwitchTheme: (callback: (theme: ThemePreference) => void) => () => void;
   onUndo: (callback: () => void) => () => void;
   onRedo: (callback: () => void) => () => void;

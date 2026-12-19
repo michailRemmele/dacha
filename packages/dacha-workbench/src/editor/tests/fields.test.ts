@@ -307,9 +307,13 @@ test.each([true, false])(
     if (before) {
       editor.undo();
     }
+    const states = (): unknown => bind(editor, 'Animatable').values.states;
+    expect(states()).toEqual([{ id: 'idle' }]);
     editor.redo();
+    expect(bind(editor, 'Health').values.armor).toBe(10);
+    expect(states()).toEqual([{ id: 'idle' }]);
     editor.undo();
-    expect(bind(editor, 'Animatable').values.states).toEqual([{ id: 'idle' }]);
+    expect(states()).toEqual([{ id: 'idle' }]);
   },
 );
 
@@ -334,12 +338,13 @@ test.each(['create', 'copy'])(
           context,
           new ReferenceWalker([]),
         );
-        id = project
-          .actors(context)
-          .all.find((item) => !['a', 'b', 'plain'].includes(item.ref.id))!.ref
-          .id;
       }
     });
+    if (operation === 'copy') {
+      id = editor.getSnapshot().actors(context).roots.at(-1)!.id;
+      expect(id).not.toBe(actor.id);
+    }
+
     const modal = editor.openScope();
     const fields = bind(editor, 'Animatable', [], { context, id }, modal);
     fields.edit((draft) => {

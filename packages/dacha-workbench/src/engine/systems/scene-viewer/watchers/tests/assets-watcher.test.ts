@@ -10,11 +10,12 @@ const texture = (id: string, src: string): AssetDefinition => ({
 });
 
 type AssetsMock = Record<
-  'register' | 'unregister' | 'hasKind' | 'acquire',
+  'register' | 'unregister' | 'hasKind' | 'acquire' | 'release',
   jest.Mock
 >;
 
 const createAssets = (): AssetsMock => ({
+  release: jest.fn(),
   register: jest.fn(),
   unregister: jest.fn(),
   hasKind: jest.fn((kind: string) => kind === 'texture'),

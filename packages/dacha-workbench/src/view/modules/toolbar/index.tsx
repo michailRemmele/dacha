@@ -18,7 +18,7 @@ import { EngineContext } from '../../providers';
 import { Tool, ToolController } from '../../../engine/components';
 import type { FeatureValue } from '../../../engine/components/tool';
 import { EventType } from '../../../events';
-import { useStore } from '../../hooks/use-store';
+import { useEditor } from '../../hooks/use-editor';
 import type { SelectSceneEvent } from '../../../events';
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id';
 
@@ -34,14 +34,14 @@ const RADIO_THEME = {
 export const Toolbar: FC = () => {
   const { t } = useTranslation();
   const { world } = useContext(EngineContext);
-  const store = useStore();
+  const editor = useEditor();
 
   const [selectedTool, setSelectedTool] = useState('');
   const [toolFeatures, setToolFeatures] = useState<
     Record<string, FeatureValue>
   >({});
   const [disabled, setDisabled] = useState(
-    () => !getSavedSelectedSceneId(store.editor),
+    () => !getSavedSelectedSceneId(editor),
   );
 
   const ToolFeatures = useMemo(() => features[selectedTool], [selectedTool]);

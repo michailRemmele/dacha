@@ -64,7 +64,6 @@ export function getChildListPath({
  */
 export class ActorHierarchy {
   private readonly bindings = new Map<string, ActorBinding>();
-  readonly all: readonly ActorBinding[];
 
   constructor(
     readonly context: ActorContext,
@@ -90,8 +89,6 @@ export class ActorHierarchy {
         root.id,
       );
     });
-
-    this.all = Object.freeze([...this.bindings.values()]);
   }
 
   private bind(
@@ -196,7 +193,7 @@ export function resolveScene(
   return tree;
 }
 
-export function resolveDefinition(
+function resolveDefinition(
   source: Published<TemplateDefinition>,
   templates: Published<TemplateDefinition[]>,
 ): ActorHierarchy {

@@ -14,11 +14,12 @@ interface SceneViewerOptions extends SceneSystemOptions {
 }
 
 export class SceneViewer extends SceneSystem {
-  world: World;
+  private world: World;
   private actors: ActorsWatcher;
   private editor: Editor;
-  sceneId?: string;
-  subscription?: () => void;
+  private sceneId?: string;
+  private unsubscribe: () => void;
+  private assetsWatcher: AssetsWatcher;
 
   constructor(options: SceneSystemOptions) {
     super();
@@ -38,15 +39,15 @@ export class SceneViewer extends SceneSystem {
     this.world.data.mainActor = mainActor;
 
     this.actors = new ActorsWatcher(scene, mainActorId);
-    const assetsWatcher = new AssetsWatcher(assets);
+    this.assetsWatcher = new AssetsWatcher(assets);
     const sync = (): void => {
       const project = this.editor.getSnapshot();
-      assetsWatcher.sync(project.assets.all);
+      this.assetsWatcher.sync(project.assets.all);
       this.actors.sync(project, this.sceneId);
     };
     this.sceneId = getSavedSelectedSceneId(this.editor);
     sync();
-    this.subscription = this.editor.subscribe(sync);
+    this.unsubscribe = this.editor.subscribe(sync);
     this.world.addEventListener(EventType.SelectScene, this.handleSelectScene);
 
     world.systemApi.register(
@@ -64,7 +65,8 @@ export class SceneViewer extends SceneSystem {
       EventType.SelectScene,
       this.handleSelectScene,
     );
-    this.subscription?.();
+    this.unsubscribe();
+    this.assetsWatcher.destroy();
     this.world.systemApi.unregister(SceneViewerAPI);
   }
 

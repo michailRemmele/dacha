@@ -1,11 +1,9 @@
 jest.mock('../../../../../../../hooks', () =>
   jest.requireActual('../../../../../../../hooks/use-project'),
 );
-jest.mock('../../../../../../../providers', () =>
-  jest.requireActual('../../../../../../../providers/command-provider'),
-);
 
-import React, { FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
+import type { GameDefinition } from 'dacha';
 import { act, renderHook } from '@testing-library/react';
 
 import {
@@ -14,63 +12,54 @@ import {
   useTemplateOptions,
   useActorOptions,
 } from '../use-reference-options';
-import { CommandContext } from '../../../../../../../providers';
-import type { CommanderStore, Data } from '../../../../../../../../store';
-import { createTestStore } from '../../../../../../../../store/tests/create-test-store';
+import { EditorContext } from '../../../../../../../providers/editor-provider/editor-provider';
+import type { Editor } from '../../../../../../../../editor';
+import { createTestEditor } from '../../../../../../../../editor/tests/create-test-editor';
 
-const data = (): Data =>
-  ({
-    scenes: [
-      {
-        id: 's1',
-        name: 'Level 1',
-        actors: [
-          {
-            id: 'turret',
-            name: 'Turret Block',
-            components: [],
-            children: [
-              { id: 'tower', name: 'Tower', components: [], children: [] },
-            ],
-          },
-        ],
-      },
-      { id: 's2', name: 'Menu', actors: [] },
-    ],
-    templates: [
-      {
-        id: 'hive',
-        name: 'Hive',
-        components: [],
-        children: [
-          { id: 'hive-core', name: 'Core', components: [], children: [] },
-        ],
-      },
-      { id: 'creature', name: 'Creature', components: [], children: [] },
-    ],
-    assets: [
-      { id: 'tex', name: 'Hero', kind: 'texture', data: {} },
-      { id: 'snd', name: 'Jump', kind: 'audio', data: {} },
-    ],
-  }) as unknown as Data;
+const data = (): Partial<GameDefinition> => ({
+  scenes: [
+    {
+      id: 's1',
+      name: 'Level 1',
+      actors: [
+        {
+          id: 'turret',
+          name: 'Turret Block',
+          components: [],
+          children: [
+            { id: 'tower', name: 'Tower', components: [], children: [] },
+          ],
+        },
+      ],
+    },
+    { id: 's2', name: 'Menu', actors: [] },
+  ],
+  templates: [
+    {
+      id: 'hive',
+      name: 'Hive',
+      components: [],
+      children: [
+        { id: 'hive-core', name: 'Core', components: [], children: [] },
+      ],
+    },
+    { id: 'creature', name: 'Creature', components: [], children: [] },
+  ],
+  assets: [
+    { id: 'tex', name: 'Hero', kind: 'texture', data: {} },
+    { id: 'snd', name: 'Jump', kind: 'audio', data: {} },
+  ],
+});
 
-const wrapper = (store: CommanderStore): FC<{ children: ReactNode }> =>
+const wrapper = (editor: Editor): FC<{ children: ReactNode }> =>
   function Wrapper({ children }) {
-    const context = React.useMemo(
-      () => ({
-        store,
-      }),
-      [],
-    );
     return (
-      <CommandContext.Provider value={context}>
-        {children}
-      </CommandContext.Provider>
+      <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>
     );
   };
 
 const run = <T,>(hook: () => T): T =>
-  renderHook(hook, { wrapper: wrapper(createTestStore(data())) }).result
+  renderHook(hook, { wrapper: wrapper(createTestEditor(data())) }).result
     .current;
 
 describe('reference options', () => {
@@ -82,17 +71,17 @@ describe('reference options', () => {
   });
 
   it('renaming a template updates its label and keeps the selected ID', () => {
-    const store = createTestStore(data());
+    const editor = createTestEditor(data());
     const { result } = renderHook(useTemplateOptions, {
-      wrapper: wrapper(store),
+      wrapper: wrapper(editor),
     });
     act(() =>
-      store.editor.execute((project) =>
+      editor.execute((project) =>
         project.actors({ kind: 'template', id: 'hive' }).rename('hive', 'Nest'),
       ),
     );
     expect(result.current.options[0]).toEqual({ title: 'Nest', value: 'hive' });
-    act(() => store.editor.undo());
+    act(() => editor.undo());
     expect(result.current.options[0]).toEqual({ title: 'Hive', value: 'hive' });
   });
 

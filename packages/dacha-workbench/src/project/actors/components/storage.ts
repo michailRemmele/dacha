@@ -1,6 +1,5 @@
 import type { Published } from '../../types';
 import type { ActorOwner } from '../hierarchy';
-import { getByPath } from '../../../utils/get-by-path';
 import type { Draft } from '../../../store/store';
 
 /**
@@ -8,9 +7,14 @@ import type { Draft } from '../../../store/store';
  * override. A component added on the instance takes precedence over an
  * inherited one.
  */
-export type ComponentStorage =
+type ComponentStorage =
   | { kind: 'local' | 'added'; componentPath: string[]; fields: string[] }
-  | { kind: 'inherited'; overridePath: string[]; fields: string[] };
+  | {
+      kind: 'inherited';
+      overridePath: string[];
+      fields: string[];
+      overrides?: Readonly<Record<string, unknown>>;
+    };
 
 export function resolveComponentStorage(
   owner: Published<ActorOwner>,
@@ -30,12 +34,10 @@ export function resolveComponentStorage(
   }
 
   const overridePath = savedPath.concat('overrides', target);
-  const added = getByPath(declaration.overrides, [
-    target,
-    'addedComponents',
-    selector,
-  ]);
-  if (added) {
+  const override = Object.hasOwn(declaration.overrides, target)
+    ? declaration.overrides[target]
+    : undefined;
+  if (override?.addedComponents?.some((item) => item.name === name)) {
     const componentPath = overridePath.concat('addedComponents', selector);
 
     return {
@@ -45,8 +47,13 @@ export function resolveComponentStorage(
     };
   }
 
+  const components = override?.components;
   return {
     kind: 'inherited',
+    overrides:
+      components && Object.hasOwn(components, name)
+        ? components[name]
+        : undefined,
     overridePath,
     fields: overridePath.concat('components', name),
   };

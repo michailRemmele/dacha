@@ -21,11 +21,12 @@ test('preview rebuilds only the active scene once per publication and detaches o
     removeEventListener: jest.fn(),
     systemApi: { register: jest.fn(), unregister: jest.fn() },
   };
+  const assets = { acquire: jest.fn(), release: jest.fn() };
   const viewer = new SceneViewer({
     world,
     scene,
     mainActorId: 'main',
-    assets: { acquire: jest.fn() },
+    assets,
   } as unknown as SceneSystemOptions);
   const appended = jest.spyOn(scene, 'appendChild');
   const notify = jest.fn();
@@ -49,7 +50,12 @@ test('preview rebuilds only the active scene once per publication and detaches o
     context: { kind: 'scene' as const, id: 'village' },
     id: 'house-2/n-torch/n-fire',
   };
-  expect(editor.getSnapshot().actor(ref).transform.offset).toEqual({
+  expect(
+    editor
+      .getSnapshot()
+      .findFields({ kind: 'component', actor: ref, name: 'Transform' })!.values
+      .offset,
+  ).toEqual({
     x: 3,
     y: 4,
   });
@@ -63,6 +69,7 @@ test('preview rebuilds only the active scene once per publication and detaches o
   editor.redo();
   expect(appended).toHaveBeenCalledTimes(6);
   viewer.onSceneDestroy();
+  expect(assets.release).toHaveBeenCalledWith(assets.acquire.mock.calls[0][0]);
   editor.undo();
   expect(appended).toHaveBeenCalledTimes(6);
   expect(world.systemApi.unregister).toHaveBeenCalledTimes(1);

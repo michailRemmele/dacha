@@ -3,9 +3,7 @@ import { TemplateForm } from './template-form'
 import { ActorForm } from './actor-form'
 import { AssetForm } from './asset-form'
 
-import type { FormComponentProps, FormComponent } from './types'
-
-export type { FormComponentProps, FormComponent }
+import type { FormComponent } from './types'
 
 export const forms: Record<string, FormComponent> = {
   scene: SceneForm,

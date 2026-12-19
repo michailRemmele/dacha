@@ -5,7 +5,7 @@ import type { Data, DataValue } from '../store/types';
 import { Project, ProjectDraft, validateGame } from '../project';
 
 export class Editor {
-  readonly store: Store;
+  private readonly store: Store;
   private snapshot?: Project;
 
   constructor(game: GameDefinition) {

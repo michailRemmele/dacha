@@ -35,7 +35,7 @@ export const SettingsModal: FC = () => {
       handleEditorOpen();
     };
 
-    window.electron.onSettings(handleSettingsMessage);
+    return window.electron.onSettings(handleSettingsMessage);
   }, []);
 
   useEffect(() => {

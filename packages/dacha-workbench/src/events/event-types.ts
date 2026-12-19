@@ -26,6 +26,6 @@ export const InspectedEntityChange = 'InspectedEntityChange'
 export const SelectEntities = 'SelectEntities'
 export const SelectEntitiesChange = 'SelectEntitiesChange'
 
-export const SaveProject = 'SaveProject'
+export const ProjectSaved = 'ProjectSaved'
 
 export const ExtensionUpdated = 'ExtensionUpdated'

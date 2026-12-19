@@ -4,8 +4,7 @@ import { Button } from 'antd';
 
 import { useActor } from '../../../hooks/use-actor';
 
-import { ANIMATION_EDITOR_SCOPE } from '../../../../../../consts/scopes';
-import { CommandScopeProvider } from '../../../../../providers';
+import { HistoryScopeProvider } from '../../../../../providers';
 import { Modal } from '../../../../../components';
 import type { WidgetProps } from '../../../../../../types/widget-schema';
 
@@ -36,11 +35,11 @@ export const AnimatableWidget: FC<WidgetProps> = ({ fields }) => {
           onCancel={handleEditorClose}
           width="90%"
         >
-          <CommandScopeProvider name={ANIMATION_EDITOR_SCOPE}>
+          <HistoryScopeProvider>
             <AnimationEditorProvider actor={actor} schema={fields.schema}>
               <Editor />
             </AnimationEditorProvider>
-          </CommandScopeProvider>
+          </HistoryScopeProvider>
         </Modal>
       )}
     </div>

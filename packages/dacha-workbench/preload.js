@@ -54,9 +54,15 @@ contextBridge.exposeInMainWorld('electron', {
     ipcRenderer.on(MESSAGES.WINDOW_STATE_CHANGED, handler);
     return () => ipcRenderer.removeListener(MESSAGES.WINDOW_STATE_CHANGED, handler);
   },
-  onSave: (callback) => ipcRenderer.on(MESSAGES.SAVE, callback),
-  onSettings: (callback) =>
-    ipcRenderer.on(MESSAGES.SETTINGS, (_, ...args) => callback(...args)),
+  onSave: (callback) => {
+    ipcRenderer.on(MESSAGES.SAVE, callback);
+    return () => ipcRenderer.removeListener(MESSAGES.SAVE, callback);
+  },
+  onSettings: (callback) => {
+    const handler = (_, ...args) => callback(...args);
+    ipcRenderer.on(MESSAGES.SETTINGS, handler);
+    return () => ipcRenderer.removeListener(MESSAGES.SETTINGS, handler);
+  },
   onSwitchTheme: (callback) => {
     const handler = (_, ...args) => callback(...args);
     ipcRenderer.on(MESSAGES.SWITCH_THEME, handler);

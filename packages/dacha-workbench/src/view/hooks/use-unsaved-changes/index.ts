@@ -1,37 +1,15 @@
-import { useEffect, useContext, useRef, useState } from 'react';
+import { useEffect, useContext, useState } from 'react';
 
 import { EventType } from '../../../events';
-import { useProject } from '../use-project';
-import { useSaveProject } from '../use-save-project';
-import { EngineContext } from '../../providers';
 import { persistentStorage } from '../../../persistent-storage';
+import { saveProject } from '../../../utils/save-project';
+import { EngineContext } from '../../providers';
+import { useEditor } from '../use-editor';
 
-// Listens for project changes and notifies main process if there are any unsaved changes or not
-export const useUnsavedChanges = (): boolean => {
-  const context = useContext(EngineContext);
-
-  const game = useProject((project) => project.game);
-  const { save } = useSaveProject();
-
-  const didMountRef = useRef(false);
-  const unsavedChangesRef = useRef(false);
-  const [unsavedChanges, setUnsavedChanges] = useState(false);
-
-  useEffect(() => {
-    if (game === undefined) {
-      return;
-    }
-    if (!didMountRef.current) {
-      didMountRef.current = true;
-      return;
-    }
-
-    if (!unsavedChangesRef.current) {
-      window.electron.setUnsavedChanges(true);
-      unsavedChangesRef.current = true;
-      setUnsavedChanges(true);
-    }
-  }, [game]);
+export function useUnsavedChanges(): boolean {
+  const editor = useEditor();
+  const world = useContext(EngineContext)?.world;
+  const [unsaved, setUnsaved] = useState(false);
 
   useEffect(() => {
     const handleUnload = (): void => {
@@ -40,39 +18,37 @@ export const useUnsavedChanges = (): boolean => {
     };
 
     window.addEventListener('beforeunload', handleUnload);
-    return (): void => window.removeEventListener('beforeunload', handleUnload);
-  }, []);
+    const unsubscribe = editor.subscribe(() => setUnsaved(true));
 
-  useEffect(() => {
-    const handleBlur = (): void => {
-      persistentStorage.saveImmediately();
-      save();
+    return (): void => {
+      unsubscribe();
+      window.removeEventListener('beforeunload', handleUnload);
     };
-
-    window.addEventListener('blur', handleBlur);
-    return (): void => window.removeEventListener('blur', handleBlur);
-  }, []);
+  }, [editor]);
 
   useEffect(() => {
-    if (!context) {
-      return (): void => {};
+    window.electron.setUnsavedChanges(unsaved);
+  }, [unsaved]);
+
+  useEffect(() => {
+    if (!world) {
+      return;
     }
 
-    const { world } = context;
-
-    const handleGameStateUpdate = (): void => {
-      if (unsavedChangesRef.current) {
-        window.electron.setUnsavedChanges(false);
-        unsavedChangesRef.current = false;
-        setUnsavedChanges(false);
-      }
+    const handleBlur = (): void => {
+      persistentStorage.saveImmediately();
+      saveProject(editor, world);
     };
+    const handleSaved = (): void => setUnsaved(false);
 
-    world.addEventListener(EventType.SaveProject, handleGameStateUpdate);
+    window.addEventListener('blur', handleBlur);
+    world.addEventListener(EventType.ProjectSaved, handleSaved);
 
-    return (): void =>
-      world.removeEventListener(EventType.SaveProject, handleGameStateUpdate);
-  }, [context]);
+    return (): void => {
+      window.removeEventListener('blur', handleBlur);
+      world.removeEventListener(EventType.ProjectSaved, handleSaved);
+    };
+  }, [world, editor]);
 
-  return unsavedChanges;
-};
+  return unsaved;
+}

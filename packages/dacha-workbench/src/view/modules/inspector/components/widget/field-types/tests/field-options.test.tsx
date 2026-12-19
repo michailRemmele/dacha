@@ -3,12 +3,12 @@ import { act, render, screen } from '@testing-library/react';
 import type { GetFieldOptionsFn } from 'dacha';
 import { useFields } from '../../../../hooks/use-fields';
 import { WidgetFieldProvider } from '../../widget-field-context';
-import { createTestStore } from '../../../../../../../store/tests/create-test-store';
+import { createTestEditor } from '../../../../../../../editor/tests/create-test-editor';
 import { SelectField } from '../select';
 import { MultiSelectField } from '../multi-select';
 
 jest.mock('../../../../../../hooks/use-editor', () => ({
-  useEditor: (): typeof mockStore.editor => mockStore.editor,
+  useEditor: (): typeof mockEditor => mockEditor,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: (): unknown => ({ t: String }),
@@ -19,10 +19,11 @@ jest.mock('antd', () => ({
   ),
 }));
 
-const mockStore = createTestStore({
+const mockEditor = createTestEditor({
   scenes: [
     {
       id: 's',
+      name: 'Scene',
       actors: [{ id: 'a', templateId: 'base', name: 'Actor', overrides: {} }],
     },
   ],
@@ -36,7 +37,6 @@ const mockStore = createTestStore({
   ],
   globalOptions: [{ name: 'sorting', options: { layers: ['shared'] } }],
 });
-const path = ['scenes', 'id:s', 'actors', 'id:a'];
 
 test('select and multiselect see effective siblings and global settings after edit and undo', () => {
   const options: GetFieldOptionsFn = ({ values, globalOptions }) => {
@@ -73,14 +73,16 @@ test('select and multiselect see effective siblings and global settings after ed
   expect(screen.getAllByText('inherited,shared')).toHaveLength(2);
   act(() => screen.getByRole('button').click());
   expect(screen.getAllByText('local,shared')).toHaveLength(2);
-  expect(mockStore.get([...path, 'overrides'])).toEqual({
+  expect(mockEditor.getSnapshot().scenes.get('s').actors[0].overrides).toEqual({
     '': { components: { Choices: { mode: 'local' } } },
   });
-  act(() => mockStore.editor.undo());
+  act(() => mockEditor.undo());
   expect(screen.getAllByText('inherited,shared')).toHaveLength(2);
-  expect(mockStore.get([...path, 'overrides'])).toEqual({});
+  expect(mockEditor.getSnapshot().scenes.get('s').actors[0].overrides).toEqual(
+    {},
+  );
   act(() =>
-    mockStore.editor.execute((project) => {
+    mockEditor.execute((project) => {
       project
         .fields(
           {
@@ -97,6 +99,6 @@ test('select and multiselect see effective siblings and global settings after ed
     }),
   );
   expect(screen.getAllByText('updated,other')).toHaveLength(2);
-  act(() => mockStore.editor.undo());
+  act(() => mockEditor.undo());
   expect(screen.getAllByText('inherited,shared')).toHaveLength(2);
 });

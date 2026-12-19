@@ -2,7 +2,8 @@ import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { TemplateDefinition } from 'dacha';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
-import { createTestStore } from '../../store/tests/create-test-store';
+import type { Published } from '../../project/types';
+import { createTestEditor } from './create-test-editor';
 
 @DefineComponent({
   name: 'Spawner',
@@ -10,7 +11,7 @@ import { createTestStore } from '../../store/tests/create-test-store';
 })
 class Spawner {}
 
-const context = { walker: new ReferenceWalker([Spawner]) };
+const walker = new ReferenceWalker([Spawner]);
 
 const project = {
   templates: [
@@ -25,13 +26,13 @@ const project = {
   scenes: [],
 };
 
-const copy = (ids: string[]): TemplateDefinition[] => {
-  const store = createTestStore(project);
-  store.editor.execute((draft) => draft.templates.copy(ids, context.walker));
-  return (store.get(['templates']) as TemplateDefinition[]).slice(2);
+const copy = (ids: string[]): Published<TemplateDefinition>[] => {
+  const editor = createTestEditor(project);
+  editor.execute((draft) => draft.templates.copy(ids, walker));
+  return editor.getSnapshot().templates.all.slice(2);
 };
 
-const creatureOf = (template: TemplateDefinition): unknown =>
+const creatureOf = (template: Published<TemplateDefinition>): unknown =>
   template.components?.[0].config.creature;
 
 describe('templates copy', () => {
@@ -43,13 +44,13 @@ describe('templates copy', () => {
   });
 
   it('copies a variant and its base together while preserving relative override targets', () => {
-    const store = createTestStore(fixture);
-    store.editor.execute((draft) =>
-      draft.templates.copy(['lit-house', 'house'], context.walker),
+    const editor = createTestEditor(fixture);
+    editor.execute((draft) =>
+      draft.templates.copy(['lit-house', 'house'], walker),
     );
-    const [variant, base] = (
-      store.get(['templates']) as TemplateDefinition[]
-    ).slice(fixture.templates.length);
+    const [variant, base] = editor
+      .getSnapshot()
+      .templates.all.slice(fixture.templates.length);
     expect(base.id).not.toBe('house');
     expect(variant.id).not.toBe('lit-house');
     expect(variant.templateId).toBe(base.id);

@@ -10,11 +10,6 @@ import { InputBind } from './input-bind';
 
 import * as styles from './mouse-control.module.css';
 
-export interface EventOption {
-  title: string;
-  value: string;
-}
-
 export interface InputEventBind {
   id: string;
   event: string;
@@ -22,8 +17,6 @@ export interface InputEventBind {
   eventType: string;
   attrs: unknown[];
 }
-
-export type InputEventBindings = Record<string, Omit<InputEventBind, 'event'>>;
 
 const options = [
   'mousedown',

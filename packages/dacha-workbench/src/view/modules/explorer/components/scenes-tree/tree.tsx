@@ -27,8 +27,11 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   const selection = useContext(EntitySelectionContext);
   const editor = useEditor();
 
-  const templates = useProject((project) => project.game.templates);
-  const scenes = useProject((project) => project.scenes.all);
+  const project = useProject(
+    (snapshot) => snapshot,
+    (a, b) =>
+      a.scenes.all === b.scenes.all && a.templates.all === b.templates.all,
+  );
 
   const [selectedScene, setSelectedScene] = useState<string | undefined>(() =>
     getSavedSelectedSceneId(editor),
@@ -36,16 +39,14 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
 
   useEffect(() => {
     const handleSceneChange = (event: SelectSceneEvent): void => {
-      if (event.sceneId !== selectedScene) {
-        setSelectedScene(event.sceneId);
-      }
+      setSelectedScene(event.sceneId);
     };
 
     world.addEventListener(EventType.SelectScene, handleSceneChange);
 
     return (): void =>
       world.removeEventListener(EventType.SelectScene, handleSceneChange);
-  }, [selectedScene]);
+  }, [world]);
 
   const inactiveSelectedSceneId = useMemo(() => {
     return selectedScene &&
@@ -57,8 +58,8 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   }, [selectedScene, selection]);
 
   const treeData = useMemo(
-    () => parseScenes(scenes, inactiveSelectedSceneId, templates),
-    [scenes, inactiveSelectedSceneId, templates],
+    () => parseScenes(project, inactiveSelectedSceneId),
+    [project, inactiveSelectedSceneId],
   );
 
   const { t } = useTranslation();

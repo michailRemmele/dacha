@@ -13,7 +13,7 @@ import { getSavedSelectedSceneId } from '../../../../../utils/get-saved-selected
 import { getGridStep } from '../../../../../utils/grid'
 import { EngineContext } from '../../../../providers'
 import { EventType } from '../../../../../events'
-import { useStore } from '../../../../hooks/use-store'
+import { useEditor } from '../../../../hooks/use-editor'
 import type { SelectSceneEvent } from '../../../../../events'
 
 import { getGridSection } from './utils'
@@ -23,10 +23,10 @@ const DELAY = 50
 
 export const CanvasCoordinates: FC = () => {
   const { world } = useContext(EngineContext)
-  const store = useStore()
+  const editor = useEditor()
 
   const [isCursor, setIsCursor] = useState(false)
-  const [isScene, setIsScene] = useState(Boolean(getSavedSelectedSceneId(store.editor)))
+  const [isScene, setIsScene] = useState(() => Boolean(getSavedSelectedSceneId(editor)))
 
   const [cursorX, setCursorX] = useState(0)
   const [cursorY, setCursorY] = useState(0)

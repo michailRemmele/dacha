@@ -1,6 +1,6 @@
 import { ReferenceWalker, type ActorDefinition } from 'dacha';
 
-import { createTestStore } from '../../store/tests/create-test-store';
+import { createTestEditor } from './create-test-editor';
 import { relocateSelection } from '../../project/selection/references';
 import type { ExplorerRef, ActorContext } from '../../project';
 
@@ -33,6 +33,9 @@ const root = actor(from, 'root');
 const parent = actor(to, 'host/torch');
 
 const data = {
+  assets: [],
+  globalOptions: [],
+  systems: [],
   templates: [torch],
   scenes: [
     { id: 'from', name: 'From', actors: [plain('root', [plain('leaf')])] },
@@ -44,7 +47,7 @@ const data = {
 const walker = new ReferenceWalker([]);
 
 test('a local addition starts its own scope below an inherited target', () => {
-  const { editor } = createTestStore({
+  const editor = createTestEditor({
     ...data,
     templates: [torch, host, instance('variant', 'host')],
   });
@@ -71,12 +74,15 @@ test('a local addition starts its own scope below an inherited target', () => {
 });
 
 test('a draft lookup sees edits while an earlier binding keeps its values', () => {
-  const { editor } = createTestStore(data);
+  const editor = createTestEditor(data);
 
   editor.execute((draft) => {
     const actors = draft.actors(to);
     const child = actors.get('local/torch');
-    const transform = draft.actor(child.ref).transform;
+    const transform = draft.fields(
+      { kind: 'component', actor: child.ref, name: 'Transform' },
+      [],
+    );
 
     expect(child.ownerId).toBe('local');
     expect(child.owner.declaration.id).toBe('local');
@@ -87,7 +93,7 @@ test('a draft lookup sees edits while an earlier binding keeps its values', () =
 
     expect(child.actor.name).toBe('Actor');
     expect(actors.get(child.ref.id).actor.name).toBe('Edited');
-    expect(transform.offset).toEqual({ x: 4, y: 7 });
+    expect(transform.get('offset')).toEqual({ x: 4, y: 7 });
   });
 });
 
@@ -96,29 +102,24 @@ test.each([true, false])(
   (before) => {
     const animated = plain('root');
     animated.components!.push({ name: 'Animatable', config: { states: [] } });
-    const store = createTestStore({
+    const editor = createTestEditor({
       ...data,
       scenes: [{ ...data.scenes[0], actors: [animated] }, data.scenes[1]],
     });
-    const original = ['scenes', 'id:from', 'actors', 'id:root'];
-    const moved = [
-      'scenes',
-      'id:to',
-      'actors',
-      'id:host',
-      'overrides',
-      '',
-      'addedChildren',
-      'id:root',
-    ];
-    const field = ['components', 'name:Animatable', 'config', 'states'];
-    const { editor } = store;
+    const states = (context: ActorContext): unknown =>
+      editor.getSnapshot().findFields({
+        kind: 'component',
+        actor: { context, id: 'root' },
+        name: 'Animatable',
+      })?.values.states;
 
     editor.execute((draft) =>
       draft.transfer('move', [root], actor(to, 'host'), walker),
     );
 
-    expect(store.get(moved.concat('name'))).toBe('Actor 2');
+    expect(editor.getSnapshot().actors(to).get('root').actor.name).toBe(
+      'Actor 2',
+    );
 
     if (!before) {
       editor.undo();
@@ -146,18 +147,21 @@ test.each([true, false])(
     for (let i = 0; i < 2; i++) {
       editor.undo();
 
-      expect(store.get(original.concat(field))).toEqual(['walk']);
-      expect(store.get(moved.slice(0, 6))).toBeUndefined();
+      expect(states(from)).toEqual(['walk']);
+      expect(editor.getSnapshot().scenes.get('to')).toEqual(data.scenes[1]);
+      expect(editor.getSnapshot().actors(from).get('root').actor.name).toBe(
+        'Actor',
+      );
 
       editor.redo();
 
-      expect(store.get(moved.concat(field))).toEqual(['walk']);
+      expect(states(to)).toEqual(['walk']);
     }
   },
 );
 
 test('rejects a collision, missing source or inherited source as a group', () => {
-  const { editor } = createTestStore(data);
+  const editor = createTestEditor(data);
   const project = editor.getSnapshot();
 
   for (const extra of [
@@ -176,18 +180,16 @@ test('rejects a collision, missing source or inherited source as a group', () =>
     expect(editor.getSnapshot()).toBe(project);
   }
 
-  const collision = createTestStore({
+  const collision = createTestEditor({
     ...data,
     scenes: [data.scenes[0], { ...data.scenes[1], actors: [plain('leaf')] }],
   });
 
-  expect(collision.editor.getSnapshot().canTransfer('move', [root], to)).toBe(
-    false,
-  );
+  expect(collision.getSnapshot().canTransfer('move', [root], to)).toBe(false);
 });
 
 test('mixed scene and actor removal filters descendants and resets the start scene once', () => {
-  const { editor } = createTestStore(data);
+  const editor = createTestEditor(data);
 
   editor.execute((draft) =>
     draft.remove([root, from, parent, actor(to, 'local')]),
@@ -213,7 +215,7 @@ test('the preview excludes instances removed explicitly or with their scene', ()
       { ...data.scenes[1], actors: [host, instance('last')] },
     ],
   };
-  const { editor } = createTestStore(initial);
+  const editor = createTestEditor(initial);
   const refs = [template('torch'), from, actor(to, 'host')];
   const project = editor.getSnapshot();
   const preview = project.planRemoval(refs);
@@ -231,12 +233,12 @@ test('the preview excludes instances removed explicitly or with their scene', ()
 
   expect(editor.getSnapshot().startSceneId).toBeNull();
   expect(editor.getSnapshot().scenes.find('from')).toBeUndefined();
-  expect(editor.getSnapshot().actors(to).all).toEqual([]);
+  expect(editor.getSnapshot().actors(to).roots).toEqual([]);
   expect(editor.getSnapshot().templates.all).toEqual([]);
 
   editor.undo();
 
-  expect(editor.getSnapshot().game).toEqual(initial);
+  expect(editor.getSnapshot().game).toEqual(project.game);
 });
 
 test('stale additions participate in cycles and cascade, nested removals count once', () => {
@@ -250,7 +252,7 @@ test('stale additions participate in cycles and cascade, nested removals count o
     }),
   ];
   const initial = { ...data, templates };
-  const { editor } = createTestStore(initial);
+  const editor = createTestEditor(initial);
   const refs: ExplorerRef[] = [template('torch')];
   const project = editor.getSnapshot();
 
@@ -287,7 +289,7 @@ test('stale additions participate in cycles and cascade, nested removals count o
 
   editor.undo();
 
-  expect(editor.getSnapshot().game).toEqual(initial);
+  expect(editor.getSnapshot().game).toEqual(project.game);
 
   editor.redo();
 
@@ -304,7 +306,7 @@ test('restore only exposes direct local markers and revert reveals the current b
     templates: [base, variant],
     scenes: [{ ...data.scenes[0], actors: [instance('a', 'v')] }],
   };
-  const { editor } = createTestStore(initial);
+  const editor = createTestEditor(initial);
   const context = template('v');
   const project = editor.getSnapshot();
 
@@ -337,14 +339,14 @@ test('restore only exposes direct local markers and revert reveals the current b
   editor.undo();
   editor.undo();
 
-  expect(editor.getSnapshot().game).toEqual(initial);
+  expect(editor.getSnapshot().game).toEqual(project.game);
 });
 
 test('restore with colliding local additions rolls back without publishing', () => {
   const hidden = instance('a', 'torch', {
     torch: { removed: true, addedChildren: [plain('duplicate')] },
   });
-  const { editor } = createTestStore({
+  const editor = createTestEditor({
     ...data,
     scenes: [{ ...data.scenes[0], actors: [hidden, plain('duplicate')] }],
   });
@@ -360,7 +362,7 @@ test('restore with colliding local additions rolls back without publishing', () 
 });
 
 test('a drop moves local additions in selection order, preserves subtrees and maps all descendants', () => {
-  const { editor } = createTestStore(data);
+  const editor = createTestEditor(data);
   const local = actor(to, 'local');
   const selection = [actor(from, 'leaf'), root, local];
   const target = actor(to, 'host/constructor');
@@ -403,7 +405,7 @@ test('a drop moves local additions in selection order, preserves subtrees and ma
 });
 
 test('one removal hides an inherited child and deletes a local sibling with one undo', () => {
-  const { editor } = createTestStore(data);
+  const editor = createTestEditor(data);
 
   editor.execute((draft) =>
     draft.remove([actor(to, 'local'), actor(to, 'host/constructor')]),
@@ -436,9 +438,9 @@ test('cascade restores order and the latest independent edit to a surviving sibl
       },
     ],
   };
-  const store = createTestStore(initial);
+  const editor = createTestEditor(initial);
   const refs = [template('torch')];
-  const { editor } = store;
+
   const plan = editor.getSnapshot().planRemoval(refs);
   const notify = jest.fn();
   editor.subscribe(notify);

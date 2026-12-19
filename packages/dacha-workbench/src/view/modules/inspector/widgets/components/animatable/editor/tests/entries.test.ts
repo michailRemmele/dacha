@@ -1,5 +1,5 @@
 import type { Editor } from '../../../../../../../../editor';
-import { createTestStore } from '../../../../../../../../store/tests/create-test-store';
+import { createTestEditor } from '../../../../../../../../editor/tests/create-test-editor';
 import {
   createFields,
   type Fields,
@@ -14,7 +14,7 @@ test.each(['frames', 'transitions'])(
       const items = index === 0 ? rows : [];
       return { id, timeline: { frames: items }, transitions: items };
     });
-    const { editor } = createTestStore({
+    const editor = createTestEditor({
       systems: [{ name: 'Machine', options: { initialState: 'a', states } }],
     });
     const owner = { kind: 'system', name: 'Machine' } as const;
@@ -92,7 +92,7 @@ function openMachine(): {
   modal: ReturnType<Editor['openScope']>;
   read: () => Options;
 } {
-  const { editor } = createTestStore({
+  const editor = createTestEditor({
     systems: [{ name: 'Machine', options }],
   });
   const owner = { kind: 'system', name: 'Machine' } as const;

@@ -31,7 +31,7 @@ export class TemplateToolSystem extends SceneSystem {
   private cursor?: Point;
   private preview?: Actor;
 
-  private unsubscribeStore: () => void;
+  private unsubscribeTemplates: () => void;
 
   constructor(options: SceneSystemOptions) {
     super();
@@ -65,7 +65,7 @@ export class TemplateToolSystem extends SceneSystem {
     );
     this.world.addEventListener(EventType.SelectTool, this.handleSelectTool);
     let previous = this.editor.getSnapshot().templates.all;
-    this.unsubscribeStore = this.editor.subscribe(() => {
+    this.unsubscribeTemplates = this.editor.subscribe(() => {
       const templates = this.editor.getSnapshot().templates.all;
       if (previous !== templates) {
         previous = templates;
@@ -96,7 +96,7 @@ export class TemplateToolSystem extends SceneSystem {
       this.handleAddFromTemplate,
     );
     this.world.removeEventListener(EventType.SelectTool, this.handleSelectTool);
-    this.unsubscribeStore();
+    this.unsubscribeTemplates();
     this.deletePreview();
   }
 

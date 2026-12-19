@@ -1,4 +1,3 @@
-export { checkDependency } from './check-dependency';
 export {
   resolveFieldInitialValue,
   fillMissingFields,

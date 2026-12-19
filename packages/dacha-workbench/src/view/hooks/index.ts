@@ -1,7 +1,5 @@
 export { useExtension } from './use-extension';
-export { useStore } from './use-store';
 export { useEditor } from './use-editor';
-export { useSaveProject } from './use-save-project';
 export { useTreeKeys } from './use-tree-keys';
 export { useUnsavedChanges } from './use-unsaved-changes';
 export { useSchemas } from './use-schemas';

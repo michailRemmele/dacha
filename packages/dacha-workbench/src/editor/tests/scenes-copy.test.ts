@@ -2,7 +2,8 @@ import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { ActorDefinition, SceneDefinition } from 'dacha';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
-import { createTestStore } from '../../store/tests/create-test-store';
+import type { Published } from '../../project/types';
+import { createTestEditor } from './create-test-editor';
 
 @DefineComponent({
   name: 'Wire',
@@ -40,15 +41,13 @@ const project = {
   templates: [],
 };
 
-const LEVEL_ACTORS = ['scenes', 'id:level', 'actors'];
-
-const wire = (actor: ActorDefinition): Record<string, unknown> =>
+const wire = (actor: Published<ActorDefinition>): Record<string, unknown> =>
   actor.components?.[0].config ?? {};
 
-const copyActors = (ids: string[]): ActorDefinition[] => {
-  const store = createTestStore(project);
+const copyActors = (ids: string[]): Published<ActorDefinition>[] => {
+  const editor = createTestEditor(project);
   const level = { kind: 'scene', id: 'level' } as const;
-  store.editor.execute((draft) =>
+  editor.execute((draft) =>
     draft.transfer(
       'copy',
       ids.map((id) => ({ kind: 'actor', ref: { context: level, id } })),
@@ -56,7 +55,7 @@ const copyActors = (ids: string[]): ActorDefinition[] => {
       context.walker,
     ),
   );
-  return (store.get(LEVEL_ACTORS) as ActorDefinition[]).slice(2);
+  return editor.getSnapshot().scenes.get(level.id).actors.slice(2);
 };
 
 describe('scenes copy', () => {
@@ -79,13 +78,13 @@ describe('scenes copy', () => {
     source.overrides![target]!.addedComponents = [
       { name: 'Wire', config: { doors } },
     ];
-    const actorsPath = ['scenes', 'id:village', 'actors'];
-    const store = createTestStore({
+
+    const editor = createTestEditor({
       scenes: [scene],
       templates: fixture.templates,
     });
     const village = { kind: 'scene', id: scene.id } as const;
-    store.editor.execute((draft) =>
+    editor.execute((draft) =>
       draft.transfer(
         'copy',
         [{ kind: 'actor', ref: { context: village, id: 'house-1' } }],
@@ -94,7 +93,7 @@ describe('scenes copy', () => {
       ),
     );
 
-    const actors = store.get(actorsPath) as ActorDefinition[];
+    const actors = editor.getSnapshot().scenes.get(scene.id).actors;
     const copy = actors[2];
     const edit = copy.overrides![target]!;
     const added = edit.addedChildren![0];
@@ -107,10 +106,12 @@ describe('scenes copy', () => {
       doors[2],
     ]);
     const expected = structuredClone(actors);
-    store.editor.undo();
-    expect(store.get(actorsPath)).toEqual(scene.actors);
-    store.editor.redo();
-    expect(store.get(actorsPath)).toEqual(expected);
+    editor.undo();
+    expect(editor.getSnapshot().scenes.get(scene.id).actors).toEqual(
+      scene.actors,
+    );
+    editor.redo();
+    expect(editor.getSnapshot().scenes.get(scene.id).actors).toEqual(expected);
   });
 
   it('keeps a reference to an actor that was not copied', () => {
@@ -129,7 +130,7 @@ test('one copy allocates independent IDs for identical branches in two scenes', 
         ? []
         : [wired('lever', { door: 'door' }), wired('door', { door: 'lever' })],
   }));
-  const store = createTestStore({ templates: [], scenes });
+  const editor = createTestEditor({ templates: [], scenes });
   const target = { kind: 'scene', id: 'c' } as const;
   const refs = ['a', 'b'].flatMap((scene) =>
     ['lever', 'door'].map(
@@ -140,7 +141,7 @@ test('one copy allocates independent IDs for identical branches in two scenes', 
         }) as const,
     ),
   );
-  const { editor } = store;
+
   editor.execute((draft) =>
     draft.transfer('copy', refs, target, context.walker),
   );
@@ -169,7 +170,7 @@ test('copying a definition preserves local IDs, copying a branch renews them in 
       doors: ['tree', 'tree/tree', 'tree/tree/nested', 'outside/tree'],
     }),
   );
-  const { editor } = createTestStore({ templates: [tree], scenes: [] });
+  const editor = createTestEditor({ templates: [tree], scenes: [] });
   const target = { kind: 'template', id: 'tree' } as const;
   const source = {
     kind: 'actor',

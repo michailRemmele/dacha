@@ -2,7 +2,6 @@ import { ActorCreator, type Actor, type Scene } from 'dacha';
 
 import type { Project } from '../../../../project';
 import type { ActorHierarchy } from '../../../../project/actors/hierarchy';
-import { getTemplateResolver } from '../../../../utils/get-template-resolver';
 import { ALLOWED_COMPONENTS } from '../consts';
 import { filterPreviewComponents, removeAllChildren } from '../utils';
 
@@ -27,8 +26,7 @@ export class ActorsWatcher {
   }
 
   createTemplatePreview(project: Project, templateId: string): Actor {
-    const resolver = getTemplateResolver(project.game.templates);
-    const actor = resolver.resolveInstance(templateId, crypto.randomUUID());
+    const actor = project.resolveInstance(templateId, crypto.randomUUID());
     return this.actorCreator.create(filterPreviewComponents(actor));
   }
 

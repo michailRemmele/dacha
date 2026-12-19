@@ -1,11 +1,4 @@
-import React, {
-  useState,
-  useMemo,
-  useEffect,
-  useContext,
-  FC,
-  ReactElement,
-} from 'react';
+import React, { useState, useMemo, useEffect, FC, ReactElement } from 'react';
 import type { UIContext, LoadUIFn } from 'dacha';
 import {
   Engine,
@@ -26,13 +19,8 @@ import {
   Audio,
   BitmapFont,
 } from 'dacha';
-import {
-  type Sorting,
-  type SortingOrder,
-  type SortingLayer,
-} from 'dacha/renderer';
 
-import { CommandContext } from '../command-provider';
+import { useEditor } from '../../hooks/use-editor';
 import { createEditorGameDefinition } from '../../../engine/config';
 import {
   ProjectLoader,
@@ -61,22 +49,14 @@ export const EngineContext = React.createContext<UIContext>({} as UIContext);
 export const EngineProvider: FC<EngineProviderProps> = ({
   children,
 }): ReactElement => {
-  const { store } = useContext(CommandContext);
+  const editor = useEditor();
 
   const [context, setContext] = useState<UIContext>();
-
-  const sorting = useMemo<Sorting>(() => {
-    const projectSorting = store.editor.getSnapshot().settings.find('sorting');
-    return {
-      order: (projectSorting?.options?.order ?? 'bottomRight') as SortingOrder,
-      layers: (projectSorting?.options?.layers ?? []) as SortingLayer[],
-    };
-  }, []);
 
   const editorEngine = useMemo(
     () =>
       new Engine({
-        game: createEditorGameDefinition({ sorting, store }),
+        game: createEditorGameDefinition(editor.getSnapshot()),
         systems: [
           MouseInputSystem,
           MouseControlSystem,
@@ -89,7 +69,7 @@ export const EngineProvider: FC<EngineProviderProps> = ({
               }),
           }),
           Renderer,
-          ProjectLoader.with({ store }),
+          ProjectLoader.with({ editor }),
           SceneViewer,
           ToolManager,
           ZoomToolSystem,
@@ -117,11 +97,12 @@ export const EngineProvider: FC<EngineProviderProps> = ({
         ],
         assets: [Texture, Audio, BitmapFont],
       }),
-    [sorting],
+    [editor],
   );
 
   useEffect(() => {
     void editorEngine.play();
+    return (): void => editorEngine.stop();
   }, [editorEngine]);
 
   return (

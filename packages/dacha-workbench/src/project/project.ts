@@ -1,5 +1,6 @@
 import type {
   TemplateDefinition,
+  ResolvedActorDefinition,
   GameDefinition,
   SceneDefinition,
   AssetDefinition,
@@ -7,6 +8,7 @@ import type {
   GlobalOption,
 } from 'dacha';
 
+import { getTemplateResolver } from '../utils/get-template-resolver';
 import { removedComponents } from './actors/components/edit';
 import {
   resolveFields,
@@ -27,11 +29,6 @@ import {
   requireHierarchy,
   type ActorHierarchy,
 } from './actors/hierarchy';
-import {
-  readTransform,
-  type TransformValues,
-} from './actors/components/transform';
-
 import type { ExplorerRef } from './selection/references';
 import {
   resolveSources,
@@ -82,6 +79,14 @@ export class Project {
     return requireHierarchy(this.game, context);
   }
 
+  /** Resolve a temporary instance without inserting it into a scene. */
+  resolveInstance(templateId: string, id: string): ResolvedActorDefinition {
+    return getTemplateResolver(this.templates.all).resolveInstance(
+      templateId,
+      id,
+    );
+  }
+
   /** Effective fields and local authorship in this revision, if the owner still exists. */
   findFields(owner: FieldOwner): FieldSnapshot | undefined {
     const source = resolveFields(this.game, owner);
@@ -90,17 +95,6 @@ export class Project {
     }
     const { values, overrides, added } = source;
     return { values, overrides, added };
-  }
-
-  findTransform({ context, id }: ActorRef): TransformValues | undefined {
-    const binding = this.findActors(context)?.find(id);
-    if (binding) {
-      return readTransform(binding.actor);
-    }
-  }
-
-  actor({ context, id }: ActorRef): { readonly transform: TransformValues } {
-    return { transform: readTransform(this.actors(context).get(id).actor) };
   }
 
   /**

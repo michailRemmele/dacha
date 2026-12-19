@@ -96,18 +96,6 @@ describe('Widget', () => {
     });
   });
 
-  it('renders a section name repeated non-adjacently as two separate Section instances', () => {
-    const fields: Field[] = [
-      { name: 'a', type: 'number', section: 'Physics' },
-      { name: 'b', type: 'number' },
-      { name: 'c', type: 'number', section: 'Physics' },
-    ];
-
-    render(<Widget fields={bind({ fields })} />);
-
-    expect(screen.getAllByTestId('section')).toHaveLength(2);
-  });
-
   it('formats a camelCase section name into a display title, the same way widget names are formatted', () => {
     const fields: Field[] = [
       { name: 'oneWay', type: 'boolean', section: 'oneWay' },

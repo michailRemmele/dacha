@@ -143,7 +143,7 @@ export const Tree = <T,>({
   }, []);
 
   const handleSelect = useCallback<SelectFn<ItemNode<T>>>(
-    (keys, info) => {
+    (_keys, info) => {
       const { selectedNodes, node } = info;
 
       const selected = selectedNodes.flatMap((item) =>

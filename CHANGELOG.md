@@ -14,6 +14,8 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Workbench clears the unsaved changes indicator after saving when the window loses focus.
+
 - The animation editor clears the initial state when you delete it. Frames
   and transitions stay individually selectable when moved into a copied state.
 - The starter project's TypeScript configuration supports TSX widgets.

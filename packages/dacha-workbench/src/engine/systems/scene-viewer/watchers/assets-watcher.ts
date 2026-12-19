@@ -2,13 +2,18 @@ import type { Assets, AssetDefinition } from 'dacha';
 
 type AssetsLike = Pick<
   Assets,
-  'register' | 'unregister' | 'hasKind' | 'acquire'
+  'register' | 'unregister' | 'hasKind' | 'acquire' | 'release'
 >;
 
 export class AssetsWatcher {
   private previous?: readonly AssetDefinition[];
   private synced = new Map<string, AssetDefinition>();
+
   constructor(private assets: AssetsLike) {}
+
+  destroy(): void {
+    this.assets.release(this);
+  }
 
   sync(configs: readonly AssetDefinition[]): void {
     if (configs === this.previous) {

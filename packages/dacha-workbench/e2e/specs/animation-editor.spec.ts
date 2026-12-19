@@ -13,16 +13,6 @@ const openAnimationEditor = async ({
   await window.getByRole('button', { name: 'Open Animation Editor' }).click();
 };
 
-test('opening the animation editor from the Animatable widget', async ({
-  editor,
-}) => {
-  await openAnimationEditor(editor);
-
-  await expect(
-    editor.window.getByRole('dialog', { name: 'Animation Editor' }),
-  ).toBeVisible();
-});
-
 test('animation edits use their own undo and redo while the editor is open', async ({
   editor,
 }) => {

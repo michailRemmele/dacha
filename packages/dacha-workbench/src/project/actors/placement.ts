@@ -1,6 +1,7 @@
 import {
   Transform,
   type ActorDefinition,
+  type Point,
   type TemplateDefinition,
 } from 'dacha';
 
@@ -12,7 +13,6 @@ import { uuid } from '../../utils/uuid';
 import type { Published } from '../types';
 
 import { getChildListPath, type ActorHierarchy } from './hierarchy';
-import type { Offset } from './components/transform';
 
 export function createActorDefinition(name: string): ActorDefinition {
   return { id: uuid(), name, children: [], components: [getTransformConfig()] };
@@ -20,7 +20,7 @@ export function createActorDefinition(name: string): ActorDefinition {
 
 export function createTemplateInstance(
   template: Published<TemplateDefinition>,
-  offset?: Offset,
+  offset?: Readonly<Point>,
 ): ActorDefinition {
   const instance = {
     id: uuid(),

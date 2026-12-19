@@ -1,7 +1,7 @@
 import type { TemplateDefinition } from 'dacha';
 import { ReferenceWalker } from 'dacha';
 
-import { createTestStore } from '../../store/tests/create-test-store';
+import { createTestEditor } from './create-test-editor';
 
 const template = (
   id: string,
@@ -38,7 +38,8 @@ const hand = {
 } as const;
 
 test('moving within a definition preserves descendants and instances', () => {
-  const { editor } = createTestStore(project);
+  const editor = createTestEditor(project);
+  const before = editor.getSnapshot().game;
 
   editor.execute((draft) =>
     draft.transfer('move', [weapon], hand, new ReferenceWalker([])),
@@ -55,11 +56,11 @@ test('moving within a definition preserves descendants and instances', () => {
   ).toBe('enemy-1/weapon');
 
   editor.undo();
-  expect(editor.getSnapshot().game).toEqual(project);
+  expect(editor.getSnapshot().game).toEqual(before);
 });
 
 test('rejects moving between templates and nesting in self', () => {
-  const snapshot = createTestStore(project).editor.getSnapshot();
+  const snapshot = createTestEditor(project).getSnapshot();
 
   expect(
     snapshot.canTransfer('move', [weapon], { kind: 'template', id: 'boss' }),
