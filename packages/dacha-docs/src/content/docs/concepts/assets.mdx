@@ -20,7 +20,8 @@ Each asset has an `id`, a `name`, a `kind` and `data`:
 The `kind` names the class that describes the asset. There are two families of kinds.
 
 - **Media** kinds point to a file. The engine has three: `texture`, `audio` and `bitmapFont`.
-- **Data** kinds hold only fields. Use them for things that are not actors, such as items,
+- **Data** kinds hold only fields. The built-in `animation` kind stores an
+  [animation state machine](/systems/animation/). You can also define kinds for items,
   quests or lines of dialogue.
 
 ## Loading
@@ -72,13 +73,16 @@ A data kind extends `Asset`. Describe its fields with `@DefineField`, as you do 
 ```ts
 import { Asset, DefineAsset, DefineField } from 'dacha';
 
-@DefineAsset({ name: 'item' })
+@DefineAsset({ name: 'item', icon: 'Star' })
 export default class Item extends Asset {
   @DefineField() title!: string;
   @DefineField({ initialValue: 1 }) maxStack!: number;
   @DefineField({ type: 'asset', kind: 'texture' }) icon!: string;
 }
 ```
+
+The optional `icon` names a [Gravity UI icon](https://gravity-ui.com/icons).
+Workbench shows it in the Assets tree and the *Add New Asset* menu.
 
 A media kind extends `MediaAsset`. It fetches its file and returns the resource in
 `fetchResource`. If the resource needs cleanup, free it in `disposeResource`:

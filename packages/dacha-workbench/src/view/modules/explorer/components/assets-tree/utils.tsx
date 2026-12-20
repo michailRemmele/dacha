@@ -1,29 +1,25 @@
 import type { ReactElement } from 'react';
 import type { AssetDefinition } from 'dacha';
-import { FileCode, VolumeLow, Picture, Font } from '@gravity-ui/icons';
+import { FileCode } from '@gravity-ui/icons';
 
+import type { SchemaEntry } from '../../../../../schema/collect-schemas';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
 import { getRefKey } from '../../../../../project/selection/references';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 import { Icon } from '../../../../components';
+import { resolveIcon } from '../../../../components/icon/resolve-icon';
 import { renderFolderIcon } from '../tree/render-folder-icon';
 
-export const getAssetIcon = (kind: string): ReactElement => {
-  switch (kind) {
-    case 'texture':
-      return <Icon icon={<Picture />} />;
-    case 'audio':
-      return <Icon icon={<VolumeLow />} />;
-    case 'bitmapFont':
-      return <Icon icon={<Font />} />;
-    default:
-      return <Icon icon={<FileCode />} />;
-  }
-};
+export function getAssetIcon(name?: string): ReactElement {
+  const icon = name && resolveIcon(name);
+  return <Icon icon={icon || <FileCode />} />;
+}
 
 export const parseAssets = (
   assets: readonly AssetDefinition[],
+  schemas: readonly SchemaEntry[],
 ): ExplorerDataNode[] => {
+  const icons = new Map(schemas.map(({ name, schema }) => [name, schema.icon]));
   const groups = new Map<string, AssetDefinition[]>();
 
   assets.forEach((asset) => {
@@ -42,7 +38,7 @@ export const parseAssets = (
       key: getRefKey({ kind: 'asset', id: asset.id }),
       title: asset.name,
       value: { kind: 'asset', id: asset.id },
-      icon: getAssetIcon(asset.kind),
+      icon: getAssetIcon(icons.get(kind)),
       isLeaf: true,
     })),
   }));

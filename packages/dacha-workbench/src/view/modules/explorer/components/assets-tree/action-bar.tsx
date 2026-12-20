@@ -25,7 +25,7 @@ export const ActionBar: FC = () => {
           editor.execute((project) =>
             project.assets.create(entry.name, entry.schema.fields ?? []),
           ),
-        icon: getAssetIcon(entry.name),
+        icon: getAssetIcon(entry.schema.icon),
       })),
     [assets, editor],
   );

@@ -1,6 +1,6 @@
 import type { Actor } from '../../../../engine/actor';
-import type { Substate } from '../../../components/animatable/substate';
-import type { TwoDimensionalProps } from '../../../components/animatable/two-dimensional-props';
+import type { Substate } from '../../../assets/animation/substate';
+import type { TwoDimensionalProps } from '../../../assets/animation/two-dimensional-props';
 import { MathOps } from '../../../../engine/math-lib';
 import { getValue } from '../utils';
 
@@ -15,12 +15,8 @@ export class TwoDimensionalPicker implements Picker {
     actor: Actor,
     substates: Substate[],
     props: TwoDimensionalProps,
-  ): Substate {
-    if (!substates.length) {
-      throw new Error('Can\'t pick substate, because current state doesn\'t contain any substates');
-    }
-
-    if (substates.length === 1) {
+  ): Substate | undefined {
+    if (substates.length <= 1) {
       return substates[0];
     }
 
@@ -28,7 +24,12 @@ export class TwoDimensionalPicker implements Picker {
     const y = getValue(actor, props.y) as number;
 
     let pickedSubstate = substates[0];
-    let minDistance = this.getDistance(x, pickedSubstate.x, y, pickedSubstate.y);
+    let minDistance = this.getDistance(
+      x,
+      pickedSubstate.x,
+      y,
+      pickedSubstate.y,
+    );
 
     for (let i = 1; i < substates.length; i += 1) {
       const distance = this.getDistance(x, substates[i].x, y, substates[i].y);

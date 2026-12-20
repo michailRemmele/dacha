@@ -12,6 +12,7 @@ import {
   Camera,
   KeyboardControl,
   Behaviors,
+  Animation,
   Texture,
   Animatable,
 } from 'dacha';
@@ -56,7 +57,7 @@ const engine = new Engine({
     Animatable,
     ...gameComponents,
   ],
-  assets: [Texture],
+  assets: [Texture, Animation],
 });
 
 void engine.play();

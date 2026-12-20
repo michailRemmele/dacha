@@ -10,11 +10,15 @@ import { parseAssets } from './utils';
 
 export const AssetsTree: FC = () => {
   const assets = useProject((project) => project.assets.all);
-  const treeData = useMemo(() => parseAssets(assets), [assets]);
 
   const { t } = useTranslation();
   const editor = useEditor();
   const schemas = useContext(SchemasContext);
+  const treeData = useMemo(
+    () => parseAssets(assets, schemas.assets),
+    [assets, schemas.assets],
+  );
+
   const getContextMenuItems = useCallback<TreeContextMenuItems>(
     (node) => {
       if (node?.selectable !== false) {

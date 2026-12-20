@@ -98,20 +98,23 @@ test('a draft lookup sees edits while an earlier binding keeps its values', () =
 });
 
 test.each([true, false])(
-  'move retains current states across two cycles, scope before undo %p',
+  'move retains a field edit across two cycles, scope before undo %p',
   (before) => {
-    const animated = plain('root');
-    animated.components!.push({ name: 'Animatable', config: { states: [] } });
+    const source = plain('root');
+    source.components!.push({
+      name: 'Health',
+      config: { points: 0 },
+    });
     const editor = createTestEditor({
       ...data,
-      scenes: [{ ...data.scenes[0], actors: [animated] }, data.scenes[1]],
+      scenes: [{ ...data.scenes[0], actors: [source] }, data.scenes[1]],
     });
-    const states = (context: ActorContext): unknown =>
+    const points = (context: ActorContext): unknown =>
       editor.getSnapshot().findFields({
         kind: 'component',
         actor: { context, id: 'root' },
-        name: 'Animatable',
-      })?.values.states;
+        name: 'Health',
+      })?.values.points;
 
     editor.execute((draft) =>
       draft.transfer('move', [root], actor(to, 'host'), walker),
@@ -132,11 +135,11 @@ test.each([true, false])(
           {
             kind: 'component',
             actor: { context: before ? to : from, id: 'root' },
-            name: 'Animatable',
+            name: 'Health',
           },
           [],
         )
-        .set('states', ['walk']),
+        .set('points', 40),
     );
     modal.close();
 
@@ -147,7 +150,7 @@ test.each([true, false])(
     for (let i = 0; i < 2; i++) {
       editor.undo();
 
-      expect(states(from)).toEqual(['walk']);
+      expect(points(from)).toBe(40);
       expect(editor.getSnapshot().scenes.get('to')).toEqual(data.scenes[1]);
       expect(editor.getSnapshot().actors(from).get('root').actor.name).toBe(
         'Actor',
@@ -155,7 +158,7 @@ test.each([true, false])(
 
       editor.redo();
 
-      expect(states(to)).toEqual(['walk']);
+      expect(points(to)).toBe(40);
     }
   },
 );

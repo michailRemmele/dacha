@@ -4,7 +4,7 @@ import { Icon } from '../../../../components';
 import { getEntityColorHue } from '../../../../../utils/component-color';
 import { cx } from '../../../../../utils/cx';
 
-import { resolveIcon } from './resolve-icon';
+import { resolveIcon } from '../../../../components/icon/resolve-icon';
 import * as styles from './entity-icon.module.css';
 
 export interface EntityIconProps {

@@ -1,10 +1,4 @@
-import {
-  type Field,
-  type GameDefinition,
-  getSchema,
-  Collider,
-  ReferenceWalker,
-} from 'dacha';
+import { type Field, type GameDefinition, getSchema, Collider } from 'dacha';
 import { Editor } from '..';
 import { createFields, type Fields } from '../../project/fields';
 
@@ -46,7 +40,6 @@ function setup(type = 'box', radius?: number): Editor {
             name: 'Collider',
             config: { type, ...(radius === undefined ? {} : { radius }) },
           },
-          { name: 'Animatable', config: { initialState: '', states: [] } },
           {
             name: 'KeyboardControl',
             config: {
@@ -78,7 +71,6 @@ function bind(
   name: string,
   schema: Field[] = [],
   target = actor,
-  history: Pick<Editor, 'execute'> = editor,
 ): Fields {
   const owner = { kind: 'component', actor: target, name } as const;
   const source = editor.getSnapshot().findFields(owner);
@@ -86,7 +78,7 @@ function bind(
     throw new Error('Missing component');
   }
   return createFields(source, owner, { fields: schema }, (action) =>
-    history.execute(action),
+    editor.execute(action),
   );
 }
 
@@ -255,114 +247,6 @@ test('a replacement owns full values and restore reveals the original patch', ()
   });
   expect(bind(editor, 'Health').values.points).toBe(88);
 });
-
-test.each(['a', 'plain'])(
-  'redo addition keeps the last modal edit on %s',
-  (id) => {
-    const editor = setup();
-    if (id === 'a') {
-      editor.execute((p) =>
-        p.actors(context).components(id).remove('Animatable'),
-      );
-    }
-    editor.execute((p) =>
-      p
-        .actors(context)
-        .components(id)
-        .add('Animatable', [
-          { name: 'states', type: 'data', initialValue: [] },
-        ]),
-    );
-    const modal = editor.openScope();
-    const fields = bind(editor, 'Animatable', [], { context, id }, modal);
-    fields.get('states').append({ id: 'idle' });
-    modal.close();
-    const next = editor.openScope();
-    expect(() => fields.get('states').append({ id: 'late' })).toThrow(
-      /Inactive/,
-    );
-    next.undo();
-    next.close();
-    editor.undo();
-    editor.redo();
-    expect(
-      bind(editor, 'Animatable', [], { context, id }).values.states,
-    ).toEqual([{ id: 'idle' }]);
-  },
-);
-
-test.each([true, false])(
-  'shared override survives modal edits before first undo %p',
-  (before) => {
-    const editor = setup();
-    bind(editor, 'Health').get('armor').set(10);
-    if (!before) {
-      editor.undo();
-    }
-    const modal = editor.openScope();
-    bind(editor, 'Animatable', [], actor, modal)
-      .get('states')
-      .append({ id: 'idle' });
-    modal.close();
-    if (before) {
-      editor.undo();
-    }
-    const states = (): unknown => bind(editor, 'Animatable').values.states;
-    expect(states()).toEqual([{ id: 'idle' }]);
-    editor.redo();
-    expect(bind(editor, 'Health').values.armor).toBe(10);
-    expect(states()).toEqual([{ id: 'idle' }]);
-    editor.undo();
-    expect(states()).toEqual([{ id: 'idle' }]);
-  },
-);
-
-test.each(['create', 'copy'])(
-  'redo after %s restores the edited machine and actor ID',
-  (operation) => {
-    const editor = setup();
-    let id = '';
-    editor.execute((project) => {
-      if (operation === 'create') {
-        id = project.actors(context).create('Animated');
-        project
-          .actors(context)
-          .components(id)
-          .add('Animatable', [
-            { name: 'states', type: 'data', initialValue: [] },
-          ]);
-      } else {
-        project.transfer(
-          'copy',
-          [{ kind: 'actor', ref: actor }],
-          context,
-          new ReferenceWalker([]),
-        );
-      }
-    });
-    if (operation === 'copy') {
-      id = editor.getSnapshot().actors(context).roots.at(-1)!.id;
-      expect(id).not.toBe(actor.id);
-    }
-
-    const modal = editor.openScope();
-    const fields = bind(editor, 'Animatable', [], { context, id }, modal);
-    fields.edit((draft) => {
-      draft.set('states', [{ id: 'walk' }]);
-      draft.set('initialState', 'walk');
-    });
-    modal.close();
-    for (let i = 0; i < 2; i++) {
-      editor.undo();
-      expect(editor.getSnapshot().actors(context).find(id)).toBeUndefined();
-      editor.redo();
-      expect(bind(editor, 'Animatable', [], { context, id }).values).toEqual({
-        initialState: 'walk',
-        states: [{ id: 'walk' }],
-      });
-    }
-  },
-);
 
 test('revert reads the latest base and undo preserves the previous override', () => {
   const editor = setup();

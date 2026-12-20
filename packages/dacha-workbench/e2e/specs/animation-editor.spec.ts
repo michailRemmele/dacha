@@ -3,15 +3,62 @@ import type { Editor } from '../pages/editor';
 
 const openAnimationEditor = async ({
   explorer,
-  inspector,
   window,
 }: Editor): Promise<void> => {
-  await explorer.openTab('Templates');
-  await explorer.select('player');
-
-  await inspector.header('Animatable').click();
+  await explorer.openTab('Assets');
+  await explorer.expand('Animation');
+  await explorer.select('Player animation');
   await window.getByRole('button', { name: 'Open Animation Editor' }).click();
 };
+
+test.describe('empty project', () => {
+  test.use({
+    game: {
+      startSceneId: 's',
+      scenes: [{ id: 's', name: 'Empty', actors: [] }],
+      assets: [],
+      templates: [],
+      systems: [],
+      globalOptions: [],
+    },
+  });
+
+  test('redo restores a copied animation with its latest edits', async ({
+    editor,
+  }) => {
+    const { explorer, window } = editor;
+    await explorer.openTab('Assets');
+    await explorer.addAsset('Animation');
+    await explorer.selectBranch(['Animation', 'animation']);
+    const open = window.getByRole('button', { name: 'Open Animation Editor' });
+    const dialog = window.getByRole('dialog', { name: 'Animation Editor' });
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    await open.click();
+    await dialog.getByTitle('Add New State').click();
+    await close.click();
+
+    await explorer.copy();
+    await explorer.paste();
+    await explorer.select('animation 2');
+    await open.click();
+    await dialog.getByText('State', { exact: true }).first().click();
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    await name.fill('Run');
+    await name.press('Enter');
+    await close.click();
+
+    await editor.undo();
+    await expect(explorer.nodes('animation 2')).toHaveCount(0);
+    await editor.redo();
+    await editor.save();
+    await expect
+      .poll(async () => (await editor.readProject()).assets)
+      .toMatchObject([
+        { name: 'animation', data: { states: [{ name: 'State' }] } },
+        { name: 'animation 2', data: { states: [{ name: 'Run' }] } },
+      ]);
+  });
+});
 
 test('animation edits use their own undo and redo while the editor is open', async ({
   editor,
@@ -95,13 +142,8 @@ test('deleting the initial state clears the saved selection and undo restores it
   await expect
     .poll(async () => {
       const game = await editor.readProject();
-      const player = game.templates.find(
-        (template) => template.name === 'player',
-      );
-      const machine = player?.components?.find(
-        (component) => component.name === 'Animatable',
-      );
-      return machine?.config.initialState;
+      const machine = game.assets.find((asset) => asset.kind === 'animation');
+      return machine?.data.initialState;
     })
     .toBe('');
 });

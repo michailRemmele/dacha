@@ -422,7 +422,7 @@ async function selectBeacon({ explorer, canvas }: Editor): Promise<void> {
   await expect(explorer.selectedNodes()).toHaveText('Beacon');
 }
 
-// Both widgets edit a descendant of the second house. Compare the entire project at each history step.
+// Compare the entire project at each history step for edits inside the second house.
 async function checkFieldOverride(
   editor: Editor,
   target: string,
@@ -603,6 +603,45 @@ test('editing Sprite opacity on a nested flame only overrides that instance fiel
     await appearance.click();
   }
   await expect(opacity).toHaveValue('0.25');
+});
+
+test.describe('inherited asset reference', () => {
+  const project = structuredClone(templateProject);
+  project.assets.push({
+    id: 'human',
+    kind: 'texture',
+    name: 'Human',
+    data: { src: 'assets/units/human.png' },
+  });
+  const variant = project.templates.find((actor) => actor.id === 'lit-house');
+  const sprite = variant?.overrides?.['n-torch/n-fire']?.components?.Sprite;
+  if (!sprite) {
+    throw new Error('Expected the variant flame');
+  }
+  sprite.texture = 'human';
+  test.use({ game: project });
+
+  test('clearing an inherited texture saves an empty override', async ({
+    editor,
+  }) => {
+    await selectBeacon(editor);
+    await editor.explorer.select('Variant flame');
+    const panel = await editor.inspector.expand('Sprite');
+    const picker = panel.locator('.ant-select').first();
+    await expect(picker).toContainText('Human');
+
+    await checkFieldOverride(
+      editor,
+      'n-torch/n-fire',
+      { Sprite: { texture: '' } },
+      async () => {
+        await editor.inspector.choose(picker, '[none]');
+        await picker.getByRole('combobox').blur();
+      },
+      () => expect(picker).toContainText('Human'),
+    );
+    await expect(picker).toContainText('[none]');
+  });
 });
 
 test.describe('cut between scenes with overlapping actor IDs', () => {

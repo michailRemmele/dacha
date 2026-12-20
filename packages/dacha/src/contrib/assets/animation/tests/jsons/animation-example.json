@@ -1,0 +1,993 @@
+{
+  "initialState": "0",
+  "states": [
+    {
+      "id": "0",
+      "name": "idle",
+      "speed": 0.5,
+      "transitions": [
+        {
+          "state": "2",
+          "conditions": [
+            {
+              "type": "event",
+              "props": {
+                "eventType": "DEATH"
+              }
+            }
+          ],
+          "time": 0
+        },
+        {
+          "state": "1",
+          "conditions": [
+            {
+              "type": "comparator",
+              "props": {
+                "arg1": {
+                  "type": "componentValue",
+                  "value": "movement.vector.x"
+                },
+                "operation": "notEquals",
+                "arg2": {
+                  "type": "number",
+                  "value": 0
+                }
+              }
+            }
+          ],
+          "time": 0
+        },
+        {
+          "state": "1",
+          "conditions": [
+            {
+              "type": "comparator",
+              "props": {
+                "arg1": {
+                  "type": "componentValue",
+                  "value": "movement.vector.y"
+                },
+                "operation": "notEquals",
+                "arg2": {
+                  "type": "number",
+                  "value": 0
+                }
+              }
+            }
+          ],
+          "time": 0
+        }
+      ],
+      "type": "group",
+      "pickMode": "2D",
+      "pickProps": {
+        "x": "viewDirection.x",
+        "y": "viewDirection.y"
+      },
+      "substates": [
+        {
+          "name": "idleRight",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 0
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 1
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 2
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": 1,
+          "y": 0
+        },
+        {
+          "name": "idleLeft",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 0
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": true
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 1
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": true
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 2
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": true
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": -1,
+          "y": 0
+        },
+        {
+          "name": "idleTop",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 6
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 7
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 8
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": 0,
+          "y": -1
+        },
+        {
+          "name": "idleBottom",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 3
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 4
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 5
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": 0,
+          "y": 1
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "name": "run",
+      "speed": 1,
+      "transitions": [
+        {
+          "state": "2",
+          "conditions": [
+            {
+              "type": "event",
+              "props": {
+                "eventType": "DEATH"
+              }
+            }
+          ],
+          "time": 0
+        },
+        {
+          "state": "0",
+          "conditions": [
+            {
+              "type": "comparator",
+              "props": {
+                "arg1": {
+                  "type": "componentValue",
+                  "value": "movement.vector.x"
+                },
+                "operation": "equals",
+                "arg2": {
+                  "type": "number",
+                  "value": 0
+                }
+              }
+            },
+            {
+              "type": "comparator",
+              "props": {
+                "arg1": {
+                  "type": "componentValue",
+                  "value": "movement.vector.y"
+                },
+                "operation": "equals",
+                "arg2": {
+                  "type": "number",
+                  "value": 0
+                }
+              }
+            }
+          ],
+          "time": 0
+        }
+      ],
+      "type": "group",
+      "pickMode": "2D",
+      "pickProps": {
+        "x": "viewDirection.x",
+        "y": "viewDirection.y"
+      },
+      "substates": [
+        {
+          "name": "runRight",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 9
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 10
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 11
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 10
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": 1,
+          "y": 0
+        },
+        {
+          "name": "runLeft",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 9
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": true
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 10
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": true
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 11
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": true
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 10
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": true
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": -1,
+          "y": 0
+        },
+        {
+          "name": "runTop",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 15
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 16
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 17
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 16
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": 0,
+          "y": -1
+        },
+        {
+          "name": "runBottom",
+          "timeline": {
+            "frames": [
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 12
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 13
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 14
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              },
+              {
+                "fields": [
+                  {
+                    "name": "components.sprite.currentFrame",
+                    "type": "number",
+                    "value": 13
+                  },
+                  {
+                    "name": "components.sprite.flipX",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.flipY",
+                    "type": "boolean",
+                    "value": false
+                  },
+                  {
+                    "name": "components.sprite.disabled",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "looped": true
+          },
+          "x": 0,
+          "y": 1
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "name": "death",
+      "speed": 1,
+      "transitions": [],
+      "type": "individual",
+      "timeline": {
+        "frames": [
+          {
+            "fields": [
+              {
+                "name": "components.sprite.currentFrame",
+                "type": "number",
+                "value": 27
+              },
+              {
+                "name": "components.sprite.flipX",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.flipY",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.disabled",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          },
+          {
+            "fields": [
+              {
+                "name": "components.sprite.currentFrame",
+                "type": "number",
+                "value": 24
+              },
+              {
+                "name": "components.sprite.flipX",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.flipY",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.disabled",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          },
+          {
+            "fields": [
+              {
+                "name": "components.sprite.currentFrame",
+                "type": "number",
+                "value": 25
+              },
+              {
+                "name": "components.sprite.flipX",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.flipY",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.disabled",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          },
+          {
+            "fields": [
+              {
+                "name": "components.sprite.currentFrame",
+                "type": "number",
+                "value": 26
+              },
+              {
+                "name": "components.sprite.flipX",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.flipY",
+                "type": "boolean",
+                "value": false
+              },
+              {
+                "name": "components.sprite.disabled",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          }
+        ],
+        "looped": false
+      }
+    }
+  ]
+}

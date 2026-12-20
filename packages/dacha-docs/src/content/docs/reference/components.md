@@ -10,7 +10,7 @@ This page lists all components available out of the box in Dacha.
 
 | Component | What it is | Documented in |
 | --- | --- | --- |
-| `Animatable` | Animation attached to an actor | [Animation](/systems/animation/) |
+| `Animatable` | Animation asset ID and playback state | [Animation](/systems/animation/) |
 | `AudioSource` | A sound attached to an actor | [Audio](/systems/audio/) |
 | `Behaviors` | The behaviors attached to an actor | [Behaviors](/systems/behaviors/) |
 | `BitmapText` | Text drawn with a bitmap font | [Rendering](/systems/rendering/) |

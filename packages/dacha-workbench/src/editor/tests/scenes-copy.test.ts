@@ -10,6 +10,7 @@ import { createTestEditor } from './create-test-editor';
   fields: [
     { name: 'door', type: 'actor' },
     { name: 'restart', type: 'scene' },
+    { name: 'icon', type: 'asset', kind: 'texture' },
     { name: 'doors', type: 'actor', multiple: true },
   ],
 })
@@ -33,7 +34,7 @@ const project = {
       id: 'level',
       name: 'Level',
       actors: [
-        wired('lever', { door: 'door', restart: 'level' }),
+        wired('lever', { door: 'door', restart: 'level', icon: 'door' }),
         wired('door', { door: '', restart: '' }),
       ],
     },
@@ -64,6 +65,7 @@ describe('scenes copy', () => {
 
     expect(door.id).not.toBe('door');
     expect(wire(lever).door).toBe(door.id);
+    expect(wire(lever).icon).toBe('door');
   });
 
   it('copies qualified actor references and restores the same IDs on redo', () => {

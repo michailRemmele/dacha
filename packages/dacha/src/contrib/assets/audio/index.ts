@@ -19,7 +19,7 @@ export interface AudioData {
  *
  * @category Assets
  */
-@DefineAsset({ name: 'audio' })
+@DefineAsset({ name: 'audio', icon: 'VolumeLow' })
 export class Audio extends MediaAsset<AudioBuffer> {
   /** Path to the sound file */
   @DefineField({

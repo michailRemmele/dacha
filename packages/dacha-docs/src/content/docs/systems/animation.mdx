@@ -15,12 +15,15 @@ import transitionShot from '../../../assets/editor/animation-editor-transition.p
 import substateShot from '../../../assets/editor/animation-editor-substate.png';
 import animationPoster from '../../../assets/editor/editor-animation.poster.webp';
 
-`Animator` plays animations described by an actor's `Animatable` component. An animation is a
-sequence of **frames**. Each frame sets values on the actor's components, such as the current
-frame of a sprite sheet.
+An `Animation` [asset](/concepts/assets/) stores a **state machine**. Each **state** describes
+an animation such as idle, run or jump. **Transitions** switch between states when their
+**conditions** are true.
 
-The animations of one actor form a **state machine**. Each **state** is one animation: idle, run,
-jump. **Transitions** switch between states when their **conditions** are true.
+An actor's `Animatable` component points to the asset. Several actors can share it.
+Each actor has its own current state and playback time.
+
+`Animator` plays a sequence of **frames**. Each frame sets values on the actor's components,
+such as the current frame of a sprite sheet.
 
 Frames set values. They do not blend between them. To move a value smoothly, change it in a system
 or a behavior.
@@ -31,17 +34,19 @@ or a behavior.
 2. Add the classes to the engine in `src/index.ts`:
 
    ```ts
-   import { Engine, Animator, Animatable } from 'dacha';
+   import { Engine, Animation, Animator, Animatable } from 'dacha';
 
    const engine = new Engine({
      game,
-     systems: [Animator, ...gameSystems],
+     systems: [...logicSystems, Animator, ...renderSystems],
      components: [Animatable, ...gameComponents],
-     assets: [],
+     assets: [Animation, ...gameAssets],
    });
    ```
 
-3. Add an `Animatable` component to each actor you want to animate.
+3. In *Assets*, click *Add New Asset* and choose *Animation*. Name the asset.
+4. Add `Animatable` to an actor or a template. Choose the asset in its *Animation* field.
+   You can choose a different asset on one instance. Choose *[none]* to stop playback.
 
 ### Order in the systems list
 
@@ -51,15 +56,16 @@ screen right away.
 
 ## The animation editor
 
-You edit `Animatable` in the animation editor. Select the actor, and press *Open Animation
-Editor* in its `Animatable` component.
+Select the animation in *Assets* and click *Open Animation Editor*.
+Changes apply to all actors that use the asset.
+To change the machine for one actor, copy the asset and assign the copy to that actor.
 
 <AnnotatedShot
   src={editorShot}
   alt="The animation editor over the editor window. The States panel lists Idle (Initial State) and Running, with Idle selected. The Transitions panel lists Idle -> Running. The timeline at the bottom shows Frame 0 to Frame 3. The inspector on the right shows the Idle state: Name Idle, Speed 0,3, Type individual, Looped checked."
   caption="The animation editor with the Idle state selected."
   markers={[
-    { x: 20, y: 30, label: 'States', text: 'Lists all animation states of the actor.' },
+    { x: 20, y: 30, label: 'States', text: 'Lists all states in the asset.' },
     { x: 50, y: 30, label: 'Transitions', text: 'Lists all transitions from the selected state.' },
     { x: 62, y: 86, label: 'Timeline', text: 'Shows the frames of the selected animation state.' },
     { x: 80, y: 40, label: 'Inspector', text: 'Shows and edits the properties of the selected item.' },
@@ -81,7 +87,7 @@ A state has these settings:
 | `speed` | Playback speed. At `1`, each frame lasts 0.1 seconds. At `2`, it lasts 0.05 seconds |
 | `looped` | Starts the timeline again after the last frame. Without it, the state stays on the last frame |
 
-One state is the **initial state**. The actor starts in it when it appears in the scene.
+The actor starts in the **initial state**.
 
 A state needs at least one frame, and `speed` must be above `0`.
 
@@ -217,7 +223,9 @@ A group state needs at least one substate.
 
 ## Adding a state step by step
 
-This video builds the `Run` state from scratch. It copies `Idle`, adds the
+Open the editor from *Assets*. The video shows an earlier version that opens it from the actor.
+
+The example builds the `Run` state from scratch. It copies `Idle`, adds the
 transitions in both directions, and changes the frames. The game on the right switches between the
 two animations as the player moves.
 
@@ -226,7 +234,7 @@ two animations as the player moves.
   poster={animationPoster}
   width={1512}
   height={850}
-  label="The player's Animatable component is opened in the animation editor. The Idle state is copied and renamed to Run. A transition from Idle to Run is added with the condition components.Movement.isMoving == true, and a transition back to Idle with false. The frames of Run are changed to other frames of the sprite sheet. In the browser on the right, the player switches between the idle and run animations while it moves."
+  label="The Idle state is copied and renamed to Run. A transition from Idle to Run is added with the condition components.Movement.isMoving == true, and a transition back to Idle with false. The frames of Run are changed to other frames of the sprite sheet. In the browser on the right, the player switches between the idle and run animations while it moves."
   caption="Adding a Run state and the transitions between Idle and Run."
 />
 
@@ -234,4 +242,5 @@ two animations as the player moves.
 
 - [`Animator`](/api/classes/Animator.html)
 - [`Animatable`](/api/classes/Animatable.html)
-- [`Animation`](/api/modules/Animation.html)
+- [`Animation`](/api/classes/Animation.html)
+- [`AnimationData`](/api/interfaces/AnimationData.html)

@@ -37,7 +37,7 @@ export interface DefineOptions extends SchemaOptions {
  *
  * @category Assets
  */
-export type DefineAssetOptions = Pick<DefineOptions, 'name' | 'fields'>;
+export type DefineAssetOptions = Pick<DefineOptions, 'name' | 'fields' | 'icon'>;
 
 /**
  * Builds a class decorator for one schema kind.
@@ -93,16 +93,16 @@ export const DefineSystem = ({
 /**
  * Names an asset kind and describes its fields to the editor.
  *
- * @param options - The asset kind's name and fields.
+ * @param options - The asset kind's name, fields and editor icon.
  * @returns The class decorator.
  *
  * @category Assets
  */
 export const DefineAsset = ({
   name,
-  fields,
+  ...options
 }: DefineAssetOptions): DefineClassDecorator =>
-  defineClass('asset', 'assetName', name, { fields });
+  defineClass('asset', 'assetName', name, options);
 
 /**
  * Names a behavior and describes its settings to the editor.

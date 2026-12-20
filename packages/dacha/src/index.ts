@@ -31,13 +31,6 @@ export type {
 export type { Scene } from './engine/scene';
 export type { World, SystemAPIRegistry } from './engine/world';
 
-/**
- * Configuration types of the animation state machine that {@link Animatable} reads.
- *
- * @category Animation
- */
-export * as Animation from './contrib/components/animatable/types';
-
 export {
   TemplateResolver,
   type ResolvedActorDefinition,

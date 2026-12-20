@@ -31,17 +31,43 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Set `icon` in `@DefineAsset` to show a Gravity UI icon in the Assets tree and the Add New Asset menu.
+
 - Workbench now records a canvas drag as one transaction, even for multiple
   actors. The Inspector and canvas share undo and redo. The preview rebuilds
   the active scene once per edit.
 
 ### Changed
 
+- **Breaking:** Animation state machines now live in shared `Animation` data assets.
+  Open the Animation Editor from Assets. Each actor keeps its own playback.
+  The starter project and Workbench fixture use the new format.
+
+  **Before opening an existing project in the new Workbench**, back up its game file.
+  There is no automatic migration.
+
+  1. In the previous version, resolve the effective `states` and `initialState` for
+     every layer that overrides either field. Check scenes, templates, variants,
+     nested actors, `addedChildren` and `addedComponents`.
+  2. For each independent machine, add an entry to `assets` with a unique `id`,
+     a `name`, `kind: "animation"` and both fields in `data`. Keep all internal IDs,
+     frames and transitions. Use a separate asset for each partial override.
+     That layer now replaces the whole reference and stops inheriting either field.
+  3. Replace each `Animatable` config with `{ "animation": "asset-id" }`.
+     Replace overrides of the old fields with the same reference in
+     `components.Animatable`. Use `""` to clear the reference.
+  4. Import `Animation` from `dacha` and add it to the engine's `assets` classes.
+     Replace `Animation.StateConfig` and similar names with type imports such as
+     `import type { StateConfig } from 'dacha/animation'`.
+  5. Read the definition with `assets.get(Animation, component.animation)`.
+     Replace `component.setCurrentState(id)` with `component.currentState = id`.
+     The property holds an ID or `undefined`. An unknown ID pauses playback
+     without throwing. See the [animation guide](https://dachajs.org/systems/animation/).
+
 - **Breaking:** Workbench widgets now receive `fields`. Use `fields.get(name)`
   for one value and `fields.edit` for one undoable group. Use `useProject` for
   read-only queries. The path hooks, `commands` and `Data` are gone.
-  Dynamic select options receive `{ values, globalOptions }`. The game JSON
-  stays the same.
+  Dynamic select options receive `{ values, globalOptions }`.
 - Workbench applies field dependencies in the triggering edit. Set
   `deleteOnHide: false` to keep a local value when the field becomes hidden.
 
@@ -50,7 +76,7 @@ Releases made before this file existed are recorded in the
   end in `Definition`. Keep `ComponentConfig` and `SystemConfig`.
   Pass the game object as `new Engine({ game, systems, components, assets })`.
   In `dacha-workbench.config.cjs`, rename `projectConfig` to `gameFile` and keep
-  the same path. The game JSON format is unchanged.
+  the same path. These renames do not change the game file.
 
 - Engine template instances store a root ID, name, template ID and field overrides.
   Templates can nest other templates and derive variants. Inherited actors have stable
