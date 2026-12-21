@@ -39,6 +39,11 @@
     "common.features.grid.title": "Snap to Grid"
   },
   "inspector": {
+    "overrides": "Overrides",
+    "overrideMenu": "Overrides for {{title}}",
+    "revert": "Revert {{label}}",
+    "revertAll": "Revert all",
+    "remove": "Remove {{title}}",
     "tab.entityInspector": "Inspector",
     "tab.systems": "Systems",
     "tab.projectSettings": "Project settings",

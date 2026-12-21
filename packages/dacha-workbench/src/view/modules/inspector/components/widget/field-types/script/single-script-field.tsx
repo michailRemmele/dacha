@@ -6,7 +6,7 @@ import type { WidgetField } from '../../../../../../../project/fields';
 import { useSchemas } from '../../../../../../hooks';
 import { buildInitialState } from '../../../../../../../schema/initial-state';
 import { cx } from '../../../../../../../utils/cx';
-import { Labelled } from '../../../labelled';
+import { FieldRow } from '../../../field/field-row';
 import { EntitySelect } from '../../../entity-picker';
 
 import { ScriptOptions } from './script-entry-panel';
@@ -62,7 +62,7 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
 
   return (
     <div className={cx(value && !schema && styles.noSchema)}>
-      <Labelled label={label}>
+      <FieldRow label={label}>
         <EntitySelect
           options={options}
           type={kind}
@@ -70,7 +70,7 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
           onCreate={handleCreate}
           value={value?.name ?? null}
         />
-      </Labelled>
+      </FieldRow>
       {value ? (
         <ScriptOptions field={field} schema={schema} context={context} />
       ) : null}

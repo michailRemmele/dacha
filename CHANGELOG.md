@@ -31,6 +31,9 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Workbench highlights local template overrides in the Inspector. Revert one field
+  or all fields of a component, even when the component is collapsed.
+
 - Set `icon` in `@DefineAsset` to show a Gravity UI icon in the Assets tree and the Add New Asset menu.
 
 - Workbench now records a canvas drag as one transaction, even for multiple

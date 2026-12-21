@@ -1,56 +1,66 @@
 import type { ReactElement } from 'react';
-import { useEditor } from '../../../../hooks';
-import { useActor } from '../../hooks/use-actor';
+import type { MenuProps } from 'antd';
+import { useTranslation } from 'react-i18next';
+
 import { canRemoveComponent } from '../../../../../project/actors/components/edit';
+import { useEditor } from '../../../../hooks';
+import { useFields } from '../../hooks/use-fields';
 import { CollapsePanel } from '../collapse-panel';
+import { getOverrideItems } from './override-items';
 import { EntityForm } from './entity-form';
-import type { Entity, EntityType } from './types';
+import type { Entity, EntityTarget } from './types';
 
 import * as styles from './entity-list.module.css';
 
+const emptySchema = {};
+
 export interface EntityPanelProps {
   entity: Entity;
-  type: EntityType;
+  target: EntityTarget;
   expandExtra?: ReactElement | ReactElement[];
 }
 
 export const EntityPanel = ({
   entity,
-  type,
+  target,
   expandExtra,
 }: EntityPanelProps): ReactElement | null => {
   const editor = useEditor();
-  const inspected = useActor();
-  const actor = type === 'component' ? inspected : undefined;
-  if (type === 'component' && !actor) {
+  const { t } = useTranslation();
+  const { name, schema, namespace } = entity.data;
+
+  const fields = useFields({ ...target, name }, schema ?? emptySchema);
+
+  if (!fields) {
     return null;
   }
 
-  const { name } = entity.data;
   const handleDelete = (): void =>
     editor.execute((project) => {
-      if (!actor) {
+      if (target.kind === 'system') {
         project.systems.remove(name);
       } else {
+        const { actor } = target;
         project.actors(actor.context).components(actor.id).remove(name);
       }
     });
-  const owner = actor
-    ? { kind: 'component' as const, actor, name }
-    : { kind: 'system' as const, name };
+
+  const getMenuItems = (): MenuProps['items'] =>
+    getOverrideItems(fields, t, namespace);
 
   return (
     <CollapsePanel
-      className={!entity.data.schema ? styles.noSchema : undefined}
+      getMenuItems={fields.overridden.length ? getMenuItems : undefined}
+      className={!schema ? styles.noSchema : undefined}
       title={entity.label}
-      icon={entity.data.schema?.icon}
+      icon={schema?.icon}
       onDelete={handleDelete}
       expandExtra={expandExtra}
-      deletable={type === 'system' || canRemoveComponent(name)}
-      persistKey={`${type}:${entity.data.name}`}
+      deletable={target.kind === 'system' || canRemoveComponent(name)}
+      persistKey={`${target.kind}:${name}`}
       dataTestId={`entity-panel-${entity.label}`}
     >
-      <EntityForm {...entity} owner={owner} />
+      <EntityForm data={entity.data} fields={fields} />
     </CollapsePanel>
   );
 };

@@ -1,9 +1,14 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledVectorInput } from '../../../vector-input';
 import type { VectorInputProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { FieldRow } from '../../../field/field-row';
+import { VectorInput } from '../../../vector-input';
 
-export const VectorField: FC<VectorInputProps & LabelledProps> = (props) => (
-  <LabelledVectorInput {...props} />
+export const VectorField: FC<VectorInputProps & { label: string }> = ({
+  label,
+  ...props
+}) => (
+  <FieldRow label={label}>
+    <VectorInput {...props} />
+  </FieldRow>
 );

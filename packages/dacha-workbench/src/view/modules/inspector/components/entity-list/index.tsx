@@ -9,13 +9,13 @@ import { EntityPicker } from './entity-picker';
 import { Panels } from './panels';
 import { DraggablePanels } from './draggable-panels';
 
-import type { EntityType } from './types';
+import type { EntityTarget } from './types';
 
 interface EntityListProps {
   entities: SchemasDataEntry[];
   addedEntities: Set<string>;
   placeholder: string;
-  type: EntityType;
+  target: EntityTarget;
   sort?: boolean;
   onDragEntity?: (from: number, to: number) => void;
   draggable?: boolean;
@@ -26,7 +26,7 @@ export const EntityList = ({
   entities,
   addedEntities,
   placeholder,
-  type,
+  target,
   sort = false,
   onDragEntity,
   draggable,
@@ -86,18 +86,18 @@ export const EntityList = ({
       {draggable && panels ? (
         <DraggablePanels
           panels={panels}
-          type={type}
+          target={target}
           onDragEntity={onDragEntity}
         />
       ) : null}
 
-      {!draggable && panels ? <Panels panels={panels} type={type} /> : null}
+      {!draggable && panels ? <Panels panels={panels} target={target} /> : null}
 
       <EntityPicker
         entities={entities}
         addedEntities={addedEntities}
         placeholder={placeholder}
-        type={type}
+        target={target}
         onCreate={onCreate}
       />
     </div>

@@ -26,6 +26,7 @@ export const customTheme = {
     colorTextTertiary: '#6D6B63',
     colorTextDisabled: '#6D6B63',
 
+    colorOverride: '#FFA45A',
     colorError: '#D9776A',
     colorWarning: '#D6A75B',
     colorSuccess: '#4FAE8C',

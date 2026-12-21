@@ -4,17 +4,17 @@ import { NewItemTracker } from '../new-item-tracker';
 
 import { EntityPanel } from './entity-panel';
 
-import type { Entity, EntityType } from './types';
+import type { Entity, EntityTarget } from './types';
 
 export interface PanelsProps {
   panels: Entity[];
-  type: EntityType;
+  target: EntityTarget;
 }
 
-export const Panels: FC<PanelsProps> = ({ panels, type }) => (
-  <NewItemTracker resetKey={type}>
+export const Panels: FC<PanelsProps> = ({ panels, target }) => (
+  <NewItemTracker resetKey={target.kind}>
     {panels.map((entity) => (
-      <EntityPanel key={entity.id} entity={entity} type={type} />
+      <EntityPanel key={entity.id} entity={entity} target={target} />
     ))}
   </NewItemTracker>
 );

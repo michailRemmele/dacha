@@ -125,6 +125,14 @@ To change just one field, call its `set` method. For example,
 Suppose an actor inherits its weapon from a rifle template. Changing `damage`
 overrides the damage for this actor alone. It still inherits `fireInterval`.
 
+Standard input rows in `Widget` and `Field` highlight overridden labels.
+Hover over a row or focus its input to show **Revert**.
+
+When you pass `component` to `Field`, your control draws its own labels and actions.
+Inputs such as `LabelledNumberInput` do not add a **Revert** button.
+You can still revert the field from **Overrides** in the component menu.
+If several inputs edit one object, reverting the field resets the entire object.
+
 Use `fields.get('damage').isOverridden` to decide when to show a reset button.
 Call `fields.get('damage').revert()` to follow the template again.
 To reset all overrides on this component, call `fields.revertAll()`.

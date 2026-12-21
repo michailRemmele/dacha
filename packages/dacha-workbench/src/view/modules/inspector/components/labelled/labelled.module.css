@@ -1,16 +1,40 @@
-.labelled {
-  display: flex;
-  justify-content: space-between;
-
+.row {
+  display: grid;
+  grid-template-areas: 'label action input';
+  grid-template-columns: minmax(0, 1fr) auto 60%;
   margin: 5px 0;
 }
 
-.label {
-  width: 40%;
+.labelled {
+  display: contents;
+}
 
-  flex-shrink: 0;
+.label {
+  grid-area: label;
+}
+
+.highlighted {
+  color: var(--ant-color-override);
+  font-weight: var(--ant-font-weight-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .input {
-  width: 60%;
+  grid-area: input;
+}
+
+.action {
+  grid-area: action;
+  display: flex;
+  margin-inline: 4px 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row:hover > .action,
+.row:focus-within > .action {
+  opacity: 1;
+  pointer-events: auto;
 }

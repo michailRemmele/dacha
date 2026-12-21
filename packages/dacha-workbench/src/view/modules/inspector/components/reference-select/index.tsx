@@ -1,14 +1,14 @@
-import { useCallback, useMemo, FC } from 'react';
+import { useCallback, useMemo, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TriangleExclamation } from '@gravity-ui/icons';
 
-import { Icon } from '../../../../../../components/icon';
-import { Labelled } from '../../../labelled';
-import { Select } from '../../../select';
-import type { SelectOption } from '../../../../../../../types/inputs';
-import { NAMESPACE_EDITOR } from '../../../../../../providers/schemas-provider/consts';
+import type { SelectOption } from '../../../../../types/inputs';
+import { Icon } from '../../../../components/icon';
+import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
+import { Labelled, type LabelledProps } from '../labelled';
+import { Select } from '../select';
 
-import * as styles from './reference.module.css';
+import * as styles from './reference-select.module.css';
 
 export interface ReferenceSelectProps {
   value: string | null;
@@ -16,7 +16,6 @@ export interface ReferenceSelectProps {
   available?: boolean;
   onChange: (value: string | null) => void;
   onAccept?: () => void;
-  label?: string;
   className?: string;
 }
 
@@ -26,7 +25,6 @@ export const ReferenceSelect: FC<ReferenceSelectProps> = ({
   available = true,
   onChange,
   onAccept,
-  label,
   className,
 }) => {
   const { t } = useTranslation(NAMESPACE_EDITOR);
@@ -59,7 +57,7 @@ export const ReferenceSelect: FC<ReferenceSelectProps> = ({
     [t],
   );
 
-  const select = (
+  return (
     <Select
       className={className}
       options={selectOptions}
@@ -73,10 +71,12 @@ export const ReferenceSelect: FC<ReferenceSelectProps> = ({
       labelRender={isMissing ? renderMissing : undefined}
     />
   );
-
-  return label === undefined ? (
-    select
-  ) : (
-    <Labelled label={label}>{select}</Labelled>
-  );
 };
+
+export const LabelledReferenceSelect: FC<
+  ReferenceSelectProps & Omit<LabelledProps, 'children'>
+> = ({ label, ...props }) => (
+  <Labelled label={label}>
+    <ReferenceSelect {...props} />
+  </Labelled>
+);

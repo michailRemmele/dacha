@@ -29,12 +29,23 @@
   transform: rotate(90deg);
 }
 
-.deleteButton {
+.action {
   opacity: 0;
   pointer-events: none;
 }
 
-.header:hover .deleteButton {
+.header:hover .action,
+.header:focus-within .action,
+.action[aria-expanded='true'] {
   opacity: 1;
   pointer-events: auto;
+}
+
+.actions {
+  display: flex;
+  flex-direction: row-reverse;
+}
+
+.overridden {
+  box-shadow: inset 3px 0 var(--ant-color-override);
 }

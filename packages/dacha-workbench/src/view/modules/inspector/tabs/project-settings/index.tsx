@@ -5,8 +5,7 @@ import { SchemaForm } from '../../components/schema-form';
 import { FieldControl } from '../../components/input-field';
 
 import { useEditor, useProject } from '../../../../hooks';
-import { Form } from '../../components';
-import { ReferenceSelect } from '../../components/widget/field-types/reference';
+import { Form, LabelledReferenceSelect } from '../../components';
 import { CollapsePanel } from '../../components/collapse-panel';
 import { globalOptionsSchema } from '../../widgets';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
@@ -45,7 +44,7 @@ export const ProjectSettings: FC = () => {
             project.startSceneId = value as string | null;
           })
         }
-        component={ReferenceSelect}
+        component={LabelledReferenceSelect}
         label={t('inspector.projectSettings.field.startScene.label')}
         options={sceneOptions}
       />

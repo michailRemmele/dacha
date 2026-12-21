@@ -18,7 +18,7 @@ export interface FieldProps {
   dependency?: FieldDependency;
   initialValue?: unknown;
   context?: Record<string, unknown>;
-  // comment: Allow any input component, mirroring InputField's contract
+  /** Custom controls draw their own labels and inline Revert actions. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   component?: FC<any>;
   commit?: (value: unknown) => void;

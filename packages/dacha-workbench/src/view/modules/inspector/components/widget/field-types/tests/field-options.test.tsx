@@ -14,6 +14,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: (): unknown => ({ t: String }),
 }));
 jest.mock('antd', () => ({
+  Button: jest.requireActual('antd').Button,
   Select: ({ options }: { options: { label: string }[] }): ReactElement => (
     <output>{options.map((option) => option.label).join(',')}</output>
   ),

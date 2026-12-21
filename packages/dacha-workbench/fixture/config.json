@@ -44,7 +44,8 @@
                     "x": 55,
                     "y": 30
                   }
-                }
+                },
+                "Sprite": {}
               },
               "addedComponents": [
                 {
@@ -740,7 +741,8 @@
       "kind": "texture",
       "data": {
         "src": "assets/terrain/grass.png",
-        "filter": "nearest"
+        "filter": "nearest",
+        "wrap": "clamp"
       }
     },
     {
@@ -749,7 +751,8 @@
       "kind": "texture",
       "data": {
         "src": "assets/terrain/sea.png",
-        "filter": "nearest"
+        "filter": "nearest",
+        "wrap": "clamp"
       }
     },
     {
@@ -758,7 +761,8 @@
       "kind": "texture",
       "data": {
         "src": "assets/units/human.png",
-        "filter": "nearest"
+        "filter": "nearest",
+        "wrap": "clamp"
       }
     },
     {
@@ -767,7 +771,8 @@
       "kind": "texture",
       "data": {
         "src": "assets/units/rooster.png",
-        "filter": "nearest"
+        "filter": "nearest",
+        "wrap": "clamp"
       }
     },
     {
@@ -776,7 +781,8 @@
       "kind": "texture",
       "data": {
         "src": "assets/terrain/space.png",
-        "filter": "nearest"
+        "filter": "nearest",
+        "wrap": "clamp"
       }
     },
     {
@@ -785,7 +791,8 @@
       "kind": "texture",
       "data": {
         "src": "assets/terrain/floor.png",
-        "filter": "nearest"
+        "filter": "nearest",
+        "wrap": "clamp"
       }
     },
     {
@@ -794,7 +801,8 @@
       "kind": "texture",
       "data": {
         "src": "assets/terrain/mask.png",
-        "filter": "nearest"
+        "filter": "nearest",
+        "wrap": "clamp"
       }
     },
     {

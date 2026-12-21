@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import type { ActorDefinition, ActorOverride, GameDefinition } from 'dacha';
 import type { Editor } from '../pages/editor';
 import { test, expect } from '../fixtures';
@@ -279,6 +280,86 @@ test('author a variant, nest a root template, place it on the canvas and reopen'
   expect(errors).toEqual([]);
 });
 
+test('Inspector reverts inherited Transform fields from the row and collapsed header', async ({
+  editor,
+}) => {
+  const { inspector, window } = editor;
+  await selectBeacon(editor);
+
+  const panel = inspector.panel('Transform');
+  const more = panel.getByRole('button', {
+    name: 'Overrides for Transform',
+    exact: true,
+  });
+  const header = inspector.header('Transform');
+  const item = (name: string): Locator =>
+    window.getByRole('menuitem', { name, exact: true });
+
+  await expect(more).toHaveCSS('opacity', '0');
+  await header.hover();
+  await expect(more).toHaveCSS('opacity', '1');
+  await more.click();
+  await item('Offset').hover();
+  await expect(more).toHaveCSS('opacity', '1');
+  await more.click();
+  await expect(window.getByRole('menu')).toHaveCount(0);
+
+  await more.press('Enter');
+  await expect(item('Offset')).toBeFocused();
+  await window.keyboard.press('Escape');
+  await expect(window.getByRole('menu')).toHaveCount(0);
+  await expect(more).toBeFocused();
+  await expect(panel).not.toHaveClass(/ant-collapse-item-active/);
+
+  await inspector.expand('Transform');
+  const x = panel.getByRole('spinbutton').first();
+  const rotation = panel.getByRole('spinbutton').nth(2);
+  await rotation.fill('15');
+  await rotation.press('Enter');
+  await expect(rotation).toBeFocused();
+
+  const revertRotation = panel.getByRole('button', { name: 'Revert Rotation' });
+
+  const isRevertVisible = (): Promise<boolean> =>
+    revertRotation.evaluate((button) =>
+      button.checkVisibility({ opacityProperty: true }),
+    );
+
+  await expect.poll(isRevertVisible).toBe(true);
+  await rotation.blur();
+  await expect.poll(isRevertVisible).toBe(false);
+
+  const offset = panel.getByText('Offset', { exact: true });
+  await offset.hover();
+  const revert = panel.getByRole('button', { name: 'Revert Offset' });
+  await revert.click();
+  await expect(x).toHaveValue('0');
+  await expect(rotation).toHaveValue('15');
+  await editor.undo();
+  await expect(x).toHaveValue('-200');
+
+  await header.hover();
+  await more.click();
+  await expect(item('Rotation')).toBeVisible();
+  await item('Revert all').click();
+  await expect(more).toHaveCount(0);
+  await expect(x).toHaveValue('0');
+  await expect(rotation).toHaveValue('0');
+  await editor.undo();
+  await expect(x).toHaveValue('-200');
+  await expect(rotation).toHaveValue('15');
+
+  await header.click();
+  await more.click();
+  await item('Rotation').click();
+  await expect(panel).not.toHaveClass(/ant-collapse-item-active/);
+  await inspector.expand('Transform');
+  await expect(rotation).toHaveValue('0');
+  await x.focus();
+  await revert.press('Enter');
+  await expect(more).toHaveCount(0);
+});
+
 test('canvas and Explorer edits of an inherited Transform save identical JSON in one history', async ({
   editor,
 }) => {
@@ -296,6 +377,9 @@ test('canvas and Explorer edits of an inherited Transform save identical JSON in
   const initialX = await x.inputValue();
   await canvas.drag([0.5, 0.5], [0.55, 0.5]);
   await expect(x).not.toHaveValue(initialX);
+  await expect(
+    transform.getByRole('button', { name: 'Revert Offset' }),
+  ).toBeAttached();
   const movedX = await x.inputValue();
   const moved = structuredClone(original);
   moved.scenes[0].actors[1].overrides![
@@ -313,6 +397,9 @@ test('canvas and Explorer edits of an inherited Transform save identical JSON in
   await expect(x).toHaveValue(initialX);
   await x.fill(movedX);
   await x.blur();
+  await expect(
+    transform.getByRole('button', { name: 'Revert Offset' }),
+  ).toBeAttached();
   await editor.save();
   await expect.poll(saved).toEqual(moved);
   const name = window.getByRole('textbox', { name: 'Name' });

@@ -47,7 +47,7 @@ test('start scene selection and adding a system share project history', async ({
   const level = before.scenes.find((scene) => scene.name === 'island-level')!;
   await inspector.openTab('Project settings');
   await inspector.pick(
-    inspector.root.getByRole('combobox').first(),
+    inspector.root.getByRole('combobox', { name: /^Start Scene/ }),
     level.name,
   );
   await editor.save();

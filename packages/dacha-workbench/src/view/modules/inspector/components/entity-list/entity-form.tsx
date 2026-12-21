@@ -1,17 +1,18 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FieldOwner } from '../../../../../project/fields/owner';
-import { SchemaForm } from '../schema-form';
+import type { Fields } from '../../../../../project/fields';
+import { SchemaView } from '../schema-form';
 
 import type { Entity } from './types';
 import * as styles from './entity-list.module.css';
 
-interface EntityFormProps extends Entity {
-  owner: FieldOwner;
+interface EntityFormProps {
+  data: Entity['data'];
+  fields: Fields;
 }
 
-export const EntityForm: FC<EntityFormProps> = ({ data, owner }) => {
+export const EntityForm: FC<EntityFormProps> = ({ data, fields }) => {
   const { t } = useTranslation();
 
   const { schema, namespace } = data;
@@ -31,5 +32,6 @@ export const EntityForm: FC<EntityFormProps> = ({ data, owner }) => {
       </div>
     );
   }
-  return <SchemaForm owner={owner} schema={schema} namespace={namespace} />;
+
+  return <SchemaView fields={fields} schema={schema} namespace={namespace} />;
 };

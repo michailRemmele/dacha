@@ -1,11 +1,14 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledMultiTextInput } from '../../../multi-text-input';
 import type { MultiTextInputProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { FieldRow } from '../../../field/field-row';
+import { MultiTextInput } from '../../../multi-text-input';
 
-type MultiTextFieldProps = Omit<MultiTextInputProps, 'options'> & LabelledProps;
-
-export const MultiTextField: FC<MultiTextFieldProps> = ({ ...props }) => (
-  <LabelledMultiTextInput {...props} />
+export const MultiTextField: FC<MultiTextInputProps & { label: string }> = ({
+  label,
+  ...props
+}) => (
+  <FieldRow label={label}>
+    <MultiTextInput {...props} />
+  </FieldRow>
 );

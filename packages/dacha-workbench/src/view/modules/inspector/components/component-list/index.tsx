@@ -32,11 +32,15 @@ export const ComponentList: FC = () => {
     window.electron.createComponent(name, filepath);
   }, []);
 
+  if (!actor) {
+    return null;
+  }
+
   return (
     <EntityList
       entities={availableComponents}
       addedEntities={addedComponents}
-      type="component"
+      target={{ kind: 'component', actor }}
       placeholder={t('inspector.componentList.addNew.button.title')}
       sort
       onCreate={handleCreate}

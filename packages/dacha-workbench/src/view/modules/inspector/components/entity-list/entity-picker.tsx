@@ -2,7 +2,6 @@ import { useCallback, useMemo, FC, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { WidgetSchema } from '../../../../../types/widget-schema';
-import { useActor } from '../../hooks/use-actor';
 
 import { useEditor } from '../../../../hooks';
 import type { SchemasDataEntry } from '../../../../providers';
@@ -10,13 +9,13 @@ import { formatWidgetName } from '../../../../../utils/format-widget-name';
 import { EntityMultiselect } from '../entity-picker';
 
 import * as styles from './entity-list.module.css';
-import type { EntityType } from './types';
+import type { EntityTarget } from './types';
 
 interface EntityPickerProps {
   entities: SchemasDataEntry[];
   addedEntities: Set<string>;
   placeholder: string;
-  type: EntityType;
+  target: EntityTarget;
   onCreate: (name: string, path: string) => void;
 }
 
@@ -24,12 +23,12 @@ export const EntityPicker: FC<EntityPickerProps> = ({
   entities,
   addedEntities,
   placeholder,
-  type,
+  target,
   onCreate,
 }): ReactElement => {
   const { t } = useTranslation();
   const editor = useEditor();
-  const actor = useActor();
+
   const options = useMemo(
     () =>
       entities
@@ -57,22 +56,17 @@ export const EntityPicker: FC<EntityPickerProps> = ({
 
   const handleAdd = useCallback(
     (value: string) => {
-      if (type === 'system') {
-        editor.execute((project) =>
-          project.systems.add(value, schemasMap[value].fields ?? []),
-        );
-        return;
-      }
-      if (actor) {
-        editor.execute((project) =>
-          project
-            .actors(actor.context)
-            .components(actor.id)
-            .add(value, schemasMap[value].fields ?? []),
-        );
-      }
+      const fields = schemasMap[value].fields ?? [];
+      editor.execute((project) => {
+        if (target.kind === 'system') {
+          project.systems.add(value, fields);
+        } else {
+          const { actor } = target;
+          project.actors(actor.context).components(actor.id).add(value, fields);
+        }
+      });
     },
-    [schemasMap, actor, type, editor],
+    [schemasMap, target, editor],
   );
 
   return (
@@ -82,7 +76,7 @@ export const EntityPicker: FC<EntityPickerProps> = ({
       onAdd={handleAdd}
       onCreate={onCreate}
       placeholder={placeholder}
-      type={type}
+      type={target.kind}
     />
   );
 };

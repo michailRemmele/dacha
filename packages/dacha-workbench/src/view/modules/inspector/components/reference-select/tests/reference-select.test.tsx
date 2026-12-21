@@ -38,7 +38,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { ReferenceSelect } from '../reference-select';
+import { ReferenceSelect } from '..';
 
 const options = [
   { title: 'Door', value: 'door' },

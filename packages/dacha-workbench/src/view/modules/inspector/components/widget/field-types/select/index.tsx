@@ -1,16 +1,25 @@
 import type { FC } from 'react';
-import { useFieldOptions, type FieldOptions } from '../use-field-options';
-import { LabelledSelect } from '../../../select';
+
 import type { SelectProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { FieldRow } from '../../../field/field-row';
+import { Select } from '../../../select';
+import { useFieldOptions, type FieldOptions } from '../use-field-options';
 
-type SelectFieldProps = { options: FieldOptions } & Omit<
-  SelectProps,
-  'options'
-> &
-  Omit<LabelledProps, 'children'>;
+type SelectFieldProps = Omit<SelectProps, 'options'> & {
+  label: string;
+  options: FieldOptions;
+};
 
-export const SelectField: FC<SelectFieldProps> = ({ options, ...props }) => {
+export const SelectField: FC<SelectFieldProps> = ({
+  label,
+  options,
+  ...props
+}) => {
   const choices = useFieldOptions(options);
-  return <LabelledSelect options={choices} {...props} />;
+
+  return (
+    <FieldRow label={label}>
+      <Select options={choices} {...props} />
+    </FieldRow>
+  );
 };

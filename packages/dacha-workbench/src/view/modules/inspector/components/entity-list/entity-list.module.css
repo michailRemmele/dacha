@@ -32,6 +32,13 @@
   color: var(--ant-color-text-secondary);
 }
 
+.overrideLabel {
+  display: block;
+  max-width: min(320px, 60vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .entityPicker {
   margin-top: 10px;
 }

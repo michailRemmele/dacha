@@ -8,9 +8,9 @@ import { IconButton } from '../../../../../../components/icon-button';
 import { SortableList } from '../../../sortable-list';
 import { WidgetFieldContext, useListActions } from '../../widget-field-context';
 import { NAMESPACE_EDITOR } from '../../../../../../providers/schemas-provider/consts';
+import { ReferenceSelect } from '../../../reference-select';
 import { Select } from '../../../select';
 
-import { ReferenceSelect } from './reference-select';
 import type { ReferenceOptions } from './use-reference-options';
 import * as styles from './reference.module.css';
 

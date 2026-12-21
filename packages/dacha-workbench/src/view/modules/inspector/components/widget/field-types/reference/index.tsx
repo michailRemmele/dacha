@@ -3,7 +3,9 @@ import type { ReferenceType } from 'dacha';
 
 import { useActor } from '../../../../hooks/use-actor';
 
-import { ReferenceSelect } from './reference-select';
+import { FieldRow } from '../../../field/field-row';
+import { ReferenceSelect } from '../../../reference-select';
+
 import { ReferenceListField } from './reference-list-field';
 import {
   useAssetOptions,
@@ -78,14 +80,15 @@ export const ReferenceField: FC<TypedReferenceFieldProps> = ({
   }
 
   return (
-    <ReferenceSelect
-      value={toSingle(value)}
-      options={options}
-      available={available}
-      onChange={handleChange}
-      onAccept={onAccept}
-      label={label}
-    />
+    <FieldRow label={label}>
+      <ReferenceSelect
+        value={toSingle(value)}
+        options={options}
+        available={available}
+        onChange={handleChange}
+        onAccept={onAccept}
+      />
+    </FieldRow>
   );
 };
 
@@ -109,5 +112,3 @@ export const ActorField: FC<ReferenceFieldProps> = (props) => {
   const options = useActorOptions(actor?.context);
   return <ReferenceField type="actor" {...options} {...props} />;
 };
-
-export { ReferenceSelect } from './reference-select';

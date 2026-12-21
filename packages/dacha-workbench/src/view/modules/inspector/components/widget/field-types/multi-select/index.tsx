@@ -1,19 +1,25 @@
 import type { FC } from 'react';
-import { useFieldOptions, type FieldOptions } from '../use-field-options';
-import { LabelledMultiSelect } from '../../../multi-select';
-import type { MultiSelectProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
 
-type MultiSelectFieldProps = { options: FieldOptions } & Omit<
-  MultiSelectProps,
-  'options'
-> &
-  Omit<LabelledProps, 'children'>;
+import type { MultiSelectProps } from '../../../../../../../types/inputs';
+import { FieldRow } from '../../../field/field-row';
+import { MultiSelect } from '../../../multi-select';
+import { useFieldOptions, type FieldOptions } from '../use-field-options';
+
+type MultiSelectFieldProps = Omit<MultiSelectProps, 'options'> & {
+  label: string;
+  options: FieldOptions;
+};
 
 export const MultiSelectField: FC<MultiSelectFieldProps> = ({
+  label,
   options,
   ...props
 }) => {
   const choices = useFieldOptions(options);
-  return <LabelledMultiSelect options={choices} {...props} />;
+
+  return (
+    <FieldRow label={label}>
+      <MultiSelect options={choices} {...props} />
+    </FieldRow>
+  );
 };
