@@ -6,7 +6,7 @@ import * as styles from './labelled.module.css';
 
 export interface LabelledProps {
   label: string;
-  children: ReactElement;
+  children?: ReactElement;
 }
 
 interface LabelledLayoutProps extends LabelledProps {
@@ -19,17 +19,27 @@ export const Labelled: FC<LabelledLayoutProps> = ({
   children,
   highlighted,
   action,
-}) => (
-  <div className={styles.row}>
-    <label className={styles.labelled}>
-      <span
-        className={cx(styles.label, highlighted && styles.highlighted)}
-        title={label}
-      >
-        {label}
-      </span>
-      <span className={styles.input}>{children}</span>
-    </label>
-    {action && <span className={styles.action}>{action}</span>}
-  </div>
-);
+}) => {
+  const caption = (
+    <span
+      className={cx(styles.label, highlighted && styles.highlighted)}
+      title={label}
+    >
+      {label}
+    </span>
+  );
+
+  return (
+    <div className={cx(styles.row, !children && styles.heading)}>
+      {children ? (
+        <label className={styles.labelled}>
+          {caption}
+          <span className={styles.input}>{children}</span>
+        </label>
+      ) : (
+        caption
+      )}
+      {action && <span className={styles.action}>{action}</span>}
+    </div>
+  );
+};

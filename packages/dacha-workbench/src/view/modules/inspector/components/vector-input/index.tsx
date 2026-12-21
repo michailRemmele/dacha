@@ -10,42 +10,47 @@ import * as styles from './vector-input.module.css';
 
 export const VectorInput: FC<VectorInputProps> = ({
   value,
+  initialValue,
   onChange = (): void => void 0,
   onAccept = (): void => void 0,
   onBlur = (): void => void 0,
   className,
-}) => (
-  <div className={cx(styles.vector, className)}>
-    <Space.Compact>
-      <Space.Addon
-        className={styles.axisX}
-        onClick={(e): void => e.preventDefault()}
-      >
-        X
-      </Space.Addon>
-      <NumberInput
-        value={value?.x}
-        onChange={(x): void => onChange({ ...value, x })}
-        onAccept={onAccept}
-        onBlur={onBlur}
-      />
-    </Space.Compact>
-    <Space.Compact>
-      <Space.Addon
-        className={styles.axisY}
-        onClick={(e): void => e.preventDefault()}
-      >
-        Y
-      </Space.Addon>
-      <NumberInput
-        value={value?.y}
-        onChange={(y): void => onChange({ ...value, y })}
-        onAccept={onAccept}
-        onBlur={onBlur}
-      />
-    </Space.Compact>
-  </div>
-);
+}) => {
+  const base = value ?? initialValue ?? { x: 0, y: 0 };
+
+  return (
+    <div className={cx(styles.vector, className)}>
+      <Space.Compact>
+        <Space.Addon
+          className={styles.axisX}
+          onClick={(e): void => e.preventDefault()}
+        >
+          X
+        </Space.Addon>
+        <NumberInput
+          value={value?.x}
+          onChange={(x): void => onChange({ ...base, x })}
+          onAccept={onAccept}
+          onBlur={onBlur}
+        />
+      </Space.Compact>
+      <Space.Compact>
+        <Space.Addon
+          className={styles.axisY}
+          onClick={(e): void => e.preventDefault()}
+        >
+          Y
+        </Space.Addon>
+        <NumberInput
+          value={value?.y}
+          onChange={(y): void => onChange({ ...base, y })}
+          onAccept={onAccept}
+          onBlur={onBlur}
+        />
+      </Space.Compact>
+    </div>
+  );
+};
 
 export const LabelledVectorInput: FC<
   VectorInputProps & Omit<LabelledProps, 'children'>

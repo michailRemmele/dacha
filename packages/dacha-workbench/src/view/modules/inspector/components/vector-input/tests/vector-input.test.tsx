@@ -33,6 +33,17 @@ describe('VectorInput', () => {
     expect(onChange).toHaveBeenCalledWith({ x: 1, y: 7 });
   });
 
+  it('leaves absent coordinates blank and supplies zero on the first edit without a default', () => {
+    const onChange = jest.fn();
+    render(<VectorInput value={undefined} onChange={onChange} />);
+
+    const [x, y] = screen.getAllByRole('spinbutton');
+    expect(x).toHaveValue(null);
+    expect(y).toHaveValue(null);
+    fireEvent.change(x, { target: { value: '5' } });
+    expect(onChange).toHaveBeenCalledWith({ x: 5, y: 0 });
+  });
+
   it('blurring either axis calls onAccept once', () => {
     const onAccept = jest.fn();
     render(<VectorInput value={{ x: 1, y: 2 }} onAccept={onAccept} />);

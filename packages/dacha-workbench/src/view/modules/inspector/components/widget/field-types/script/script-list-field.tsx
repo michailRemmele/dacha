@@ -8,6 +8,7 @@ import { useSchemas } from '../../../../../../hooks';
 import { buildInitialState } from '../../../../../../../schema/initial-state';
 import { uuid } from '../../../../../../../utils/uuid';
 import { formatWidgetName } from '../../../../../../../utils/format-widget-name';
+import { FieldRow } from '../../../field/field-row';
 import { EntityMultiselect } from '../../../entity-picker';
 import { NewItemTracker } from '../../../new-item-tracker';
 
@@ -71,7 +72,7 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
 
   return (
     <div className={styles.list}>
-      <span className={styles.label}>{label}</span>
+      <FieldRow label={label} />
 
       {sortable ? (
         <SortableEntries

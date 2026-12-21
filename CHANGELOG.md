@@ -14,6 +14,10 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- The Workbench color picker shows the current color after Revert, Undo and
+  Redo. Closing the picker immediately after a change keeps the last color.
+- You can edit one axis of a vector after Revert when the template has no
+  value for that vector. Workbench uses the field default for the other axis.
 - Workbench clears the unsaved changes indicator after saving when the window loses focus.
 
 - The animation editor clears the initial state when you delete it. Frames
@@ -33,6 +37,8 @@ Releases made before this file existed are recorded in the
 
 - Workbench highlights local template overrides in the Inspector. Revert one field
   or all fields of a component, even when the component is collapsed.
+  The Overrides menu includes hidden fields. For lists of scripts or references,
+  use Revert next to the list name to restore the entire list.
 
 - Set `icon` in `@DefineAsset` to show a Gravity UI icon in the Assets tree and the Add New Asset menu.
 

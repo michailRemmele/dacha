@@ -39,7 +39,7 @@ const mockEditor = createTestEditor({
   globalOptions: [{ name: 'sorting', options: { layers: ['shared'] } }],
 });
 
-test('select and multiselect see effective siblings and global settings after edit and undo', () => {
+test('select and multiselect see effective siblings and global settings after edit, revert and undo', () => {
   const options: GetFieldOptionsFn = ({ values, globalOptions }) => {
     expect(Object.isFrozen(values)).toBe(true);
     expect(Object.isFrozen(globalOptions)).toBe(true);
@@ -67,12 +67,13 @@ test('select and multiselect see effective siblings and global settings after ed
         <SelectField options={options} value={null} label="Select" />
         <MultiSelectField options={options} value={[]} label="Multi select" />
         <button onClick={() => field.set('local')}>Edit</button>
+        <button onClick={field.revert}>Revert mode</button>
       </WidgetFieldProvider>
     );
   };
   render(<Controls />);
   expect(screen.getAllByText('inherited,shared')).toHaveLength(2);
-  act(() => screen.getByRole('button').click());
+  act(() => screen.getByText('Edit').click());
   expect(screen.getAllByText('local,shared')).toHaveLength(2);
   expect(mockEditor.getSnapshot().scenes.get('s').actors[0].overrides).toEqual({
     '': { components: { Choices: { mode: 'local' } } },
@@ -82,6 +83,8 @@ test('select and multiselect see effective siblings and global settings after ed
   expect(mockEditor.getSnapshot().scenes.get('s').actors[0].overrides).toEqual(
     {},
   );
+
+  act(() => mockEditor.redo());
   act(() =>
     mockEditor.execute((project) => {
       project
@@ -99,7 +102,10 @@ test('select and multiselect see effective siblings and global settings after ed
         .set('layers', ['other']);
     }),
   );
+  expect(screen.getAllByText('local,other')).toHaveLength(2);
+
+  act(() => screen.getByText('Revert mode').click());
   expect(screen.getAllByText('updated,other')).toHaveLength(2);
   act(() => mockEditor.undo());
-  expect(screen.getAllByText('inherited,shared')).toHaveLength(2);
+  expect(screen.getAllByText('local,other')).toHaveLength(2);
 });

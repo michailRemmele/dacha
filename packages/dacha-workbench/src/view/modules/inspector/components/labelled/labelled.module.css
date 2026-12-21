@@ -5,6 +5,12 @@
   margin: 5px 0;
 }
 
+.heading {
+  display: flex;
+  align-items: center;
+  min-height: var(--ant-control-height-sm);
+}
+
 .labelled {
   display: contents;
 }

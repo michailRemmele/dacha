@@ -108,26 +108,36 @@ test('a preset reads its own writes, publishes once and expires', () => {
   expect(editor.getSnapshot().game).toEqual(before.game);
 });
 
-test('direct changes apply dependencies, revert preserves hidden authored values', () => {
-  const editor = setup();
-  const fields = (): Fields => bind(editor, 'Collider', collider);
-  fields().get('type').set('circle');
-  expect(fields().values.radius).toBe(5);
-  fields().get('radius').set(12);
-  fields().get('type').revert();
-  expect(fields().values).toMatchObject({ type: 'box', radius: 12 });
-  expect(fields().overridden).toEqual(['radius']);
-  fields().revertAll();
-  expect(fields().overridden).toEqual([]);
-  editor.undo();
-  editor.undo();
-  expect(fields().values.radius).toBe(12);
-  fields().get('type').set('box');
-  expect(fields().values.radius).toBeUndefined();
-  expect(fields().get('type').isOverridden).toBe(true);
-  fields().get('type').revert();
-  expect(fields().get('type').isOverridden).toBe(false);
-});
+test.each([true, false])(
+  'only direct Collider type changes apply deleteOnHide=%s',
+  (deleteOnHide) => {
+    const editor = setup();
+    const schema = collider.map((field) =>
+      field.name === 'radius' ? { ...field, deleteOnHide } : field,
+    );
+    const fields = (): Fields => bind(editor, 'Collider', schema);
+
+    fields().get('type').set('circle');
+    expect(fields().values.radius).toBe(5);
+    fields().get('radius').set(12);
+    const circle = editor.getSnapshot().game;
+
+    fields().get('type').set('box');
+    expect(fields().get('type').isOverridden).toBe(true);
+    expect(fields().get('radius').isOverridden).toBe(!deleteOnHide);
+    editor.undo();
+    expect(editor.getSnapshot().game).toEqual(circle);
+
+    fields().get('type').revert();
+    expect(fields().values).toMatchObject({ type: 'box', radius: 12 });
+    expect(fields().overridden).toEqual(['radius']);
+
+    fields().revertAll();
+    expect(fields().overridden).toEqual([]);
+    editor.undo();
+    expect(fields().overridden).toEqual(['radius']);
+  },
+);
 
 test('showing an inherited radius does not author the default', () => {
   const editor = setup('circle', 8);
@@ -139,25 +149,15 @@ test('showing an inherited radius does not author the default', () => {
   expect(fields().get('radius').isOverridden).toBe(false);
 });
 
-test('deleteOnHide false keeps the value and dependency cycles abort the group', () => {
+test('dependency cycles abort the group', () => {
   const editor = setup();
-  const schema: Field[] = [
+  const before = editor.getSnapshot();
+  const cyclic = bind(editor, 'Health', [
     {
       type: 'number',
       name: 'armor',
       dependency: { name: 'points', value: 50 },
-      deleteOnHide: false,
     },
-  ];
-  const fields = bind(editor, 'Health', schema);
-  fields.edit((draft) => {
-    draft.set('armor', 3);
-    draft.set('points', 40);
-  });
-  expect(bind(editor, 'Health').values.armor).toBe(3);
-  const before = editor.getSnapshot();
-  const cyclic = bind(editor, 'Health', [
-    ...schema,
     { type: 'number', name: 'points', dependency: { name: 'armor', value: 3 } },
   ]);
   expect(() => cyclic.get('points').set(100)).toThrow(/Cyclic/);

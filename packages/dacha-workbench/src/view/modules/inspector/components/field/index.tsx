@@ -66,7 +66,14 @@ export const Field: FC<FieldProps> = ({
   };
   return (
     <WidgetFieldProvider
-      value={{ fields, field, name, list, data: context ?? fields.context }}
+      value={{
+        fields,
+        field,
+        name,
+        initialValue,
+        list,
+        data: context ?? fields.context,
+      }}
     >
       {dependency ? (
         <DependencyField

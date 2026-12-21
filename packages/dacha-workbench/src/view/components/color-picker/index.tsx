@@ -1,11 +1,8 @@
-import { useCallback, useState, useMemo, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { ColorPicker as ColorPickerAntd } from 'antd';
 import type { ColorPickerProps as ColorPickerAntdProps } from 'antd';
 
-import { debounce } from '../../../utils/debounce';
-
-const DELAY = 100;
 const CLOSE_CODES = ['Escape', 'Enter'];
 
 interface ColorPickerProps extends Omit<
@@ -13,68 +10,47 @@ interface ColorPickerProps extends Omit<
   'onChange' | 'value'
 > {
   onChange?: (value: string) => void;
-  value: string;
+  value: string | undefined;
 }
 
 export const ColorPicker: FC<ColorPickerProps> = ({
-  onChange = (): void => void 0,
-  onOpenChange = (): void => void 0,
+  onChange,
+  onOpenChange,
   value,
   ...props
 }) => {
   const [open, setOpen] = useState(false);
-  const [inputValue, setInputValue] =
-    useState<ColorPickerAntdProps['value']>(value);
 
-  const triggerRef = useRef<HTMLElement | null>(null);
+  const handleChange = useCallback<Required<ColorPickerAntdProps>['onChange']>(
+    (_color, css) => {
+      onChange?.(css);
+    },
+    [onChange],
+  );
 
-  // TODO: Remove all keyboard accessibility hacks once ColorPicker will be updated
+  const handleOpenChange = useCallback(
+    (visible: boolean) => {
+      setOpen(visible);
+      onOpenChange?.(visible);
+    },
+    [onOpenChange],
+  );
+
   useEffect(() => {
     if (!open) {
-      return (): void => {};
+      return;
     }
 
     const handleClose = (event: KeyboardEvent): void => {
-      if (!CLOSE_CODES.includes(event.code)) {
-        return;
+      if (CLOSE_CODES.includes(event.code)) {
+        handleOpenChange(false);
       }
-
-      setOpen(false);
-      onOpenChange(false);
-
-      setTimeout(() => triggerRef.current?.focus());
     };
 
     window.addEventListener('keydown', handleClose);
 
     return (): void => window.removeEventListener('keydown', handleClose);
-  }, [open, onOpenChange]);
-
-  const onChangeDebounced = useMemo(
-    () => debounce(onChange, DELAY),
-    [onChange],
-  );
-
-  const handleChange = useCallback<Required<ColorPickerAntdProps>['onChange']>(
-    (color, hex) => {
-      setInputValue(color);
-      onChangeDebounced(hex);
-    },
-    [onChangeDebounced],
-  );
-
-  const handleOpenChange = useCallback(
-    (state: boolean) => {
-      setOpen(state);
-
-      if (state) {
-        triggerRef.current?.blur();
-      }
-
-      onOpenChange(state);
-    },
-    [onOpenChange],
-  );
+  }, [open, handleOpenChange]);
 
   return (
     <ColorPickerAntd
@@ -82,7 +58,7 @@ export const ColorPicker: FC<ColorPickerProps> = ({
       onOpenChange={handleOpenChange}
       arrow={false}
       open={open}
-      value={inputValue}
+      value={value ?? null}
       {...props}
     />
   );

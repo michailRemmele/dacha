@@ -647,6 +647,23 @@ test('editing an inherited keyboard binding saves one local field and supports u
   await expect(keyboard.getByText('KeyE → Light')).toBeVisible();
   await expect(added).toBeVisible();
 
+  await keyboard.getByText('KeyE → Light').click();
+  await keyboard.getByRole('button', { name: 'Add New Field' }).first().click();
+  const value = keyboard.getByRole('textbox', { name: 'Value' });
+  await value.fill('torch');
+  await value.blur();
+  await expect(keyboard.getByRole('button', { name: /^Revert / })).toHaveCount(
+    0,
+  );
+
+  const menu = await inspector.openOverrides('Keyboard Control');
+  await menu.getByRole('menuitem', { name: 'Input Event Bindings' }).click();
+  await expect(added).toHaveCount(0);
+  await expect(value).toHaveCount(0);
+  await editor.undo();
+  await expect(added).toBeVisible();
+  await expect(value).toHaveValue('torch');
+
   await explorer.select('First house');
   await explorer.collapse('Second house');
   await expect(explorer.nodes('Beacon')).toHaveCount(0);

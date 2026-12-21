@@ -34,6 +34,14 @@ export class Inspector {
     return panel;
   }
 
+  async openOverrides(title: string): Promise<Locator> {
+    await this.header(title).hover();
+    await this.panel(title)
+      .getByRole('button', { name: `Overrides for ${title}`, exact: true })
+      .click();
+    return this.window.getByRole('menu');
+  }
+
   /** Adds a component with the picker at the bottom of the inspector. */
   async addComponent(name: string): Promise<Locator> {
     await this.addWithPicker(this.window, name);
@@ -56,7 +64,10 @@ export class Inspector {
   /** Opens a select and clicks the option titled `option`. */
   async choose(select: Locator, option: string): Promise<void> {
     await select.click();
-    await this.window.getByTitle(option, { exact: true }).click();
+    await this.window
+      .locator('.ant-select-dropdown:visible')
+      .getByTitle(option, { exact: true })
+      .click();
   }
 
   private async addWithPicker(

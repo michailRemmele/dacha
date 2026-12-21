@@ -42,7 +42,7 @@ export interface NumberInputProps
     InputProps,
     'value' | 'onChange' | 'max' | 'min' | 'defaultValue' | 'onInput'
   > {
-  value: number;
+  value: number | undefined;
   onChange?: (value: number) => void;
 }
 
@@ -73,7 +73,9 @@ export interface RangeInputProps
 }
 
 export interface VectorInputProps extends Omit<InputProps, 'value' | 'onChange'> {
-  value: Point;
+  value: Point | undefined;
+  /** Supplies the other axis on the first edit when the vector is absent. */
+  initialValue?: Point;
   onChange?: (value: Point) => void;
 }
 
