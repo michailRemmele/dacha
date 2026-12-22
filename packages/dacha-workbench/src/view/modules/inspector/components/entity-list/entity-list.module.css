@@ -42,3 +42,21 @@
 .entityPicker {
   margin-top: 10px;
 }
+
+.removed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: var(--ant-padding-xs);
+  padding-inline-end: var(--ant-padding-sm);
+  color: var(--ant-color-text-secondary);
+}
+
+.restore {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.removed .restore:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+}

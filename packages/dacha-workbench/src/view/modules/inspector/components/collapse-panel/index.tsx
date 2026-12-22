@@ -12,13 +12,14 @@ import { TrashBin } from '@gravity-ui/icons';
 
 import { cx } from '../../../../../utils/cx';
 import { Icon, IconButton } from '../../../../components';
+import { PanelHeader } from '../panel-header';
 import { NewItemContext } from '../new-item-tracker';
 
 import { isPanelExpanded, setPanelExpanded } from './expanded-panels';
-import { PanelHeader } from './panel-header';
 import { PanelMenuButton } from './panel-menu-button';
 import { PanelExpand } from './panel-expand';
 
+import * as inspectorStyles from '../../inspector.module.css';
 import * as styles from './collapse-panel.module.css';
 
 const ITEM_KEY = 'panel';
@@ -28,6 +29,7 @@ type ExpandIcon = (props: { isActive?: boolean }) => ReactElement;
 export interface CollapsePanelProps {
   children: ReactElement | (ReactElement | null)[] | string | null;
   icon?: string;
+  added?: boolean;
   title: string;
   onDelete?: (event: React.MouseEvent<HTMLElement>) => void;
   expandExtra?: ReactElement | ReactElement[];
@@ -43,6 +45,7 @@ export const CollapsePanel: FC<CollapsePanelProps> = ({
   children,
   title,
   icon,
+  added,
   onDelete,
   expandExtra,
   deletable = true,
@@ -91,6 +94,7 @@ export const CollapsePanel: FC<CollapsePanelProps> = ({
         <PanelHeader
           title={title}
           icon={icon}
+          status={added ? 'added' : undefined}
           dataTestId={dataTestId ? `${dataTestId}-header` : undefined}
         />
       ),
@@ -135,12 +139,13 @@ export const CollapsePanel: FC<CollapsePanelProps> = ({
       ghost
       className={className}
       classNames={{
-        root: styles.collapse,
+        root: inspectorStyles.panel,
         header: cx(styles.header, getMenuItems && styles.overridden),
       }}
       styles={{
         header: { alignItems: 'center', borderRadius: 0 },
         icon: { marginInlineStart: 0, marginInlineEnd: '4px' },
+        title: { minWidth: 0 },
         body: { paddingTop: 0, paddingLeft: '28px' },
       }}
       activeKey={open ? [ITEM_KEY] : []}

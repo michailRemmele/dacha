@@ -19,10 +19,11 @@ import { NewItemTracker } from '../new-item-tracker';
 
 import { DraggableEntityPanel } from './draggable-entity-panel';
 import { DragOverlayEntity } from './drag-overlay-entity';
-import type { PanelsProps } from './panels';
-import type { Entity } from './types';
+import type { Entity, EntityTarget } from './types';
 
-interface DraggablePanelsProps extends PanelsProps {
+interface DraggablePanelsProps {
+  panels: Entity[];
+  target: EntityTarget;
   onDragEntity?: (from: number, to: number) => void;
 }
 

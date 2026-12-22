@@ -1,6 +1,7 @@
 import { useContext, useMemo, useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { arraysEqual } from '../../../../../utils/arrays-equal';
 import { useActor } from '../../hooks/use-actor';
 import { EntityList } from '../entity-list';
 import { SchemasContext } from '../../../../providers';
@@ -12,21 +13,24 @@ export const ComponentList: FC = () => {
   const actor = useActor();
   const { components: availableComponents } = useContext(SchemasContext);
 
-  const components =
-    useProject(
-      (project) =>
-        actor &&
-        project.findActors(actor.context)?.find(actor.id)?.actor.components,
-    ) ?? [];
+  const { active, removed } = useProject(
+    (project) => {
+      const binding =
+        actor && project.findActors(actor.context)?.find(actor.id);
+      if (!binding) {
+        return { active: [], removed: [] };
+      }
 
-  const addedComponents = useMemo(
-    () =>
-      components.reduce(
-        (acc, component) => acc.add(component.name),
-        new Set<string>(),
-      ),
-    [components],
+      return {
+        active: binding.actor.components.map((component) => component.name),
+        removed: project.getRemovedComponents(binding.ref),
+      };
+    },
+    (a, b) =>
+      arraysEqual(a.active, b.active) && arraysEqual(a.removed, b.removed),
   );
+
+  const activeComponents = useMemo(() => new Set(active), [active]);
 
   const handleCreate = useCallback((name: string, filepath: string) => {
     window.electron.createComponent(name, filepath);
@@ -39,10 +43,10 @@ export const ComponentList: FC = () => {
   return (
     <EntityList
       entities={availableComponents}
-      addedEntities={addedComponents}
+      addedEntities={activeComponents}
+      removedComponents={removed}
       target={{ kind: 'component', actor }}
       placeholder={t('inspector.componentList.addNew.button.title')}
-      sort
       onCreate={handleCreate}
     />
   );

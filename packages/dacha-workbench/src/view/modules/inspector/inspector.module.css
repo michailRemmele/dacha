@@ -19,3 +19,9 @@
 
   overflow-y: scroll;
 }
+
+.panel {
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+  border-radius: 0;
+  margin: 0 -5px 0 -10px;
+}

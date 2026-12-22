@@ -2,6 +2,7 @@ export { Field } from './field';
 export { DependencyField } from './dependency-field';
 export { fieldValueValidators } from './widget/field-value-validators';
 export { ComponentList } from './component-list';
+export { TemplateField } from './template-field';
 export { SystemList } from './system-list';
 
 export { Labelled } from './labelled';

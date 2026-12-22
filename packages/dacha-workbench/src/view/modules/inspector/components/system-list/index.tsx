@@ -36,7 +36,6 @@ export const SystemList: FC = () => {
       addedEntities={addedSystems}
       target={{ kind: 'system' }}
       placeholder={t('inspector.systemList.addNew.button.title')}
-      draggable
       onDragEntity={handleDragEntity}
       onCreate={handleCreate}
     />

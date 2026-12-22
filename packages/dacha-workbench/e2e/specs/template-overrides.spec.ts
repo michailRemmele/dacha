@@ -37,6 +37,31 @@ test('template menu creates a variant of the clicked root and adds a local child
     });
 });
 
+test('Base template opens the immediate parent at each level of a variant chain', async ({
+  editor,
+}) => {
+  const { explorer, inspector, window } = editor;
+  await explorer.openTab('Templates');
+  await explorer.nodes('Lit house').click({ button: 'right' });
+  await window.getByRole('menuitem', { name: 'Create variant' }).click();
+  await explorer.select('Lit house Variant');
+
+  const { root } = inspector;
+  const base = root.getByRole('textbox', {
+    name: 'Base template',
+    exact: true,
+  });
+  await expect(base).toHaveValue('Lit house');
+  await root
+    .getByRole('button', { name: 'Open template Lit house' })
+    .press('Enter');
+  await expect(explorer.selectedNodes()).toHaveText('Lit house');
+  await expect(base).toHaveValue('House');
+  await root.getByRole('button', { name: 'Open template House' }).click();
+  await expect(explorer.selectedNodes()).toHaveText('House');
+  await expect(base).toHaveCount(0);
+});
+
 test('template menu follows keyboard focus and preserves multiple selection', async ({
   editor,
 }) => {
@@ -358,6 +383,13 @@ test('Inspector reverts inherited Transform fields from the row and collapsed he
   await x.focus();
   await revert.press('Enter');
   await expect(more).toHaveCount(0);
+
+  // Smoke has no explicit Transform once the last override is gone.
+  await expect(panel).toBeVisible();
+  await expect(inspector.removeButton('Transform')).toHaveCount(0);
+  await expect(panel.getByRole('img', { name: 'Added component' })).toHaveCount(
+    0,
+  );
 });
 
 test('canvas and Explorer edits of an inherited Transform save identical JSON in one history', async ({
@@ -422,6 +454,34 @@ test('canvas and Explorer edits of an inherited Transform save identical JSON in
   expect(errors).toEqual([]);
 });
 
+test('only the variant can restore a component it removed from a nested instance', async ({
+  editor,
+}) => {
+  const { inspector, explorer } = editor;
+  const restore = inspector.restoreButton('Audio Source');
+
+  await selectBeacon(editor);
+  await explorer.select('Variant flame');
+  await expect(inspector.header('Sprite')).toBeVisible();
+  await expect(restore).toHaveCount(0);
+
+  await explorer.openTab('Templates');
+  await explorer.selectBranch(['Lit house', 'Stand', 'Main torch']);
+  await expect(
+    inspector.root.getByRole('textbox', { name: 'Template', exact: true }),
+  ).toHaveValue('Torch');
+  await explorer.selectBranch(['Main torch', 'Burner', 'Variant flame']);
+  await restore.click();
+  await expect(inspector.header('Audio Source')).toBeVisible();
+
+  await explorer.openTab('Scenes');
+  await explorer.select('Variant flame');
+  await expect(inspector.header('Audio Source')).toBeVisible();
+  await editor.undo();
+  await expect(inspector.header('Audio Source')).toHaveCount(0);
+  await expect(restore).toHaveCount(0);
+});
+
 test('add and remove components of one instance with undo', async ({
   editor,
 }) => {
@@ -438,15 +498,15 @@ test('add and remove components of one instance with undo', async ({
       expect.objectContaining({ name: 'Health' }),
     ]),
   });
+
+  const badge = added.getByRole('img', { name: 'Added component' });
+  await expect(badge).toBeVisible();
   await inspector.header('Health').hover();
-  await added.locator('.ant-collapse-extra button').click();
+  await inspector.removeButton('Health').click();
   await expect(inspector.header('Health')).toHaveCount(0);
   await inspector.header('Keyboard Control').hover();
-  await inspector
-    .panel('Keyboard Control')
-    .locator('.ant-collapse-extra button')
-    .click();
-  await expect(inspector.header('Keyboard Control')).toHaveCount(0);
+  await inspector.removeButton('Keyboard Control').click();
+  await expect(inspector.restoreButton('Keyboard Control')).toBeVisible();
   await editor.save();
   await expect
     .poll(readEntry)
@@ -454,7 +514,7 @@ test('add and remove components of one instance with undo', async ({
   await editor.undo();
   await expect(inspector.header('Keyboard Control')).toBeVisible();
   await editor.undo();
-  await expect(inspector.header('Health')).toBeVisible();
+  await expect(badge).toBeVisible();
 });
 
 test.describe('template-scoped IDs', () => {

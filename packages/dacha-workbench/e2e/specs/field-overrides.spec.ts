@@ -17,6 +17,7 @@ test.use({
               '': {
                 components: {
                   Collider: { type: 'circle', radius: 12 },
+                  Health: { points: 150 },
                   Legacy: { 'old.key': 1, remaining: 2 },
                 },
               },
@@ -32,6 +33,7 @@ test.use({
         children: [],
         components: [
           { name: 'Collider', config: { type: 'box' } },
+          { name: 'Health', config: { points: 80 } },
           { name: 'Legacy', config: {} },
           {
             name: 'Behaviors',
@@ -154,10 +156,96 @@ test('the color picker accepts the last edit on Enter and follows Revert and Und
   await expect(revert).toHaveCount(0);
 });
 
-test('a component without a schema can revert a dotted key on its own', async ({
+test('Restore keeps the old Health override and Revert reads the current base', async ({
   editor,
 }) => {
-  const menu = await editor.inspector.openOverrides('Legacy');
+  const { inspector, explorer } = editor;
+  const panel = await inspector.expand('Health');
+  const points = panel.getByRole('spinbutton', { name: /^Points/ });
+  const restore = inspector.restoreButton('Health');
+
+  await expect(points).toHaveValue('150');
+  await inspector.removeButton('Health').press('Enter');
+  await expect(panel).toHaveCount(0);
+  await expect(
+    inspector.root.getByText(/^(Collider|Health|Legacy)$/),
+  ).toHaveText(['Collider', 'Health', 'Legacy']);
+
+  await inspector.root
+    .getByRole('button', { name: 'Open template Base' })
+    .click();
+  await expect(explorer.selectedNodes()).toHaveText('Base');
+  await points.fill('120');
+  await points.blur();
+
+  await explorer.openTab('Scenes');
+  await explorer.select('Player');
+  await restore.press('Enter');
+  await expect(points).toHaveValue('150');
+  await panel.getByRole('button', { name: 'Revert Points' }).press('Enter');
+  await expect(points).toHaveValue('120');
+  await editor.undo();
+  await expect(points).toHaveValue('150');
+  await editor.undo();
+  await expect(restore).toBeVisible();
+});
+
+test('Add Component replaces removed Health and preserves the original through reload', async ({
+  editor,
+}) => {
+  const { inspector } = editor;
+  const remove = inspector.removeButton('Health');
+  const restore = inspector.restoreButton('Health');
+  await remove.press('Enter');
+  await expect(restore).toBeVisible();
+
+  const panel = await inspector.addComponent('Health');
+  const points = panel.getByRole('spinbutton', { name: /^Points/ });
+  await expect(points).toHaveValue('100');
+  await expect(
+    panel.getByRole('button', { name: 'Revert Points' }),
+  ).toHaveCount(0);
+  await expect(restore).toHaveCount(0);
+  await points.fill('44');
+  await points.blur();
+  await editor.save();
+  await expect
+    .poll(
+      async () =>
+        (await editor.readProject()).scenes[0].actors[0].overrides?.[''],
+    )
+    .toMatchObject({
+      components: { Health: { points: 150 } },
+      removedComponents: ['Health'],
+      addedComponents: [
+        { name: 'Health', config: { points: 44, regenerates: false } },
+      ],
+    });
+
+  await editor.waitForCacheSave();
+  await editor.window.reload();
+  await expect(
+    panel.getByRole('img', { name: 'Added component' }),
+  ).toBeVisible();
+  await expect(points).toHaveValue('44');
+  await remove.press('Enter');
+  await expect(restore).toBeVisible();
+  await editor.undo();
+  await expect(points).toHaveValue('44');
+  await editor.redo();
+  await restore.click();
+  await expect(points).toHaveValue('150');
+});
+
+test('a restored component without a schema can revert a dotted key on its own', async ({
+  editor,
+}) => {
+  const { inspector } = editor;
+  await inspector.removeButton('Legacy').press('Enter');
+  await expect(inspector.panel('Legacy')).toHaveCount(0);
+  await inspector.restoreButton('Legacy').click();
+
+  const menu = await inspector.openOverrides('Legacy');
   await menu.getByRole('menuitem', { name: 'old.key' }).click();
   await editor.save();
   await expect

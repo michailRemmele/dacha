@@ -35,6 +35,10 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- The Workbench Inspector marks locally added components with a plus. Restore
+  a removed component to recover its field overrides, or use Add Component to
+  replace it with a fresh copy. Open a variant's immediate base from Base template.
+
 - Workbench highlights local template overrides in the Inspector. Revert one field
   or all fields of a component, even when the component is collapsed.
   The Overrides menu includes hidden fields. For lists of scripts or references,

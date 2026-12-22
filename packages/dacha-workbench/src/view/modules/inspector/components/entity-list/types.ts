@@ -9,5 +9,9 @@ export interface Entity {
     | (Partial<SchemasDataEntry> & Pick<SchemasDataEntry, 'name'>);
 }
 
-export type EntityTarget =
-  { kind: 'component'; actor: ActorRef } | { kind: 'system' };
+export interface ComponentTarget {
+  kind: 'component';
+  actor: ActorRef;
+}
+
+export type EntityTarget = ComponentTarget | { kind: 'system' };

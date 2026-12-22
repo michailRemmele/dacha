@@ -44,6 +44,9 @@
     "revert": "Revert {{label}}",
     "revertAll": "Revert all",
     "remove": "Remove {{title}}",
+    "restore": "Restore {{title}}",
+    "addedComponent": "Added component",
+    "openTemplate": "Open template {{name}}",
     "tab.entityInspector": "Inspector",
     "tab.systems": "Systems",
     "tab.projectSettings": "Project settings",
@@ -58,6 +61,7 @@
     "sceneForm.field.name.label": "Name",
 
     "templateForm.field.name.label": "Name",
+    "templateForm.field.baseTemplate.label": "Base template",
 
     "actorForm.field.name.label": "Name",
     "actorForm.field.templateName.label": "Template",

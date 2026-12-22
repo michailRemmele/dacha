@@ -26,6 +26,20 @@ export class Inspector {
     return this.window.getByTestId(`entity-panel-${title}-header`);
   }
 
+  removeButton(title: string): Locator {
+    return this.panel(title).getByRole('button', {
+      name: `Remove ${title}`,
+      exact: true,
+    });
+  }
+
+  restoreButton(title: string): Locator {
+    return this.root.getByRole('button', {
+      name: `Restore ${title}`,
+      exact: true,
+    });
+  }
+
   /** Opens a collapsed panel. */
   async expand(title: string): Promise<Locator> {
     const panel = this.panel(title);

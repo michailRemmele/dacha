@@ -35,6 +35,7 @@ export interface Fields {
   readonly context?: Values;
   /** Local overrides on this component, including hidden fields. */
   readonly overridden: readonly string[];
+  /** True only for a component added in this template layer, including a replacement. */
   readonly isAdded: boolean;
   get(name: string): WidgetField;
   /**

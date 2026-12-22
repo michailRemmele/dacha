@@ -54,6 +54,7 @@ export const EntityPanel = ({
       className={!schema ? styles.noSchema : undefined}
       title={entity.label}
       icon={schema?.icon}
+      added={fields.isAdded}
       onDelete={handleDelete}
       expandExtra={expandExtra}
       deletable={target.kind === 'system' || canRemoveComponent(name)}

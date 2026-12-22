@@ -6,7 +6,7 @@ import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
 import * as styles from './entity-list.module.css';
 import { EntityPicker } from './entity-picker';
-import { Panels } from './panels';
+import { ComponentPanels } from './component-panels';
 import { DraggablePanels } from './draggable-panels';
 
 import type { EntityTarget } from './types';
@@ -14,56 +14,44 @@ import type { EntityTarget } from './types';
 interface EntityListProps {
   entities: SchemasDataEntry[];
   addedEntities: Set<string>;
+  removedComponents?: string[];
   placeholder: string;
   target: EntityTarget;
-  sort?: boolean;
   onDragEntity?: (from: number, to: number) => void;
-  draggable?: boolean;
   onCreate: (name: string, path: string) => void;
 }
 
 export const EntityList = ({
   entities,
   addedEntities,
+  removedComponents,
   placeholder,
   target,
-  sort = false,
   onDragEntity,
-  draggable,
   onCreate,
 }: EntityListProps): ReactElement => {
   const { t } = useTranslation();
 
   const panels = useMemo(() => {
-    const entitiesByName = entities.reduce(
-      (acc, entity) => {
-        acc[entity.name] = entity;
-        return acc;
-      },
-      {} as Record<string, SchemasDataEntry | undefined>,
+    const entitiesByName = new Map(
+      entities.map((entity) => [entity.name, entity]),
     );
+    const names = new Set(addedEntities);
+    removedComponents?.forEach((name) => names.add(name));
 
-    const widgets = Array.from(addedEntities).map((name) => {
-      const entity = entitiesByName[name];
-
-      if (!entity) {
-        return {
-          id: `${name}`,
-          label: formatWidgetName(name),
-          data: { name },
-        };
-      }
+    const widgets = Array.from(names, (name) => {
+      const entity = entitiesByName.get(name);
 
       return {
-        id: `${entity.name}`,
-        label: entity.schema.title
+        id: name,
+        label: entity?.schema.title
           ? t(entity.schema.title, { ns: entity.namespace })
-          : formatWidgetName(entity.name),
-        data: entity,
+          : formatWidgetName(name),
+        data: entity ?? { name },
       };
     });
 
-    if (sort) {
+    if (target.kind === 'component') {
       widgets.sort((a, b) => {
         const labelA = a.label.toLowerCase();
         const labelB = b.label.toLowerCase();
@@ -79,19 +67,23 @@ export const EntityList = ({
     }
 
     return widgets;
-  }, [entities, addedEntities, sort]);
+  }, [entities, addedEntities, removedComponents, target.kind, t]);
 
   return (
     <div className={styles.entityList}>
-      {draggable && panels ? (
+      {target.kind === 'system' ? (
         <DraggablePanels
           panels={panels}
           target={target}
           onDragEntity={onDragEntity}
         />
-      ) : null}
-
-      {!draggable && panels ? <Panels panels={panels} target={target} /> : null}
+      ) : (
+        <ComponentPanels
+          panels={panels}
+          target={target}
+          active={addedEntities}
+        />
+      )}
 
       <EntityPicker
         entities={entities}
