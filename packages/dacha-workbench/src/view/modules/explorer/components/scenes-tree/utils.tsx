@@ -23,9 +23,8 @@ export const parseScenes = (
       icon: <Icon icon={<Boxes3 />} />,
     };
 
-    node.children = project
-      .actors(value)
-      .roots.map((actor) => parseActor(actor, value, node));
+    const tree = project.actors(value);
+    node.children = tree.roots.map((actor) => parseActor(tree, actor.id, node));
 
     return node;
   });

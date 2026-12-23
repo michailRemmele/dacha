@@ -1,19 +1,15 @@
-import { FC } from 'react';
-import { useTranslation } from 'react-i18next';
+import type { FC } from 'react';
 
-import { ActorName } from '../actor-name';
-import { Form, ComponentList, TemplateField } from '../../components';
+import { Form, ComponentList } from '../../components';
 import type { FormComponentProps } from '../types';
 
-export const ActorForm: FC<FormComponentProps> = () => {
-  const { t } = useTranslation();
+import { ActorName } from './components/actor-name';
+import { TemplateField } from './components/template-field';
 
-  return (
-    <Form>
-      <ActorName label={t('inspector.actorForm.field.name.label')} />
-      <TemplateField />
-
-      <ComponentList />
-    </Form>
-  );
-};
+export const ActorForm: FC<FormComponentProps> = () => (
+  <Form>
+    <ActorName />
+    <TemplateField />
+    <ComponentList />
+  </Form>
+);

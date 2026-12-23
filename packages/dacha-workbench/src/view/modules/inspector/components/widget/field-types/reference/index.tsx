@@ -3,7 +3,7 @@ import type { ReferenceType } from 'dacha';
 
 import { useActor } from '../../../../hooks/use-actor';
 
-import { FieldRow } from '../../../field/field-row';
+import { WidgetFieldRow } from '../../widget-field-row';
 import { ReferenceSelect } from '../../../reference-select';
 
 import { ReferenceListField } from './reference-list-field';
@@ -80,7 +80,7 @@ export const ReferenceField: FC<TypedReferenceFieldProps> = ({
   }
 
   return (
-    <FieldRow label={label}>
+    <WidgetFieldRow label={label}>
       <ReferenceSelect
         value={toSingle(value)}
         options={options}
@@ -88,7 +88,7 @@ export const ReferenceField: FC<TypedReferenceFieldProps> = ({
         onChange={handleChange}
         onAccept={onAccept}
       />
-    </FieldRow>
+    </WidgetFieldRow>
   );
 };
 

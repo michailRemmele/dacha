@@ -1,86 +1,10 @@
-import { type Field, type GameDefinition, getSchema, Collider } from 'dacha';
-import { Editor } from '..';
-import { createFields, type Fields } from '../../project/fields';
+import { getSchema, Collider } from 'dacha';
 
+import type { Fields } from '../../project/fields';
 import type { FieldDraft } from '../../project/fields/draft';
+import { bind, context, setup } from './field-fixture';
 
-const context = { kind: 'scene', id: 's' } as const;
-const actor = { context, id: 'a' };
 const collider = getSchema(Collider)!.fields;
-
-function setup(type = 'box', radius?: number): Editor {
-  const game = {
-    startSceneId: 's',
-    globalOptions: [],
-    systems: [],
-    assets: [],
-    scenes: [
-      {
-        id: 's',
-        name: 'Scene',
-        actors: [
-          ...['a', 'b'].map((id) => ({
-            id,
-            name: id,
-            templateId: 'base',
-            overrides: {},
-          })),
-          { id: 'plain', name: 'Plain', components: [], children: [] },
-        ],
-      },
-    ],
-    templates: [
-      {
-        id: 'base',
-        name: 'Base',
-        children: [],
-        components: [
-          { name: 'Health', config: { points: 50, armor: 1 } },
-          {
-            name: 'Collider',
-            config: { type, ...(radius === undefined ? {} : { radius }) },
-          },
-          {
-            name: 'KeyboardControl',
-            config: {
-              inputEventBindings: [
-                { id: 'x', attrs: [{ id: 'k', value: 1 }] },
-                { id: 'y', attrs: [] },
-              ],
-              numbers: [1, 2, 3, 4],
-            },
-          },
-          {
-            name: 'Mesh',
-            config: {
-              material: {
-                name: 'A',
-                options: { shader: { name: 'B', options: { speed: 1 } } },
-              },
-            },
-          },
-        ],
-      },
-    ],
-  } as GameDefinition;
-  return new Editor(game);
-}
-
-function bind(
-  editor: Editor,
-  name: string,
-  schema: Field[] = [],
-  target = actor,
-): Fields {
-  const owner = { kind: 'component', actor: target, name } as const;
-  const source = editor.getSnapshot().findFields(owner);
-  if (!source) {
-    throw new Error('Missing component');
-  }
-  return createFields(source, owner, { fields: schema }, (action) =>
-    editor.execute(action),
-  );
-}
 
 test('a preset reads its own writes, publishes once and expires', () => {
   const editor = setup();
@@ -131,8 +55,12 @@ test.each([true, false])(
     fields().get('type').revert();
     expect(fields().values).toMatchObject({ type: 'box', radius: 12 });
     expect(fields().overridden).toEqual(['radius']);
+    expect(editor.getSnapshot().actors(context).get('a').status).toBe(
+      'modified',
+    );
 
     fields().revertAll();
+    expect(editor.getSnapshot().actors(context).get('a').status).toBe('linked');
     expect(fields().overridden).toEqual([]);
     editor.undo();
     expect(fields().overridden).toEqual(['radius']);
@@ -164,90 +92,6 @@ test('dependency cycles abort the group', () => {
   expect(editor.getSnapshot()).toBe(before);
 });
 
-test('nested script edits own only the outer field and reject a replaced class', () => {
-  const editor = setup();
-  const mesh = bind(editor, 'Mesh');
-  const child = mesh.get('material').script({}).get('shader').script({});
-  child.get('speed').set(2);
-  expect(bind(editor, 'Mesh').overridden).toEqual(['material']);
-  mesh.get('material').set({ name: 'Other', options: {} });
-  expect(() => child.get('speed').set(3)).toThrow(/Script changed/);
-  editor.undo();
-  expect(bind(editor, 'Mesh').values.material).toMatchObject({
-    options: { shader: { options: { speed: 2 } } },
-  });
-  mesh.get('material').set(null);
-  expect(bind(editor, 'Mesh').values.material).toBeNull();
-  mesh.get('material').revert();
-  expect(bind(editor, 'Mesh').values).toEqual(mesh.values);
-});
-
-test('ID edits follow the row and positional removal checks the snapshot', () => {
-  const editor = setup();
-  const fields = (): Fields => bind(editor, 'KeyboardControl');
-  const bindings = fields().get('inputEventBindings');
-  const attrs = bindings.item('x').get('attrs').item('k');
-  bindings.set([...(bindings.value as unknown[])].reverse());
-  attrs.edit((draft) => {
-    draft.set('type', 'boolean');
-    draft.set('value', false);
-  });
-  expect(fields().get('inputEventBindings').item('x').values.attrs).toEqual([
-    { id: 'k', type: 'boolean', value: false },
-  ]);
-  bindings.remove('x');
-  expect(() => attrs.get('value').set(true)).toThrow(/Missing list item/);
-  const numbers = fields().get('numbers');
-  numbers.remove(1, 2, 1);
-  expect(fields().values.numbers).toEqual([1, 4]);
-  expect(() => numbers.remove(0)).toThrow(/Stale/);
-  editor.undo();
-  expect(fields().values.numbers).toEqual([1, 2, 3, 4]);
-});
-
-test('implicit Transform appears on first change and cannot be removed', () => {
-  const editor = setup();
-  const initial = editor.getSnapshot().game;
-  const fields = bind(editor, 'Transform', [], { context, id: 'plain' });
-  fields.get('rotation').set(0);
-  expect(editor.getSnapshot().game).toBe(initial);
-  fields.get('rotation').set(15);
-  expect(editor.getSnapshot().game.scenes[0].actors[2].components).toEqual([
-    { name: 'Transform', config: { rotation: 15 } },
-  ]);
-  expect(() =>
-    editor.execute((p) =>
-      p.actors(context).components('plain').remove('Transform'),
-    ),
-  ).toThrow();
-  editor.undo();
-  expect(editor.getSnapshot().game).toEqual(initial);
-});
-
-test('a replacement owns full values and restore reveals the original patch', () => {
-  const editor = setup();
-  bind(editor, 'Health').get('points').set(88);
-  editor.execute((p) => p.actors(context).components('a').remove('Health'));
-  expect(editor.getSnapshot().getRemovedComponents(actor)).toEqual(['Health']);
-  editor.execute((p) =>
-    p
-      .actors(context)
-      .components('a')
-      .add('Health', [{ type: 'number', name: 'points', initialValue: 20 }]),
-  );
-  expect(editor.getSnapshot().getRemovedComponents(actor)).toEqual([]);
-  const replacement = bind(editor, 'Health');
-  expect(replacement.isAdded).toBe(true);
-  replacement.get('points').set(30);
-  expect(bind(editor, 'Health').overridden).toEqual([]);
-  editor.execute((p) => {
-    const components = p.actors(context).components('a');
-    components.remove('Health');
-    components.restore('Health');
-  });
-  expect(bind(editor, 'Health').values.points).toBe(88);
-});
-
 test('revert reads the latest base and undo preserves the previous override', () => {
   const editor = setup();
   const instance = bind(editor, 'Health');
@@ -265,86 +109,4 @@ test('revert reads the latest base and undo preserves the previous override', ()
   expect(bind(editor, 'Health').values.points).toBe(70);
   editor.undo();
   expect(bind(editor, 'Health').values.points).toBe(40);
-});
-
-test('a failed or asynchronous nested edit never publishes its intermediate values', () => {
-  const editor = setup();
-  const nested = bind(editor, 'Mesh').get('material').script({});
-  const before = editor.getSnapshot();
-  expect(() =>
-    nested.edit(async (draft) => {
-      draft.set('x', 1);
-    }),
-  ).toThrow(/synchronous/);
-  expect(() =>
-    nested.edit((draft) => {
-      draft.set('x', 2);
-      try {
-        draft.set('bad', undefined);
-      } catch {
-        /* The outer transaction must still fail. */
-      }
-    }),
-  ).toThrow(/null/);
-  expect(editor.getSnapshot()).toBe(before);
-});
-
-test('a local instance under an inherited parent owns its nested component edit', () => {
-  const editor = setup();
-  let wall = '';
-  editor.execute((project) => {
-    wall = project
-      .actors({ kind: 'template', id: 'base' })
-      .create('Wall', 'base')
-      .slice('base/'.length);
-  });
-  editor.execute((project) =>
-    project.actors(context).place('base', { x: 0, y: 0 }, 'a/' + wall),
-  );
-  const child = editor
-    .getSnapshot()
-    .actors(context)
-    .get('a/' + wall).actor.children[0];
-  const fields = bind(editor, 'Health', [], { context, id: child.id });
-  fields.get('points').set(23);
-  const saved = editor.getSnapshot().game.scenes[0].actors[0];
-  expect(saved).toMatchObject({
-    overrides: {
-      [wall]: {
-        addedChildren: [
-          {
-            id: child.id,
-            overrides: { '': { components: { Health: { points: 23 } } } },
-          },
-        ],
-      },
-    },
-  });
-  expect(bind(editor, 'Health').values.points).toBe(50);
-});
-
-test('moving a binding by ID keeps edits made after the list was rendered', () => {
-  const editor = setup();
-  const bindings = bind(editor, 'KeyboardControl').get('inputEventBindings');
-
-  bindings.item('x').get('key').set('Space');
-  bindings.move('x', 'y');
-
-  const current = bind(editor, 'KeyboardControl').get('inputEventBindings');
-  expect(current.value).toMatchObject([{ id: 'y' }, { id: 'x', key: 'Space' }]);
-  editor.undo();
-  expect(
-    bind(editor, 'KeyboardControl').get('inputEventBindings').value,
-  ).toMatchObject([{ id: 'x', key: 'Space' }, { id: 'y' }]);
-});
-
-test('positional edits survive sibling changes and reject a changed list', () => {
-  const editor = setup();
-  const fields = bind(editor, 'KeyboardControl');
-  const numbers = fields.get('numbers');
-
-  fields.get('inputEventBindings').remove('x');
-  numbers.replace(1, 7);
-  expect(() => numbers.move(1, 3)).toThrow(/Stale/);
-  expect(bind(editor, 'KeyboardControl').values.numbers).toEqual([1, 7, 3, 4]);
 });

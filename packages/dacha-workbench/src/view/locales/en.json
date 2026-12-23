@@ -4,6 +4,10 @@
     "tab.templates": "Templates",
     "tab.assets": "Assets",
 
+    "actor.status.local": "Local actor",
+    "actor.status.linked": "Linked to a template",
+    "actor.status.modified": "Linked to a template with local changes",
+
     "actionBar.cut.button.title": "Cut",
     "actionBar.copy.button.title": "Copy",
     "actionBar.paste.button.title": "Paste",
@@ -60,10 +64,8 @@
 
     "sceneForm.field.name.label": "Name",
 
-    "templateForm.field.name.label": "Name",
-    "templateForm.field.baseTemplate.label": "Base template",
-
     "actorForm.field.name.label": "Name",
+    "actorForm.field.baseTemplate.label": "Base template",
     "actorForm.field.templateName.label": "Template",
 
     "assetForm.field.name.label": "Name",

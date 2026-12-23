@@ -3,12 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Input, Button, Space, ConfigProvider } from 'antd';
 import { ArrowRight } from '@gravity-ui/icons';
 
-import { Icon } from '../../../../components';
-import { Labelled } from '../labelled';
-import { useProject } from '../../../../hooks';
-import { EngineContext, InspectedEntityContext } from '../../../../providers';
-import { EventType } from '../../../../../events';
-import { getActorRef } from '../../../../../project/selection/references';
+import { Icon } from '../../../../../../components';
+import { Labelled } from '../../../../components/labelled';
+import { useProject } from '../../../../../../hooks';
+import {
+  EngineContext,
+  InspectedEntityContext,
+} from '../../../../../../providers';
+import { EventType } from '../../../../../../../events';
+import { getActorRef } from '../../../../../../../project/selection/references';
 
 import * as styles from './template-field.module.css';
 
@@ -52,7 +55,7 @@ export const TemplateField: FC = () => {
 
   const label =
     inspected?.kind === 'template'
-      ? t('inspector.templateForm.field.baseTemplate.label')
+      ? t('inspector.actorForm.field.baseTemplate.label')
       : t('inspector.actorForm.field.templateName.label');
   const title = t('inspector.openTemplate', { name: template.name });
 

@@ -1,17 +1,19 @@
-import { useContext, type FC } from 'react';
+import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRotateLeft } from '@gravity-ui/icons';
 
 import { IconButton } from '../../../../components/icon-button';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 import { Labelled, type LabelledProps } from '../labelled';
-import { WidgetFieldContext } from '../widget/widget-field-context';
 
-export const FieldRow: FC<LabelledProps> = (props) => {
+interface FieldRowProps extends LabelledProps {
+  onRevert?: () => void;
+}
+
+export const FieldRow: FC<FieldRowProps> = ({ onRevert, ...props }) => {
   const { t } = useTranslation(NAMESPACE_EDITOR);
-  const { field } = useContext(WidgetFieldContext);
 
-  if (!field?.isOverridden) {
+  if (!onRevert) {
     return <Labelled {...props} />;
   }
 
@@ -21,7 +23,7 @@ export const FieldRow: FC<LabelledProps> = (props) => {
       aria-label={title}
       title={title}
       icon={<ArrowRotateLeft />}
-      onClick={field.revert}
+      onClick={onRevert}
     />
   );
 

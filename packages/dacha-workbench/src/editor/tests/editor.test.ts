@@ -129,6 +129,10 @@ test.each([1, 20])(
       .slice(0, size)
       .map(({ id }, i) => ({ id, offset: { x: i + 1, y: 1 } }));
     const resolve = jest.spyOn(TemplateResolver.prototype, 'resolveActors');
+    const resolveTemplate = jest.spyOn(
+      TemplateResolver.prototype,
+      'resolveTemplate',
+    );
     try {
       editor.subscribe(
         () =>
@@ -148,10 +152,15 @@ test.each([1, 20])(
             .offset,
         ).toEqual(offset);
       }
+      const tree = editor.getSnapshot().actors(flame.context);
+      expect(tree.get('h0').status).toBe('linked');
+      expect(tree.get('h99').status).toBe('linked');
+      expect(resolveTemplate).not.toHaveBeenCalled();
       expect(resolve.mock.calls.map(([roots]) => roots.length)).toEqual([
         100, 100,
       ]);
     } finally {
+      resolveTemplate.mockRestore();
       resolve.mockRestore();
     }
   },

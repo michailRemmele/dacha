@@ -12,6 +12,14 @@ import { getTemplateResolver } from '../../utils/get-template-resolver';
 import { freezeTree } from '../../store/changes';
 
 import {
+  getActorOverride,
+  getRemovedChildren,
+  getRemovedComponents,
+  hasModifiedFields,
+  type RemovedChild,
+} from './overrides';
+import {
+  qualifyActorId,
   qualifyLocalActorId,
   getRelativeTarget,
   type ActorContext,
@@ -45,8 +53,18 @@ export interface ActorBinding {
   /** Effective values after inheritance, overrides and defaults. */
   readonly actor: Published<ResolvedActorDefinition>;
   readonly owner: ActorOwner;
+  /** Scene placement alone leaves an instance linked. Descendant edits stay on the descendant. */
+  readonly status: 'local' | 'linked' | 'modified';
+  readonly isNameOverridden: boolean;
+  /** Only removals that can be restored in this layer. */
+  readonly removedChildren: readonly RemovedChild[];
+  readonly removedComponents: readonly string[];
 }
 
+/**
+ * Locates the list that stores children added to this parent. For an
+ * inherited parent, the enclosing instance stores them in addedChildren.
+ */
 export function getChildListPath({
   declaration,
   savedPath,
@@ -59,17 +77,19 @@ export function getChildListPath({
 }
 
 /**
- * Indexes the visible tree of one scene or template after inheritance and
- * overrides. Use it to resolve actor IDs before reading or editing.
+ * Maps each visible actor in a scene or template to its effective values
+ * and the saved declaration that owns its edits.
  */
 export class ActorHierarchy {
   private readonly bindings = new Map<string, ActorBinding>();
 
+  /** Matches resolved roots to saved declarations by position and checks their IDs. */
   constructor(
     readonly context: ActorContext,
     readonly roots: Published<ResolvedActorDefinition[]>,
     sources: Published<ActorDefinition[]>,
     path: string[],
+    private readonly templates: Published<TemplateDefinition[]>,
   ) {
     freezeTree(roots);
 
@@ -91,26 +111,83 @@ export class ActorHierarchy {
     });
   }
 
+  private getRemovalBase(
+    source: ActorOwner['declaration'],
+  ): ActorHierarchy | undefined {
+    if (
+      source.templateId === undefined ||
+      !Object.values(source.overrides).some(
+        (entry) => entry?.removed || entry?.removedComponents?.length,
+      )
+    ) {
+      return;
+    }
+
+    const base = findDefinition(source.templateId, this.templates);
+    if (!base) {
+      throw new Error('Missing template ' + source.templateId);
+    }
+
+    return base;
+  }
+
   private bind(
     actor: ActorBinding['actor'],
     owner: ActorOwner,
     ownerId: string,
     parentId?: string,
+    inheritedBase?: ActorHierarchy,
   ): void {
     const ref = { context: this.context, id: actor.id };
-    this.bindings.set(
-      actor.id,
-      freezeTree({ ref, actor, owner, parentId, ownerId }),
+    const { declaration: source, target } = owner;
+    const override = getActorOverride(owner);
+    const children = source.children ?? override?.addedChildren;
+    const isNameOverridden = target !== '' && override?.name !== undefined;
+
+    const base = target === '' ? this.getRemovalBase(source) : inheritedBase;
+    const inherited = base?.get(qualifyActorId(base.context.id, target)).actor;
+    const visibleInheritedCount =
+      actor.children.length - (children?.length ?? 0);
+    const removedChildren = getRemovedChildren(
+      inherited,
+      source,
+      ownerId,
+      visibleInheritedCount,
+    );
+    const removedComponents = getRemovedComponents(
+      inherited,
+      actor,
+      override?.removedComponents,
     );
 
-    const source = owner.declaration;
-    let children = source.children;
-    if (
-      source.templateId !== undefined &&
-      Object.hasOwn(source.overrides, owner.target)
-    ) {
-      children = source.overrides[owner.target]?.addedChildren;
+    let status: ActorBinding['status'] = 'local';
+    if (source.templateId !== undefined) {
+      // A scene instance owns its placement even under another actor.
+      const isSceneInstance = this.context.kind === 'scene' && target === '';
+      const modified =
+        isNameOverridden ||
+        children?.length ||
+        override?.addedComponents?.length ||
+        removedChildren.length ||
+        removedComponents.length ||
+        hasModifiedFields(actor, override?.components, isSceneInstance);
+      status = modified ? 'modified' : 'linked';
     }
+
+    this.bindings.set(
+      actor.id,
+      freezeTree({
+        ref,
+        actor,
+        owner,
+        parentId,
+        ownerId,
+        status,
+        isNameOverridden,
+        removedChildren,
+        removedComponents,
+      }),
+    );
 
     const locals = new Map<string, Published<ActorDefinition>>();
     for (const child of children ?? []) {
@@ -140,14 +217,17 @@ export class ActorHierarchy {
         { ...owner, target: getRelativeTarget(ownerId, child.id) },
         ownerId,
         actor.id,
+        base,
       );
     }
   }
 
+  /** Use when a resolved ID may refer to an actor that is now hidden or deleted. */
   find(id: string): ActorBinding | undefined {
     return this.bindings.get(id);
   }
 
+  /** Throws if the actor is missing so an edit cannot silently skip its target. */
   get(id: string): ActorBinding {
     const binding = this.find(id);
     if (!binding) {
@@ -168,6 +248,10 @@ const templateHierarchies = new WeakMap<
   Map<string, ActorHierarchy>
 >();
 
+/**
+ * Resolves a scene's instances and reuses the hierarchy across snapshots
+ * while the scene ID, actor list and template resolver stay the same.
+ */
 export function resolveScene(
   scene: Published<SceneDefinition>,
   templates?: Published<TemplateDefinition[]>,
@@ -186,6 +270,7 @@ export function resolveScene(
       resolver.resolveActors(scene.actors as SceneDefinition['actors']),
       scene.actors,
       ['scenes', 'id:' + scene.id, 'actors'],
+      templates ?? [],
     );
     entries.set(resolver, tree);
   }
@@ -193,10 +278,10 @@ export function resolveScene(
   return tree;
 }
 
-function resolveDefinition(
-  source: Published<TemplateDefinition>,
+function findDefinition(
+  id: string,
   templates: Published<TemplateDefinition[]>,
-): ActorHierarchy {
+): ActorHierarchy | undefined {
   const resolver = getTemplateResolver(templates);
   let entries = templateHierarchies.get(resolver);
   if (!entries) {
@@ -204,20 +289,27 @@ function resolveDefinition(
     templateHierarchies.set(resolver, entries);
   }
 
-  let tree = entries.get(source.id);
+  let tree = entries.get(id);
   if (!tree) {
+    const source = templates.find((item) => item.id === id);
+    if (!source) {
+      return;
+    }
+
     tree = new ActorHierarchy(
-      { kind: 'template', id: source.id },
-      [resolver.resolveTemplate(source.id)],
+      { kind: 'template', id },
+      [resolver.resolveTemplate(id)],
       [source],
       ['templates'],
+      templates,
     );
-    entries.set(source.id, tree);
+    entries.set(id, tree);
   }
 
   return tree;
 }
 
+/** Use for references whose scene or template may have been deleted. */
 export function findHierarchy(
   game: Published<GameDefinition>,
   context: ActorContext,
@@ -227,11 +319,10 @@ export function findHierarchy(
     return scene && resolveScene(scene, game.templates);
   }
 
-  const template = game.templates?.find((item) => item.id === context.id);
-
-  return template && resolveDefinition(template, game.templates);
+  return findDefinition(context.id, game.templates);
 }
 
+/** Use when the operation must fail if its scene or template no longer exists. */
 export function requireHierarchy(
   game: Published<GameDefinition>,
   context: ActorContext,

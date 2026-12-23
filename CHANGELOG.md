@@ -35,6 +35,12 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- In the Workbench Explorer, green cubes mark local actors, blue cubes mark
+  actors linked to a template, and orange cubes mark linked actors with local
+  changes. Moving an instance in a scene keeps its cube blue if only its
+  position changed. You can still revert its position in Inspector.
+  Use Revert next to Name in Inspector to restore an inherited child's name.
+
 - The Workbench Inspector marks locally added components with a plus. Restore
   a removed component to recover its field overrides, or use Add Component to
   replace it with a fresh copy. Open a variant's immediate base from Base template.

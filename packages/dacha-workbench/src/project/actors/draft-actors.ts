@@ -6,7 +6,6 @@ import type { DraftTemplates } from '../collections/draft-templates';
 
 import { DraftComponents } from './components/edit';
 import { qualifyLocalActorId, type ActorContext } from './identity';
-import { getRemovedChildren } from './removed-children';
 import {
   requireHierarchy,
   type ActorBinding,
@@ -96,25 +95,20 @@ export class DraftActors {
 
   /** Clears an inherited child's local name so the current base name applies. */
   revertName(id: string): void {
-    const { owner } = this.get(id);
-    if (!owner.target) {
+    const binding = this.get(id);
+    if (!binding.isNameOverridden) {
       return;
     }
 
-    const path = owner.savedPath.concat('overrides', owner.target, 'name');
-    if (this.draft.find(path) !== undefined) {
-      this.draft.remove(path);
-    }
+    const { savedPath, target } = binding.owner;
+    this.draft.remove(savedPath.concat('overrides', target, 'name'));
   }
 
   /** Restoring a hidden branch can expose conflicting IDs and abort the edit. */
   restore(parentId: string, id: string): void {
     this.draft.guard(() => {
       const parent = this.get(parentId);
-      const game = this.draft.get([]) as GameDefinition;
-      const child = getRemovedChildren(game, parent).find(
-        (item) => item.id === id,
-      );
+      const child = parent.removedChildren.find((item) => item.id === id);
       if (!child) {
         throw new Error('Cannot restore ' + id + ' under ' + parentId);
       }

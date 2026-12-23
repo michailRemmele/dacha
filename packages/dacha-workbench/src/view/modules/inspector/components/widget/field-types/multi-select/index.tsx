@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import type { MultiSelectProps } from '../../../../../../../types/inputs';
-import { FieldRow } from '../../../field/field-row';
+import { WidgetFieldRow } from '../../widget-field-row';
 import { MultiSelect } from '../../../multi-select';
 import { useFieldOptions, type FieldOptions } from '../use-field-options';
 
@@ -18,8 +18,8 @@ export const MultiSelectField: FC<MultiSelectFieldProps> = ({
   const choices = useFieldOptions(options);
 
   return (
-    <FieldRow label={label}>
+    <WidgetFieldRow label={label}>
       <MultiSelect options={choices} {...props} />
-    </FieldRow>
+    </WidgetFieldRow>
   );
 };

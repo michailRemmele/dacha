@@ -26,14 +26,18 @@ export const ContextMenu: FC<ContextMenuProps> = ({
     [onClose],
   );
 
+  const closeAndFocus = useCallback(() => {
+    onClose();
+    returnFocus();
+  }, [onClose, returnFocus]);
+
   const handleKeyDown = useCallback<NonNullable<MenuProps['onKeyDown']>>(
     (event) => {
       if (event.key === 'Escape') {
-        onClose();
-        returnFocus();
+        closeAndFocus();
       }
     },
-    [onClose, returnFocus],
+    [closeAndFocus],
   );
 
   return createPortal(
@@ -42,7 +46,7 @@ export const ContextMenu: FC<ContextMenuProps> = ({
       autoFocus
       trigger={['click']}
       onOpenChange={handleOpenChange}
-      menu={{ items, onClick: onClose, onKeyDown: handleKeyDown }}
+      menu={{ items, onClick: closeAndFocus, onKeyDown: handleKeyDown }}
     >
       <span
         style={{

@@ -9,7 +9,6 @@ import type {
 } from 'dacha';
 
 import { getTemplateResolver } from '../utils/get-template-resolver';
-import { removedComponents } from './actors/components/edit';
 import {
   resolveFields,
   type FieldOwner,
@@ -19,10 +18,7 @@ import type { Published } from './types';
 
 import { Collection } from './collections/collection';
 
-import {
-  getRemovedChildren,
-  type RemovedChild,
-} from './actors/removed-children';
+import type { RemovedChild } from './actors/overrides';
 import type { ActorContext, ActorRef } from './actors/identity';
 import {
   findHierarchy,
@@ -101,11 +97,11 @@ export class Project {
    * Lists direct children hidden by this instance that still exist in its base.
    */
   getRemovedChildren({ context, id }: ActorRef): RemovedChild[] {
-    return getRemovedChildren(this.game, this.actors(context).get(id));
+    return [...this.actors(context).get(id).removedChildren];
   }
 
   getRemovedComponents({ context, id }: ActorRef): string[] {
-    return removedComponents(this.game, this.actors(context).get(id));
+    return [...this.actors(context).get(id).removedComponents];
   }
 
   canTransfer(

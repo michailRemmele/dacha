@@ -5,7 +5,7 @@ import type { ReferenceType } from 'dacha';
 
 import { Icon } from '../../../../../../components/icon';
 import { IconButton } from '../../../../../../components/icon-button';
-import { FieldRow } from '../../../field/field-row';
+import { WidgetFieldRow } from '../../widget-field-row';
 import { SortableList } from '../../../sortable-list';
 import { WidgetFieldContext, useListActions } from '../../widget-field-context';
 import { NAMESPACE_EDITOR } from '../../../../../../providers/schemas-provider/consts';
@@ -108,7 +108,7 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
 
   return (
     <div className={styles.listField}>
-      <FieldRow label={label} />
+      <WidgetFieldRow label={label} />
       <div className={value.length ? styles.sortableList : undefined}>
         <SortableList
           items={value}

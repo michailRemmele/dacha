@@ -1,14 +1,14 @@
 import type { FC } from 'react';
 
 import type { InputProps } from '../../../../../../../types/inputs';
-import { FieldRow } from '../../../field/field-row';
+import { WidgetFieldRow } from '../../widget-field-row';
 import { TextInput } from '../../../text-input';
 
 export const StringField: FC<InputProps & { label: string }> = ({
   label,
   ...props
 }) => (
-  <FieldRow label={label}>
+  <WidgetFieldRow label={label}>
     <TextInput {...props} />
-  </FieldRow>
+  </WidgetFieldRow>
 );

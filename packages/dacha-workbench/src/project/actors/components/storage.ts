@@ -1,4 +1,5 @@
 import type { Published } from '../../types';
+import { getActorOverride } from '../overrides';
 import type { ActorOwner } from '../hierarchy';
 import type { Draft } from '../../../store/store';
 
@@ -34,9 +35,7 @@ export function resolveComponentStorage(
   }
 
   const overridePath = savedPath.concat('overrides', target);
-  const override = Object.hasOwn(declaration.overrides, target)
-    ? declaration.overrides[target]
-    : undefined;
+  const override = getActorOverride(owner);
   if (override?.addedComponents?.some((item) => item.name === name)) {
     const componentPath = overridePath.concat('addedComponents', selector);
 
