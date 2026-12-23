@@ -4,6 +4,10 @@
     "tab.templates": "Templates",
     "tab.assets": "Assets",
 
+    "actor.restoreChild": "Restore child",
+    "actor.restoreAll": "Restore all",
+    "actor.restoreChild.error_other": "Could not restore the children. Check the template and its actor IDs.",
+    "actor.restoreChild.error_one": "Could not restore the child. Check the template and its actor IDs.",
     "actor.status.local": "Local actor",
     "actor.status.linked": "Linked to a template",
     "actor.status.modified": "Linked to a template with local changes",
@@ -20,8 +24,15 @@
     "scenes.actionBar.scene.new.title": "Scene",
 
     "templates.actionBar.addTemplate.button.title": "Add New Template",
-    "templates.delete.title": "Delete templates and their dependents?",
-    "templates.delete.counts": "Dependent variants: {{variants}}. Scene instances: {{sceneInstances}}. Nested template instances: {{nested}}.",
+    "templates.delete.title_one": "Delete template?",
+    "templates.delete.title_other": "Delete templates?",
+    "templates.delete.message": "The following will also be deleted:",
+    "templates.delete.variants_one": "{{count}} template variant",
+    "templates.delete.variants_other": "{{count}} template variants",
+    "templates.delete.sceneInstances_one": "{{count}} actor in a scene",
+    "templates.delete.sceneInstances_other": "{{count}} actors in scenes",
+    "templates.delete.nested_one": "{{count}} actor in another template",
+    "templates.delete.nested_other": "{{count}} actors in other templates",
     "templates.delete.cancel": "Cancel",
     "templates.addChild": "Add child",
     "templates.createVariant": "Create variant",
@@ -152,7 +163,6 @@
 
   "assets.animation.openEditorButton.title": "Open Animation Editor",
   "assets.animation.editor.title": "Animation Editor",
-
 
   "assets.animation.editor.inspector.state.title": "State",
   "assets.animation.editor.inspector.transition.title": "Transition",

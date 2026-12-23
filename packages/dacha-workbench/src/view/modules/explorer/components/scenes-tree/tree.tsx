@@ -1,15 +1,6 @@
-import {
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  useEffect,
-  FC,
-} from 'react';
-import { useTranslation } from 'react-i18next';
+import { useContext, useMemo, useState, useEffect, FC } from 'react';
 
 import { EngineContext, EntitySelectionContext } from '../../../../providers';
-import type { TreeContextMenuItems } from '../../../../../types/tree-node';
 import { useProject, useEditor } from '../../../../hooks';
 import { EventType } from '../../../../../events';
 import type { SelectSceneEvent } from '../../../../../events';
@@ -62,44 +53,11 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
     [project, inactiveSelectedSceneId],
   );
 
-  const { t } = useTranslation();
-
-  const getContextMenuItems = useCallback<TreeContextMenuItems>(
-    (node, refs) => {
-      if (!node?.value || refs.length !== 1) {
-        return [];
-      }
-
-      const target = node.value;
-      if (target.kind !== 'actor' && target.kind !== 'scene') {
-        return [];
-      }
-
-      const context = target.kind === 'actor' ? target.ref.context : target;
-      const parent = target.kind === 'actor' ? target.ref.id : undefined;
-
-      return [
-        {
-          key: 'addActor',
-          label: t('explorer.scenes.actionBar.addActor.button.title'),
-          onClick: (): void =>
-            editor.execute((draft) => {
-              draft
-                .actors(context)
-                .create(t('explorer.scenes.actionBar.actor.new.title'), parent);
-            }),
-        },
-      ];
-    },
-    [t, editor],
-  );
-
   return (
     <Tree
-      getContextMenuItems={getContextMenuItems}
       className={className}
       treeData={treeData}
-      persistentStorageKey="explorer.tab.scenes"
+      section="scenes"
       draggable
     />
   );

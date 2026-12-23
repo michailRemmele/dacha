@@ -13,14 +13,18 @@ test('template deletion previews dependents, cancels and restores the cascade wi
   await explorer.open('Village');
   await explorer.openTab('Templates');
   await explorer.addTemplate();
-  await explorer.select('House');
+  await explorer.select('Template');
+  await explorer.select('House', { add: true });
+  await expect(explorer.selectedNodes()).toHaveCount(2);
   await editor.save();
   const original = await editor.readProject();
   await editor.clickMenuItem('Edit', 'Delete');
   const dialog = window.getByRole('dialog');
-  await expect(dialog).toContainText(
-    'Dependent variants: 1. Scene instances: 2. Nested template instances: 0.',
-  );
+  await expect(dialog).toHaveAccessibleName('Delete templates?');
+  await expect(dialog.getByRole('listitem')).toHaveText([
+    '1 template variant',
+    '2 actors in scenes',
+  ]);
   await editor.undo();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(explorer.nodes('Template')).toBeVisible();
@@ -29,9 +33,11 @@ test('template deletion previews dependents, cancels and restores the cascade wi
 
   await explorer.nodes('Torch').click({ button: 'right' });
   await window.getByRole('menuitem', { name: 'Delete' }).click();
-  await expect(dialog).toContainText(
-    'Dependent variants: 0. Scene instances: 1. Nested template instances: 2.',
-  );
+  await expect(dialog).toHaveAccessibleName('Delete template?');
+  await expect(dialog.getByRole('listitem')).toHaveText([
+    '1 actor in a scene',
+    '2 actors in other templates',
+  ]);
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(explorer.nodes('Torch')).toHaveCount(0);
   await editor.save();
@@ -134,7 +140,7 @@ test.describe('cut between scenes with overlapping actor IDs', () => {
   });
   test.use({ game: project });
 
-  test('a rejected paste keeps the cut actor for another scene', async ({
+  test('a rejected paste keeps the cut actor for a move to another scene', async ({
     editor,
   }) => {
     const { explorer, window } = editor;
@@ -155,9 +161,20 @@ test.describe('cut between scenes with overlapping actor IDs', () => {
     await expect
       .poll(async () => {
         const { scenes } = await editor.readProject();
-        return scenes.find((scene) => scene.id === 'empty')?.actors;
+        const source = scenes.find((scene) => scene.id === 'village');
+        const destination = scenes.find((scene) => scene.id === 'empty');
+
+        return {
+          inSource: source?.actors.some(({ id }) => id === 'observer'),
+          destination: destination?.actors,
+        };
       })
-      .toEqual([expect.objectContaining({ id: 'observer' })]);
+      .toEqual({
+        inSource: false,
+        destination: [
+          expect.objectContaining({ id: 'observer', name: 'Observer' }),
+        ],
+      });
 
     const entity = {
       kind: 'actor',
@@ -169,6 +186,8 @@ test.describe('cut between scenes with overlapping actor IDs', () => {
     await expect
       .poll(async () => (await editor.readCache())['entitySelection.v2'])
       .toEqual([entity]);
+
+    await explorer.collapse('Village');
     await expect(explorer.selectedNodes()).toHaveText('Observer');
 
     await editor.undo();
@@ -180,6 +199,34 @@ test.describe('cut between scenes with overlapping actor IDs', () => {
     await editor.redo();
     await expect(explorer.selectedNodes()).toHaveCount(0);
   });
+});
+
+test('reopening Scenes drops saved expansion keys for deleted instances', async ({
+  editor,
+}) => {
+  const { explorer, window } = editor;
+  const readKeys = async (): Promise<unknown> =>
+    (await editor.readCache())['explorer.tab.scenes.expandedKeys'];
+
+  await explorer.expand('Village');
+  await expect.poll(readKeys).toHaveLength(1);
+  const sceneKeys = await readKeys();
+
+  await explorer.selectBranch(['Second house', 'Stand', 'Main torch']);
+  await expect.poll(readKeys).toHaveLength(3);
+
+  await explorer.openTab('Templates');
+  await explorer.select('Lit house');
+  await explorer.delete();
+  await window
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
+  await expect(explorer.nodes('Lit house')).toHaveCount(0);
+
+  await explorer.openTab('Scenes');
+  await expect(explorer.nodes('Observer')).toBeVisible();
+  await expect.poll(readKeys).toEqual(sceneKeys);
 });
 
 test('drop keeps the same actor selected across reparenting, undo and reload', async ({

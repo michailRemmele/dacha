@@ -2,7 +2,7 @@ import { useCallback, useContext, useMemo, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SchemasContext } from '../../../../providers';
-import type { TreeContextMenuItems } from '../../../../../types/tree-node';
+import type { GetMenuItemsFn } from '../../../../../types/tree-node';
 import { useEditor, useProject } from '../../../../hooks';
 import { Tree } from '../tree';
 
@@ -19,7 +19,7 @@ export const AssetsTree: FC = () => {
     [assets, schemas.assets],
   );
 
-  const getContextMenuItems = useCallback<TreeContextMenuItems>(
+  const getContextMenuItems = useCallback<GetMenuItemsFn>(
     (node) => {
       if (node?.selectable !== false) {
         return [];
@@ -49,7 +49,7 @@ export const AssetsTree: FC = () => {
     <Tree
       getContextMenuItems={getContextMenuItems}
       treeData={treeData}
-      persistentStorageKey="explorer.tab.assets"
+      section="assets"
     />
   );
 };

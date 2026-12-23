@@ -141,13 +141,13 @@ test('restore only exposes direct local markers and revert reveals the current b
     [],
   );
   expect(project.getRemovedChildren({ context, id: 'v/arm' })).toEqual([
-    { id: 'v/tip', target: 'tip' },
+    { id: 'v/tip', name: 'Override' },
   ]);
   expect(() =>
-    editor.execute((draft) => draft.actors(from).restore('a/arm', 'a/tip')),
+    editor.execute((draft) => draft.actors(from).restore('a/arm', ['a/tip'])),
   ).toThrow();
 
-  editor.execute((draft) => draft.actors(context).restore('v/arm', 'v/tip'));
+  editor.execute((draft) => draft.actors(context).restore('v/arm', ['v/tip']));
   editor.execute((draft) =>
     draft.actors(template('base')).rename('base/tip', 'Latest'),
   );
@@ -169,8 +169,48 @@ test('restore only exposes direct local markers and revert reveals the current b
   expect(editor.getSnapshot().game).toEqual(project.game);
 });
 
+test('restoring siblings keeps edits and separate removals in a nested instance', () => {
+  const base = plain('base', [instance('lamp'), plain('stand')]);
+  const hidden = instance('a', 'base', {
+    lamp: { removed: true },
+    stand: { removed: true, name: 'Local stand' },
+    'lamp/constructor': { removed: true, name: 'Smoke' },
+    'lamp/torch': { name: 'Flame' },
+  });
+  const editor = createTestEditor({
+    templates: [torch, base],
+    scenes: [{ ...data.scenes[0], actors: [hidden] }],
+  });
+
+  editor.execute((draft) =>
+    draft.actors(template('base')).rename('base/lamp', 'New lamp'),
+  );
+  expect(
+    editor.getSnapshot().getRemovedChildren({ context: from, id: 'a' }),
+  ).toEqual([
+    { id: 'a/lamp', name: 'New lamp' },
+    { id: 'a/stand', name: 'Local stand' },
+  ]);
+
+  editor.execute((draft) =>
+    draft.actors(from).restore('a', ['a/lamp', 'a/stand']),
+  );
+
+  const tree = editor.getSnapshot().actors(from);
+  expect(tree.get('a/stand').actor.name).toBe('Local stand');
+  expect(tree.get('a').status).toBe('linked');
+  expect(tree.get('a/lamp')).toMatchObject({
+    actor: { name: 'New lamp' },
+    removedChildren: [{ id: 'a/lamp/constructor', name: 'Smoke' }],
+    status: 'modified',
+  });
+  expect(tree.get('a/lamp/torch').actor.name).toBe('Flame');
+  expect(tree.find('a/lamp/constructor')).toBeUndefined();
+});
+
 test('restore with colliding local additions rolls back without publishing', () => {
   const hidden = instance('a', 'torch', {
+    constructor: { removed: true },
     torch: { removed: true, addedChildren: [plain('duplicate')] },
   });
   const editor = createTestEditor({
@@ -182,7 +222,9 @@ test('restore with colliding local additions rolls back without publishing', () 
   editor.subscribe(notify);
 
   expect(() =>
-    editor.execute((draft) => draft.actors(from).restore('a', 'a/torch')),
+    editor.execute((draft) =>
+      draft.actors(from).restore('a', ['a/constructor', 'a/torch']),
+    ),
   ).toThrow(/Duplicate/);
   expect(editor.getSnapshot()).toBe(project);
   expect(notify).not.toHaveBeenCalled();

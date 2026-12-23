@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 
 import type { ItemNode } from '../../../../types/tree-node';
 
-export function useTreeData<T>(
+export const useTreeData = <T>(
   treeData: ItemNode<T>[],
   cutKeys?: string[],
-): ItemNode<T>[] {
+): ItemNode<T>[] => {
   return useMemo(() => {
     const cut = new Set(cutKeys);
     const parse = (nodes: ItemNode<T>[]): ItemNode<T>[] =>
@@ -17,4 +17,4 @@ export function useTreeData<T>(
       }));
     return parse(treeData);
   }, [treeData, cutKeys]);
-}
+};

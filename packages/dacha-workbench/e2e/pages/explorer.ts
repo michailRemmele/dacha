@@ -29,6 +29,11 @@ export class Explorer {
       .filter({ has: this.window.getByText(title, { exact: true }) });
   }
 
+  /** The center of a deeply nested row can land on its indentation. */
+  nodeTitle(title: string): Locator {
+    return this.nodes(title).getByTestId('explorer-tree-node-title');
+  }
+
   /** The titles of the selected nodes. */
   selectedNodes(): Locator {
     return this.window.locator(
@@ -60,13 +65,11 @@ export class Explorer {
     title: string,
     { add = false }: SelectOptions = {},
   ): Promise<void> {
-    const node = this.nodes(title);
+    const node = this.nodeTitle(title);
     await node.click({ modifiers: add ? [MULTI_SELECT_MODIFIER] : [] });
 
     if (!add) {
-      await expect(
-        node.getByTestId('explorer-tree-node-title'),
-      ).toHaveAttribute('data-selected', 'true');
+      await expect(node).toHaveAttribute('data-selected', 'true');
     }
   }
 

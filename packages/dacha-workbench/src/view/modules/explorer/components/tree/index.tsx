@@ -1,23 +1,26 @@
+import { useContext, useState, type FC } from 'react';
 import type { TreeProps as AntTreeProps } from 'antd';
-import { useContext, useCallback, FC } from 'react';
-import { useTranslation } from 'react-i18next';
 
-import { useEditor } from '../../../../hooks';
-import { ExplorerActionsContext } from '../explorer-section/actions';
+import type { RemovalPreview } from '../../../../../project';
 import { getRefKey } from '../../../../../project/selection/references';
-import { EngineContext } from '../../../../providers';
 import type {
   ExplorerDataNode,
-  TreeContextMenuItems,
+  GetMenuItemsFn,
 } from '../../../../../types/tree-node';
 import { EventType } from '../../../../../events';
-import { Tree as BaseTree } from '../../../../components';
+import { useEditor } from '../../../../hooks';
+import { EngineContext, InspectedEntityContext } from '../../../../providers';
+import { Tree as BaseTree, useTreeKeys } from '../../../../components';
+
+import { useExplorerActions, type Section } from './use-explorer-actions';
+import { useExplorerMenu } from './use-explorer-menu';
+import { RemovalConfirmation } from './removal-confirmation';
 
 interface TreeProps {
-  getContextMenuItems?: TreeContextMenuItems;
+  getContextMenuItems?: GetMenuItemsFn;
   className?: string;
   treeData: ExplorerDataNode[];
-  persistentStorageKey: string;
+  section: Section;
   draggable?: boolean;
 }
 
@@ -25,24 +28,23 @@ export const Tree: FC<TreeProps> = ({
   getContextMenuItems,
   className,
   treeData,
-  persistentStorageKey,
+  section,
   draggable,
 }) => {
   const editor = useEditor();
   const { world } = useContext(EngineContext);
-  const { t } = useTranslation();
-  const {
-    selection,
-    inspected,
-    canRun,
-    cut,
-    copy,
-    remove,
-    paste,
-    canPaste,
-    transfer,
-    cutKeys,
-  } = useContext(ExplorerActionsContext)!;
+  const inspected = useContext(InspectedEntityContext);
+  const [pending, setPending] = useState<RemovalPreview>();
+
+  const { expandedKeys, setExpandedKeys, expand } = useTreeKeys(
+    treeData,
+    inspected && getRefKey(inspected),
+    `explorer.tab.${section}.expandedKeys`,
+  );
+
+  const actions = useExplorerActions(section, inspected, setPending, expand);
+  const { selection, cutKeys, transfer } = actions;
+  const { menu, onContextMenu } = useExplorerMenu(actions, getContextMenuItems);
 
   const allowDrop: AntTreeProps<ExplorerDataNode>['allowDrop'] = ({
     dragNode,
@@ -60,77 +62,38 @@ export const Tree: FC<TreeProps> = ({
     return editor.getSnapshot().canTransfer('drop', refs, dropNode.value);
   };
 
-  const getMenuItems = useCallback<TreeContextMenuItems>(
-    (node, refs) => {
-      const items = getContextMenuItems?.(node, refs) ?? [];
-      if (node?.selectable === false) {
-        return items;
-      }
-
-      if (items.length) {
-        items.push({ type: 'divider' });
-      }
-
-      if (canRun('copy', refs)) {
-        if (canRun('cut', refs)) {
-          items.push({
-            key: 'cut',
-            label: t('explorer.actionBar.cut.button.title'),
-            onClick: () => cut(refs),
-          });
-        }
-
-        items.push({
-          key: 'copy',
-          label: t('explorer.actionBar.copy.button.title'),
-          onClick: () => copy(refs),
-        });
-      }
-
-      const target = node?.value ? [node.value] : [];
-      items.push({
-        key: 'paste',
-        label: t('explorer.actionBar.paste.button.title'),
-        disabled: !canPaste(target),
-        onClick: () => paste(target),
-      });
-
-      if (canRun('delete', refs)) {
-        items.push({
-          key: 'delete',
-          label: t('explorer.actionBar.delete.button.title'),
-          onClick: () => remove(refs),
-        });
-      }
-
-      return items;
-    },
-    [getContextMenuItems, canRun, cut, copy, paste, remove, canPaste, t],
-  );
-
   return (
-    <BaseTree
-      getContextMenuItems={getMenuItems}
-      className={className}
-      inspectedKey={inspected && getRefKey(inspected)}
-      selection={selection}
-      cutKeys={cutKeys}
-      onSelect={(entities) =>
-        world.dispatchEvent(EventType.SelectEntities, { entities })
-      }
-      onInspect={(entity) =>
-        world.dispatchEvent(EventType.InspectEntity, { entity })
-      }
-      allowDrop={draggable ? allowDrop : undefined}
-      onDrop={(refs, target) => transfer('drop', refs, target)}
-      onClickOutside={() => {
-        world.dispatchEvent(EventType.SelectEntities, { entities: [] });
-        world.dispatchEvent(EventType.InspectEntity, { entity: undefined });
-      }}
-      itemKey={getRefKey}
-      treeData={treeData}
-      draggable={draggable}
-      persistentStorageKey={persistentStorageKey}
-    />
+    <>
+      {menu}
+      {pending?.counts && (
+        <RemovalConfirmation
+          pending={pending}
+          onClose={() => setPending(undefined)}
+        />
+      )}
+      <BaseTree
+        onContextMenu={onContextMenu}
+        className={className}
+        expandedKeys={expandedKeys}
+        onExpand={setExpandedKeys}
+        selection={selection}
+        cutKeys={cutKeys}
+        onSelect={(entities) =>
+          world.dispatchEvent(EventType.SelectEntities, { entities })
+        }
+        onInspect={(entity) =>
+          world.dispatchEvent(EventType.InspectEntity, { entity })
+        }
+        allowDrop={draggable ? allowDrop : undefined}
+        onDrop={(refs, target) => transfer('drop', refs, target)}
+        onClickOutside={() => {
+          world.dispatchEvent(EventType.SelectEntities, { entities: [] });
+          world.dispatchEvent(EventType.InspectEntity, { entity: undefined });
+        }}
+        itemKey={getRefKey}
+        treeData={treeData}
+        draggable={draggable}
+      />
+    </>
   );
 };

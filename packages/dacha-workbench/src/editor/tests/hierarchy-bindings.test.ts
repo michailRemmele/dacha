@@ -171,7 +171,11 @@ test('a hidden branch changes only its current parent until the base drops it', 
   editor.execute((draft) =>
     draft.transfer('drop', [branch], actor(context, 'base/right'), walker),
   );
+  expect(tree().get('v/left').removedChildren).toEqual([]);
   expect(tree().get('v/left').status).toBe('linked');
+  expect(tree().get('v/right').removedChildren).toEqual([
+    { id: 'v/branch', name: 'Hidden' },
+  ]);
   expect(tree().get('v/right').status).toBe('modified');
 
   editor.execute((draft) => draft.remove([branch]));

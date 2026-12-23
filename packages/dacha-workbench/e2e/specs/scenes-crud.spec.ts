@@ -48,21 +48,6 @@ test('copy and paste duplicates an actor within the same scene', async ({
   await expect(explorer.nodes('Actor 2')).toHaveCount(1);
 });
 
-test('cut and paste moves an actor to a different scene', async ({
-  editor,
-}) => {
-  const { explorer } = editor;
-  await explorer.addActor('space-level');
-
-  await explorer.select('Actor');
-  await explorer.cut();
-  await explorer.open('island-level');
-  await explorer.paste();
-
-  await explorer.collapse('space-level');
-  await expect(explorer.nodes('Actor')).toHaveCount(1);
-});
-
 test('pasting on empty space puts an actor in the open scene', async ({
   editor,
 }) => {

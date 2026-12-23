@@ -10,10 +10,10 @@ import { Icon } from '../../../../components';
 import { resolveIcon } from '../../../../components/icon/resolve-icon';
 import { renderFolderIcon } from '../tree/render-folder-icon';
 
-export function getAssetIcon(name?: string): ReactElement {
+export const getAssetIcon = (name?: string): ReactElement => {
   const icon = name && resolveIcon(name);
   return <Icon icon={icon || <FileCode />} />;
-}
+};
 
 export const parseAssets = (
   assets: readonly AssetDefinition[],

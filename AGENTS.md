@@ -315,6 +315,11 @@ watches the engine.
 - **Tests** colocated in `tests/` folders; jsdom environment, Testing Library, and a
   `FixJSDOMEnvironment.js` shim. Integration tests are separate: Playwright specs in
   `e2e/` that launch the real Electron app (see **Commands** for `.env.local` setup).
+  Choose the lowest level that exercises the behavior. Use Jest for model rules,
+  data combinations and transactions. Use React Testing Library for individual
+  hooks and components. Use Playwright for workflows that span panels or processes,
+  keyboard and focus behavior in Electron, and saving and reopening projects.
+  Repeat a scenario at another level only when it can catch a different failure.
 - Two build toolchains: **webpack** for the runnable app, **tsc** (`tsconfig.esm.json`)
   for the `esm/` library export. `webpack.extension.config.js` builds the project's own
   code as an extension bundle, and it externalises `dacha-workbench*` to
@@ -337,6 +342,11 @@ watches the engine.
 - Name ordinary functions and methods for the action they perform. Distinguish
   lookup, resolution, construction and mutation. Keep conventional predicate and
   hook names, and use nouns for types and values.
+- Use arrow functions by default for React components, hooks, event handlers,
+  helpers and test callbacks. Bind named functions with `const`. Keep ordinary
+  class methods as methods. Use `function` when its semantics are needed, for
+  example for generators, overload declarations or a callback that uses the
+  caller's `this`. Apply this convention to new and edited functions.
 - Use JSDoc for behavior callers cannot infer from TypeScript, such as ownership,
   lifetime, side effects and transaction boundaries. Avoid repeating names,
   return types, optionality or required fields.

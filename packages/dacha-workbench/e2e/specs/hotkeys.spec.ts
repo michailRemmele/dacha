@@ -10,10 +10,13 @@ test('the Edit menu Copy and Paste commands duplicate an actor', async ({
   const { explorer } = editor;
   await explorer.addActor('space-level');
 
-  await explorer.select('Actor');
+  await expect(explorer.selectedNodes()).toHaveText('Actor');
   await editor.clickMenuItem('Edit', 'Copy');
   await explorer.select('space-level');
+  await explorer.collapse('space-level');
+  await expect(explorer.nodes('Actor')).toHaveCount(0);
   await editor.clickMenuItem('Edit', 'Paste');
+  await expect(explorer.selectedNodes()).toHaveText('space-level');
 
   await expect(explorer.nodes('Actor')).toHaveCount(1);
   await expect(explorer.nodes('Actor 2')).toHaveCount(1);

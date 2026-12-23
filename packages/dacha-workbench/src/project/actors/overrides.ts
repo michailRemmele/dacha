@@ -16,26 +16,26 @@ import { getRelativeTarget, qualifyActorId } from './identity';
  */
 export interface RemovedChild {
   readonly id: string;
-  readonly target: string;
+  readonly name: string;
 }
 
-export function getActorOverride({
-  declaration,
-  target,
-}: ActorOwner): Published<ActorOverride> | undefined {
+export const getActorOverride = (
+  owner: Pick<ActorOwner, 'declaration' | 'target'>,
+): Published<ActorOverride> | undefined => {
+  const { declaration, target } = owner;
   const { overrides } = declaration;
   if (overrides && Object.hasOwn(overrides, target)) {
     return overrides[target];
   }
-}
+};
 
 const noRemovals = Object.freeze([]);
 
-export function hasModifiedFields(
+export const hasModifiedFields = (
   actor: Published<ResolvedActorDefinition>,
   components: Published<ActorOverride['components']>,
   isSceneInstance: boolean,
-): boolean {
+): boolean => {
   if (!components) {
     return false;
   }
@@ -52,14 +52,14 @@ export function hasModifiedFields(
 
     return fields.length > 0;
   });
-}
+};
 
 // A visible replacement hides the removal marker behind it.
-export function getRemovedComponents(
+export const getRemovedComponents = (
   base: Published<ResolvedActorDefinition> | undefined,
   actor: Published<ResolvedActorDefinition>,
   markers?: readonly string[],
-): readonly string[] {
+): readonly string[] => {
   if (!base || !markers?.length) {
     return noRemovals;
   }
@@ -69,16 +69,16 @@ export function getRemovedComponents(
       base.components.some((component) => component.name === name) &&
       !actor.components.some((component) => component.name === name),
   );
-}
+};
 
 // Look at the immediate base only. A removal made by that base belongs to
 // its own definition. Stale patches cannot supply children to restore.
-export function getRemovedChildren(
+export const getRemovedChildren = (
   parent: Published<ResolvedActorDefinition> | undefined,
   declaration: Published<ActorDefinition>,
   ownerId: string,
   visibleInheritedCount: number,
-): readonly RemovedChild[] {
+): readonly RemovedChild[] => {
   const base = declaration.templateId;
   if (
     !parent ||
@@ -90,14 +90,15 @@ export function getRemovedChildren(
 
   const result: RemovedChild[] = [];
   for (const child of parent.children) {
-    const key = getRelativeTarget(base, child.id);
-    if (
-      Object.hasOwn(declaration.overrides, key) &&
-      declaration.overrides[key]?.removed
-    ) {
-      result.push({ id: qualifyActorId(ownerId, key), target: key });
+    const target = getRelativeTarget(base, child.id);
+    const override = getActorOverride({ declaration, target });
+    if (override?.removed) {
+      result.push({
+        id: qualifyActorId(ownerId, target),
+        name: override.name ?? child.name,
+      });
     }
   }
 
   return result;
-}
+};

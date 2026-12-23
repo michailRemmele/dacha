@@ -35,6 +35,14 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- In Scenes and Templates, right-click a parent and choose Restore child.
+  Restore one inherited child or use Restore all to bring back all of that
+  parent's hidden children in one undo step. Local edits return with each
+  child. Descendants you removed separately stay hidden.
+- Explorer selects newly created child actors and expands the destination
+  after a paste or drop. Editing a selected actor in Inspector keeps manually
+  collapsed branches closed.
+
 - In the Workbench Explorer, green cubes mark local actors, blue cubes mark
   actors linked to a template, and orange cubes mark linked actors with local
   changes. Moving an instance in a scene keeps its cube blue if only its
@@ -105,9 +113,10 @@ Releases made before this file existed are recorded in the
   root or the open scene for actors. Template menus also create children and variants.
   New children take inherited sibling names into account. Moving actors between scenes
   keeps the cut selection available when actor IDs collide.
-- Before deleting a template, Workbench shows how many variants, scene instances and
-  nested template instances depend on it. One undo restores the deleted items and
-  preserves independent edits to surviving actors.
+- Before deleting templates, Workbench shows how many variants and actors
+  it will also delete. The dialog lists actors in scenes and other templates
+  separately. One undo restores the deleted items and preserves independent
+  edits to surviving actors.
 - Copying a scene or actor in Workbench remaps references to inherited descendants
   and locally added actors within the copy.
 - Workbench shows inherited children and effective component values in the scene preview, Explorer

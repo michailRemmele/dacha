@@ -24,9 +24,6 @@ export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
     selectEntities,
   } = useContext(AnimationEditorContext);
 
-  const transitionPath =
-    inspectedEntity?.type === 'transition' ? inspectedEntity.path : undefined;
-
   const statesConfigs = fields.values.states as StateConfig[];
   const statesNames = useMemo(
     () =>
@@ -68,7 +65,6 @@ export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
       itemKey={getIdByPath}
       cutKeys={isCut ? clipboard?.map(getIdByPath) : undefined}
       selection={getSelectedPaths(entitySelection.paths)}
-      inspectedKey={transitionPath ? getIdByPath(transitionPath) : undefined}
       onInspect={inspectEntity}
       onSelect={selectEntities}
       onClickOutside={handleClickOutside}

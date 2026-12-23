@@ -5,7 +5,11 @@ import type { Draft } from '../../store/store';
 import type { DraftTemplates } from '../collections/draft-templates';
 
 import { DraftComponents } from './components/edit';
-import { qualifyLocalActorId, type ActorContext } from './identity';
+import {
+  getRelativeTarget,
+  qualifyLocalActorId,
+  type ActorContext,
+} from './identity';
 import {
   requireHierarchy,
   type ActorBinding,
@@ -104,23 +108,32 @@ export class DraftActors {
     this.draft.remove(savedPath.concat('overrides', target, 'name'));
   }
 
-  /** Restoring a hidden branch can expose conflicting IDs and abort the edit. */
-  restore(parentId: string, id: string): void {
+  /** Restore direct children together so conflicts in any branch abort the edit. */
+  restore(parentId: string, ids: readonly string[]): void {
     this.draft.guard(() => {
       const parent = this.get(parentId);
-      const child = parent.removedChildren.find((item) => item.id === id);
-      if (!child) {
-        throw new Error('Cannot restore ' + id + ' under ' + parentId);
+      const available = new Set(
+        parent.removedChildren.map((child) => child.id),
+      );
+      for (const id of ids) {
+        if (!available.delete(id)) {
+          throw new Error('Cannot restore ' + id + ' under ' + parentId);
+        }
       }
 
-      this.draft.remove(
-        parent.owner.savedPath.concat('overrides', child.target, 'removed'),
-      );
+      for (const id of ids) {
+        const target = getRelativeTarget(parent.ownerId, id);
+        this.draft.remove(
+          parent.owner.savedPath.concat('overrides', target, 'removed'),
+        );
+      }
 
-      // Resolution also detects collisions in previously hidden additions.
-      const restored = this.get(id);
-      if (restored.parentId !== parentId) {
-        throw new Error('Invalid restored parent for ' + id);
+      // Resolve once after all writes, including previously hidden additions.
+      const restored = this.getHierarchy();
+      for (const id of ids) {
+        if (restored.get(id).parentId !== parentId) {
+          throw new Error('Invalid restored parent for ' + id);
+        }
       }
     });
   }

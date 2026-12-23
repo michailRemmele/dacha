@@ -8,7 +8,7 @@ import { arraysEqual } from '../../../../../../../../../utils/arrays-equal';
 import { HotkeysSectionContext } from '../../../../../../../../providers';
 import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path';
 import { AnimationEditorContext } from '../../providers';
-import { Tree } from '../../../../../../../../components';
+import { Tree, useTreeKeys } from '../../../../../../../../components';
 import { cx } from '../../../../../../../../../utils/cx';
 
 import { parseStates, getSelectedPaths } from './utils';
@@ -66,6 +66,8 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
     : undefined;
   const isInactive = selectedKey !== inspectedKey;
 
+  const { expandedKeys, setExpandedKeys } = useTreeKeys(treeData, selectedKey);
+
   return (
     <Tree
       className={cx(
@@ -77,7 +79,8 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
       itemKey={getIdByPath}
       cutKeys={isCut ? clipboard?.map(getIdByPath) : undefined}
       selection={getSelectedPaths(entitySelection.paths, inspectedEntity)}
-      inspectedKey={selectedKey}
+      expandedKeys={expandedKeys}
+      onExpand={setExpandedKeys}
       onInspect={inspectEntity}
       onSelect={selectEntities}
       onClickOutside={handleClickOutside}

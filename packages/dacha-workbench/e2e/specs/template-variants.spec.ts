@@ -61,33 +61,6 @@ test('Base template opens the immediate parent at each level of a variant chain'
   await expect(base).toHaveCount(0);
 });
 
-test('template menu follows keyboard focus and preserves multiple selection', async ({
-  editor,
-}) => {
-  const { explorer, window } = editor;
-  await explorer.openTab('Templates');
-  await explorer.select('Torch');
-  const tree = window.getByRole('tree');
-  await tree.focus();
-  await tree.press('Shift+F10');
-  await expect(
-    window.getByRole('menuitem', { name: 'Create variant' }),
-  ).toBeVisible();
-  await window.keyboard.press('Escape');
-  await expect(window.getByRole('menu')).toHaveCount(0);
-  await expect(tree).toBeFocused();
-  await explorer.select('Marker', { add: true });
-  await explorer.nodes('Torch').click({ button: 'right' });
-  await expect(explorer.selectedNodes()).toHaveCount(2);
-  await expect(window.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
-  await expect(
-    window.getByRole('menuitem', { name: 'Create variant' }),
-  ).toHaveCount(0);
-  await window.keyboard.press('Escape');
-  await explorer.addTemplate();
-  await expect(explorer.nodes('Template')).toBeVisible();
-});
-
 test('author a variant, nest a root template, place it on the canvas and reopen', async ({
   editor,
 }) => {
@@ -101,6 +74,7 @@ test('author a variant, nest a root template, place it on the canvas and reopen'
     explorer.nodes('Marker Variant'),
   );
   await editor.save();
+  await expect(explorer.nodes('Torch')).toHaveCount(2);
   const readVariant = async (): Promise<ActorDefinition | undefined> =>
     (await editor.readProject()).templates.find(
       (t) => t.name === 'Marker Variant',

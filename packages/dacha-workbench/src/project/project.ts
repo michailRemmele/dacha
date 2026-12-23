@@ -94,7 +94,7 @@ export class Project {
   }
 
   /**
-   * Lists direct children hidden by this instance that still exist in its base.
+   * Lists direct children hidden in this layer, in base order with their names after restore.
    */
   getRemovedChildren({ context, id }: ActorRef): RemovedChild[] {
     return [...this.actors(context).get(id).removedChildren];

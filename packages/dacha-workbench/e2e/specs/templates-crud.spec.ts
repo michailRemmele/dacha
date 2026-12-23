@@ -29,12 +29,11 @@ test('moving a template child keeps scene instances working', async ({
 
   await explorer.nodes('player').click({ button: 'right' });
   await editor.window.getByRole('menuitem', { name: 'Add child' }).click();
-  await explorer.open('player');
+  await expect(explorer.selectedNodes()).toHaveText('Template');
   await explorer.select('playerHitBox');
   await explorer.cut();
   await explorer.select('Template');
   await explorer.paste();
-  await explorer.expand('Template');
   await expect(explorer.nodes('playerHitBox')).toHaveCount(1);
 
   await explorer.openTab('Scenes');

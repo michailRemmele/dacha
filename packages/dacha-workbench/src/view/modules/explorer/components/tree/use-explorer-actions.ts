@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, createContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
 import { useEditor } from '../../../../hooks';
 import {
@@ -7,15 +7,16 @@ import {
   HotkeysScopeContext,
   EntitySelectionContext,
   SchemasContext,
-  InspectedEntityContext,
 } from '../../../../providers';
 import type {
+  ActorContext,
   ExplorerRef,
   Relocation,
   RemovalPreview,
   TransferAction,
 } from '../../../../../project';
 import {
+  getActorRef,
   getRefKey,
   relocateSelection,
 } from '../../../../../project/selection/references';
@@ -29,10 +30,11 @@ interface Clipboard {
   action: 'copy' | 'move';
 }
 
-interface ExplorerActions {
+export interface ExplorerActions {
   selection: ExplorerRef[];
-  inspected?: ExplorerRef;
   cutKeys?: string[];
+  addActor(context: ActorContext, name: string, parentId?: string): void;
+  restore(target: ExplorerRef, ids: string[]): void;
   cut(refs?: ExplorerRef[]): void;
   copy(refs?: ExplorerRef[]): void;
   paste(targets?: ExplorerRef[]): void;
@@ -46,10 +48,12 @@ interface ExplorerActions {
   ): boolean;
 }
 
-export function useExplorerActions(
+export const useExplorerActions = (
   section: Section,
+  inspected: ExplorerRef | undefined,
   confirm: (plan: RemovalPreview) => void,
-): ExplorerActions {
+  expand: (key: string) => void,
+): ExplorerActions => {
   const editor = useEditor();
   const { world } = useContext(EngineContext);
   const { walker } = useContext(SchemasContext);
@@ -58,7 +62,6 @@ export function useExplorerActions(
     const context = item.kind === 'actor' ? item.ref.context : item;
     return context.kind + 's' === section;
   });
-  const inspected = useContext(InspectedEntityContext);
 
   const [clipboard, setClipboard] = useState<Clipboard>();
 
@@ -66,10 +69,40 @@ export function useExplorerActions(
   const { addHotkeyListener, removeHotkeyListener } =
     useContext(HotkeysContext);
 
-  function canRun(
+  const addActor = (
+    context: ActorContext,
+    name: string,
+    parentId?: string,
+  ): void => {
+    let entity: ExplorerRef | undefined;
+    editor.execute((draft) => {
+      const id = draft.actors(context).create(name, parentId);
+      entity = { kind: 'actor', ref: { context, id } };
+    });
+
+    if (entity) {
+      world.dispatchEvent(EventType.SelectEntities, { entities: [entity] });
+      world.dispatchEvent(EventType.InspectEntity, { entity });
+    }
+  };
+
+  const restore = (target: ExplorerRef, ids: string[]): void => {
+    const parent = getActorRef(target);
+    if (!parent) {
+      return;
+    }
+
+    editor.execute((draft) => {
+      draft.actors(parent.context).restore(parent.id, ids);
+    });
+
+    expand(getRefKey(target));
+  };
+
+  const canRun = (
     action: 'delete' | 'copy' | 'cut',
     refs: ExplorerRef[],
-  ): boolean {
+  ): boolean => {
     const project = editor.getSnapshot();
     if (action === 'delete') {
       return !!project.planRemoval(refs);
@@ -79,29 +112,29 @@ export function useExplorerActions(
       refs,
       action === 'cut' ? 'move' : 'copy',
     );
-  }
+  };
 
-  function setClipboardSources(
+  const setClipboardSources = (
     action: Clipboard['action'],
     selection: ExplorerRef[],
-  ): void {
+  ): void => {
     const refs = editor
       .getSnapshot()
       .resolveClipboardSources(selection, action);
     if (refs) {
       setClipboard({ refs, action });
     }
-  }
+  };
 
-  function cut(refs = selection): void {
+  const cut = (refs = selection): void => {
     setClipboardSources('move', refs);
-  }
+  };
 
-  function copy(refs = selection): void {
+  const copy = (refs = selection): void => {
     setClipboardSources('copy', refs);
-  }
+  };
 
-  function remove(refs = selection): void {
+  const remove = (refs = selection): void => {
     const plan = editor.getSnapshot().planRemoval(refs);
     if (!plan) {
       return;
@@ -113,13 +146,13 @@ export function useExplorerActions(
     }
 
     editor.execute((draft) => draft.remove(refs));
-  }
+  };
 
-  function transfer(
+  const transfer = (
     action: TransferAction,
     refs: ExplorerRef[],
     target?: ExplorerRef,
-  ): boolean {
+  ): boolean => {
     if (!editor.getSnapshot().canTransfer(action, refs, target)) {
       return false;
     }
@@ -129,6 +162,10 @@ export function useExplorerActions(
       changes = draft.transfer(action, refs, target, walker);
     });
 
+    if (target) {
+      expand(getRefKey(target));
+    }
+
     if (changes.length) {
       const { entities, entity } = relocateSelection(changes, refs, inspected);
 
@@ -137,9 +174,11 @@ export function useExplorerActions(
     }
 
     return true;
-  }
+  };
 
-  function resolvePasteTarget(targets: ExplorerRef[]): ExplorerRef | undefined {
+  const resolvePasteTarget = (
+    targets: ExplorerRef[],
+  ): ExplorerRef | undefined => {
     if (section === 'assets') {
       return;
     }
@@ -156,9 +195,9 @@ export function useExplorerActions(
     ) {
       return { kind: 'scene', id };
     }
-  }
+  };
 
-  function canPaste(targets: ExplorerRef[]): boolean {
+  const canPaste = (targets: ExplorerRef[]): boolean => {
     if (!clipboard) {
       return false;
     }
@@ -167,9 +206,9 @@ export function useExplorerActions(
     return editor
       .getSnapshot()
       .canTransfer(clipboard.action, clipboard.refs, target);
-  }
+  };
 
-  function paste(targets = selection): void {
+  const paste = (targets = selection): void => {
     if (!clipboard) {
       return;
     }
@@ -182,7 +221,7 @@ export function useExplorerActions(
     if (applied && clipboard.action === 'move') {
       setClipboard(undefined);
     }
-  }
+  };
 
   useEffect(() => {
     const handlers = { cut, copy, paste, delete: remove };
@@ -201,7 +240,8 @@ export function useExplorerActions(
 
   return {
     selection,
-    inspected,
+    addActor,
+    restore,
     cut,
     copy,
     remove,
@@ -212,8 +252,4 @@ export function useExplorerActions(
     cutKeys:
       clipboard?.action === 'move' ? clipboard.refs.map(getRefKey) : undefined,
   };
-}
-
-export const ExplorerActionsContext = createContext<
-  ExplorerActions | undefined
->(undefined);
+};

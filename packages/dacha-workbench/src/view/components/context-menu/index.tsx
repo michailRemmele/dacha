@@ -2,12 +2,17 @@ import { createPortal } from 'react-dom';
 import { Dropdown, type MenuProps } from 'antd';
 import { useCallback, type FC } from 'react';
 
-interface ContextMenuProps {
+import * as styles from './context-menu.module.css';
+
+export interface MenuAnchor {
   x: number;
   y: number;
+  returnFocus: () => void;
+}
+
+interface ContextMenuProps extends MenuAnchor {
   items: MenuProps['items'];
   onClose: () => void;
-  returnFocus: () => void;
 }
 
 export const ContextMenu: FC<ContextMenuProps> = ({
@@ -46,7 +51,12 @@ export const ContextMenu: FC<ContextMenuProps> = ({
       autoFocus
       trigger={['click']}
       onOpenChange={handleOpenChange}
-      menu={{ items, onClick: closeAndFocus, onKeyDown: handleKeyDown }}
+      menu={{
+        items,
+        onClick: closeAndFocus,
+        onKeyDown: handleKeyDown,
+        rootClassName: styles.menu,
+      }}
     >
       <span
         style={{
