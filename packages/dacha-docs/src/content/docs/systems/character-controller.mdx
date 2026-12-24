@@ -50,7 +50,7 @@ The controller uses [physics queries](/systems/physics/queries/) to find obstacl
    } from 'dacha';
 
    const engine = new Engine({
-     config,
+     game,
      systems: [CharacterController, PhysicsSystem, ...gameSystems],
      components: [Transform, Collider, RigidBody, CharacterBody, ...gameComponents],
      assets: [],

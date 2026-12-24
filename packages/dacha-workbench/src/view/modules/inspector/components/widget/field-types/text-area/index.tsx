@@ -1,9 +1,14 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledTextArea } from '../../../text-area';
 import type { TextAreaProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { TextArea } from '../../../text-area';
 
-export const TextAreaField: FC<TextAreaProps & LabelledProps> = (props) => (
-  <LabelledTextArea {...props} />
+export const TextAreaField: FC<TextAreaProps & { label: string }> = ({
+  label,
+  ...props
+}) => (
+  <WidgetFieldRow label={label}>
+    <TextArea {...props} />
+  </WidgetFieldRow>
 );

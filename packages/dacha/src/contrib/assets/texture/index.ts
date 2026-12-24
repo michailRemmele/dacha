@@ -53,7 +53,7 @@ export interface TextureData {
  *
  * @category Assets
  */
-@DefineAsset({ name: 'texture' })
+@DefineAsset({ name: 'texture', icon: 'Picture' })
 export class Texture extends MediaAsset<PixiTexture> {
   /** Path to the image file */
   @DefineField({

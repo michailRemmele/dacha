@@ -8,7 +8,7 @@ import type { SortingLayerProps } from './sorting-layer';
 
 export const DragOverlayView = forwardRef<
   HTMLDivElement,
-  Pick<SortingLayerProps, 'id'>
+  Pick<SortingLayerProps, 'id' | 'list'>
 >((props, ref) => (
   <div ref={ref}>
     <SortingLayer

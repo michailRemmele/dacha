@@ -1,29 +1,25 @@
-import { useCallback, useContext, FC } from 'react';
+import { useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilePlus } from '@gravity-ui/icons';
 
+import { useEditor } from '../../../../hooks';
+import { Icon, IconButton } from '../../../../components';
+
 import * as styles from '../../explorer.module.css';
-import { useCommander } from '../../../../hooks';
-import { addTemplate } from '../../../../commands/templates';
-import { InspectedEntityContext } from '../../../../providers';
-import { HotkeysBar, Icon, IconButton } from '../../../../components';
 
 export const ActionBar: FC = () => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const editor = useEditor();
 
-  const { path: inspectedEntityPath, type } = useContext(
-    InspectedEntityContext,
+  const handleAdd = useCallback(
+    () =>
+      editor.execute((draft) => {
+        draft.templates.create(
+          t('explorer.templates.actionBar.template.new.title'),
+        );
+      }),
+    [editor, t],
   );
-
-  const handleAdd = useCallback(() => {
-    const pathToAdd =
-      !inspectedEntityPath || type !== 'template'
-        ? ['templates']
-        : inspectedEntityPath.concat('children');
-
-    dispatch(addTemplate(pathToAdd));
-  }, [dispatch, inspectedEntityPath, type]);
 
   return (
     <header className={styles.actionBar}>
@@ -32,10 +28,6 @@ export const ActionBar: FC = () => {
         onClick={handleAdd}
         title={t('explorer.templates.actionBar.addTemplate.button.title')}
       />
-
-      <div className={styles.actionDivider} />
-
-      <HotkeysBar />
     </header>
   );
 };

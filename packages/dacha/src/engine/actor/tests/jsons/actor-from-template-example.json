@@ -1,15 +1,40 @@
-
 {
   "id": "003",
   "name": "actorFromTemplateExample",
   "templateId": "000",
-  "children": [
-    {
-      "id": "004",
+  "overrides": {
+    "": {
+      "addedComponents": [
+        {
+          "name": "TestComponent1",
+          "config": {
+            "testField1": "testField1ValueFromTemplate",
+            "testField2": false,
+            "testField3": 100
+          }
+        }
+      ],
+      "addedChildren": [
+        {
+          "id": "005",
+          "name": "childFromTemplateExample2",
+          "children": [],
+          "components": [
+            {
+              "name": "TestComponent1",
+              "config": {
+                "testField1": "testField1ValueChild",
+                "testField2": false,
+                "testField3": 950
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "001": {
       "name": "childFromTemplateExample1",
-      "templateId": "001",
-      "children": [],
-      "components": [
+      "addedComponents": [
         {
           "name": "TestComponent2",
           "config": {
@@ -19,31 +44,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "005",
-      "name": "childFromTemplateExample2",
-      "children": [],
-      "components": [
-        {
-          "name": "TestComponent1",
-          "config": {
-            "testField1": "testField1ValueChild",
-            "testField2": false,
-            "testField3": 950
-          }
-        }
-      ]
     }
-  ],
-  "components": [
-    {
-      "name": "TestComponent1",
-      "config": {
-        "testField1": "testField1ValueFromTemplate",
-        "testField2": false,
-        "testField3": 100
-      }
-    }
-  ]
+  }
 }

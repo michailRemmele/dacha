@@ -1,5 +1,5 @@
 import type { Actor } from '../../../../engine/actor';
-import type { EventConditionProps } from '../../../components/animatable/event-condition-props';
+import type { EventConditionProps } from '../../../assets/animation/event-condition-props';
 import type { Event } from '../../../../engine/event-target';
 
 import { ConditionController } from './condition-controller';

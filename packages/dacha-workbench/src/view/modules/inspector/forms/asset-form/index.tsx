@@ -1,48 +1,48 @@
 import { useMemo, useContext, FC } from 'react';
-import { useTranslation, I18nextProvider } from 'react-i18next';
-import type { AssetConfig } from 'dacha';
+import { useTranslation } from 'react-i18next';
 
-import { useConfig } from '../../../../hooks';
+import { SchemaForm } from '../../components/schema-form';
+
+import { FieldControl } from '../../components/input-field';
+import { useProject, useEditor } from '../../../../hooks';
 import { SchemasContext } from '../../../../providers';
-import { InputField, LabelledTextInput, Form } from '../../components';
-import { Widget } from '../../components/widget';
+import { LabelledTextInput, Form } from '../../components';
 import type { FormComponentProps } from '../types';
 
-export const AssetForm: FC<FormComponentProps> = ({ path }) => {
-  const { t, i18n } = useTranslation();
-  const { assets } = useContext(SchemasContext);
+export const AssetForm: FC<FormComponentProps> = ({ id }) => {
+  const editor = useEditor();
 
-  const asset = useConfig(path) as AssetConfig | undefined;
+  const asset = useProject((project) => project.assets.find(id));
+  const { t } = useTranslation();
+  const { assets } = useContext(SchemasContext);
 
   const schemaEntry = useMemo(
     () => assets.find((entry) => entry.name === asset?.kind),
     [assets, asset?.kind],
   );
 
-  const namePath = useMemo(() => path.concat('name'), [path]);
-  const dataPath = useMemo(() => path.concat('data'), [path]);
-
   if (!asset || !schemaEntry) {
     return null;
   }
 
-  const { view: View } = schemaEntry.schema;
-
   return (
     <Form>
-      <InputField
-        path={namePath}
+      <FieldControl
+        initialValue={asset?.name}
+        commit={(value) =>
+          editor.execute((project) =>
+            project.assets.rename(id, value as string),
+          )
+        }
         component={LabelledTextInput}
         label={t('inspector.assetForm.field.name.label')}
       />
 
-      <I18nextProvider i18n={i18n} defaultNS={schemaEntry.namespace}>
-        {View ? (
-          <View {...schemaEntry.schema} path={dataPath} />
-        ) : (
-          <Widget {...schemaEntry.schema} path={dataPath} />
-        )}
-      </I18nextProvider>
+      <SchemaForm
+        owner={{ kind: 'asset', id, assetKind: asset.kind }}
+        schema={schemaEntry.schema}
+        namespace={schemaEntry.namespace}
+      />
     </Form>
   );
 };

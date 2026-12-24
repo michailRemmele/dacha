@@ -10,7 +10,21 @@ test('a project behavior can be added to an actor and shows its options', async 
   const panel = await inspector.addComponent('Behaviors');
   await inspector.addScript(panel, 'Wobble');
 
-  await expect(panel.getByText('Amplitude', { exact: true })).toBeVisible();
+  const preset = panel.getByTestId('wobble-preset');
+  const count = (await editor.readProject()).scenes.length;
+  await expect(preset).toHaveText(String(count));
+  const input = panel.getByRole('spinbutton', { name: 'Amplitude' });
+  await expect(input).toHaveValue('3');
+  await preset.click();
+  await expect(input).toHaveValue(String(count + 10));
+  await editor.undo();
+  await expect(input).toHaveValue('3');
+  await editor.redo();
+  await expect(input).toHaveValue(String(count + 10));
+  await editor.save();
+  await expect
+    .poll(async () => JSON.stringify(await editor.readProject()))
+    .toContain('"amplitude":' + String(count + 10));
 });
 
 test('a project shader can be chosen on a mesh and shows its options', async ({

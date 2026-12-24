@@ -1,4 +1,5 @@
-import type { Config } from 'dacha';
+import type { Published } from '../project/types';
+import type { GameDefinition } from 'dacha';
 import type { Resource } from 'i18next';
 
 import type { ThemePreference } from '../view/providers/theme-provider/types';
@@ -10,9 +11,9 @@ export interface Extension {
   modules?: unknown[];
 }
 
-export interface EditorConfig {
+export interface WorkbenchConfig {
   projectName: string;
-  projectConfig: string;
+  gameFile: string;
   assetsRoot: string;
   contextRoot: string;
   systems: string[];
@@ -37,12 +38,12 @@ export interface EditorConfig {
 }
 
 export interface ElectronAPI {
-  getProjectConfig: () => Config;
-  getEditorConfig: () => EditorConfig;
+  getGameDefinition: () => GameDefinition;
+  getWorkbenchConfig: () => WorkbenchConfig;
   getPlatform: () => NodeJS.Platform;
   openAssetsDialog: (extensions?: string[]) => Promise<string | undefined>;
   openPathSelectionDialog: () => Promise<string | undefined>;
-  saveProjectConfig: (config: Config) => void;
+  saveGameDefinition: (game: Published<GameDefinition>) => void;
   setUnsavedChanges: (unsavedChanges: boolean) => void;
   triggerSave: () => void;
   triggerUndo: () => void;
@@ -58,9 +59,11 @@ export interface ElectronAPI {
   minimizeWindow: () => void;
   toggleMaximizeWindow: () => void;
   closeWindow: () => void;
-  onWindowStateChanged: (callback: (isMaximized: boolean) => void) => () => void;
-  onSave: (callback: () => void) => void;
-  onSettings: (callback: (type: string) => void) => void;
+  onWindowStateChanged: (
+    callback: (isMaximized: boolean) => void,
+  ) => () => void;
+  onSave: (callback: () => void) => () => void;
+  onSettings: (callback: (type: string) => void) => () => void;
   onSwitchTheme: (callback: (theme: ThemePreference) => void) => () => void;
   onUndo: (callback: () => void) => () => void;
   onRedo: (callback: () => void) => () => void;
@@ -97,7 +100,7 @@ declare global {
         modules: unknown[];
       };
     };
-    DachaWorkbench: Record<string, unknown>;
+    DachaWorkbench: typeof import('../index');
     Dacha: typeof import('dacha') & { events: typeof import('dacha/events') };
     PIXI: typeof import('pixi.js');
   }

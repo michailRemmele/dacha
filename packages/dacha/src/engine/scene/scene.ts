@@ -1,6 +1,5 @@
-import type { SceneConfig } from '../types';
-import type { TemplateCollection } from '../template';
-import { Actor, ActorSpawner, ActorCreator } from '../actor';
+import type { Templates } from '../template';
+import { Actor } from '../actor';
 import { Entity } from '../entity';
 import type { EntityOptions } from '../entity';
 import type {
@@ -20,9 +19,8 @@ type SceneObjectListenerFn<T extends EventType> = (
       : Event,
 ) => void;
 
-interface SceneOptions extends EntityOptions, SceneConfig {
-  actorCreator: ActorCreator;
-  templateCollection: TemplateCollection;
+interface SceneOptions extends EntityOptions {
+  templates: Templates;
 }
 
 /**
@@ -36,16 +34,11 @@ interface SceneOptions extends EntityOptions, SceneConfig {
  * @category Scenes & World
  */
 export class Scene extends Entity {
-  private actorCreator: ActorCreator;
-
   /** Collection of actors contained within this scene */
   declare readonly children: Actor[];
 
   /** Template collection used for creating actors from predefined templates */
-  templateCollection: TemplateCollection;
-
-  /** Spawner utility for creating new actors within this scene */
-  actorSpawner: ActorSpawner;
+  templates: Templates;
 
   /** Custom data storage for scene-related information */
   data: Record<string, unknown>;
@@ -58,17 +51,8 @@ export class Scene extends Entity {
   constructor(options: SceneOptions) {
     super(options);
 
-    const { actors, actorCreator, templateCollection } = options;
-
-    this.actorCreator = actorCreator;
-    this.actorSpawner = new ActorSpawner(this.actorCreator);
-    this.templateCollection = templateCollection;
-
+    this.templates = options.templates;
     this.data = {};
-
-    actors.forEach((actorOptions) => {
-      this.appendChild(this.actorCreator.create(actorOptions));
-    });
   }
 
   override addEventListener<T extends EventType>(

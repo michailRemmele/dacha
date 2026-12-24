@@ -78,12 +78,6 @@ object, the same way it fills
 [Inspector fields](/game-code/inspector-fields/) covers the widgets and the options they
 take.
 
-:::caution
-The engine adds its own fields to the options object after yours. A field named `actor`,
-`scene`, `world`, `time`, `assets`, `actorSpawner` or `globalOptions` gets the engine's value,
-not the one from the editor. Give fields names of their own.
-:::
-
 ## How the actor finds the class
 
 Nothing imports `GrowPlant` except the glob that collects it. The actor refers to it by name.
@@ -111,16 +105,12 @@ The constructor gets one object. Your own fields sit next to what the engine sup
 | `actor` | The actor this behavior belongs to |
 | `scene` | The scene that actor is in |
 | `world` | The world, including `systemApi` |
-| `actorSpawner` | [Creates actors](/concepts/actors/#creating-and-destroying-actors) from templates at runtime |
+| `templates` | [Creates actors](/concepts/actors/#creating-and-destroying-actors) from templates at runtime |
 | `assets` | The registry of the project's assets |
 | `globalOptions` | The global settings for the game |
 | `time` | Shared timing state |
 
-:::caution
-The engine merges your options first and its own fields second, so a field named `actor`,
-`scene`, `world`, `actorSpawner`, `assets`, `globalOptions` or `time` is overwritten before
-your constructor runs. Give your fields names of their own.
-:::
+The engine reserves these names. Give your behavior fields different names.
 
 ## When your code runs
 

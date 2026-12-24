@@ -1,11 +1,10 @@
+import { visitDeclarations } from '../project/actors/declarations';
 import type {
-  Config,
+  GameDefinition,
   ComponentConfig,
   GlobalOption,
-  TemplateConfig,
-  ActorConfig,
   SystemConfig,
-  AssetConfig,
+  AssetDefinition,
   Field,
   ScriptFieldKind,
 } from 'dacha';
@@ -51,7 +50,7 @@ const reconcileFields = (
     }
 
     const reconcileEntry = (
-      entry: ScriptEntry | undefined,
+      entry: ScriptEntry | null | undefined,
       entryPath: string[],
     ): void => {
       const entryFields = entry
@@ -70,16 +69,23 @@ const reconcileFields = (
     };
 
     if (field.multiple) {
-      ((filled[field.name] ?? []) as ScriptEntry[]).forEach((entry) => {
+      const entries = filled[field.name];
+      if (!Array.isArray(entries)) {
+        return;
+      }
+      entries.forEach((entry: ScriptEntry, index) => {
+        if (!entry) {
+          return;
+        }
         reconcileEntry(entry, [
           ...path,
           field.name,
-          `id:${entry.id}`,
+          entry.id === undefined ? String(index) : 'id:' + entry.id,
           'options',
         ]);
       });
     } else {
-      reconcileEntry(filled[field.name] as ScriptEntry | undefined, [
+      reconcileEntry(filled[field.name] as ScriptEntry | null | undefined, [
         ...path,
         field.name,
         'options',
@@ -174,31 +180,8 @@ const reconcileComponents = (
   });
 };
 
-const reconcileActors = (
-  basePath: string[],
-  actors: ActorConfig[] | TemplateConfig[],
-  schemas: ReconcileSchemas,
-  fixes: ReconcileFix[],
-): void => {
-  actors.forEach((actor) => {
-    const actorPath = [...basePath, `id:${actor.id}`];
-    reconcileComponents(
-      [...actorPath, 'components'],
-      actor.components ?? [],
-      schemas,
-      fixes,
-    );
-    reconcileActors(
-      [...actorPath, 'children'],
-      actor.children ?? [],
-      schemas,
-      fixes,
-    );
-  });
-};
-
 const reconcileAssets = (
-  assets: AssetConfig[] | undefined,
+  assets: AssetDefinition[] | undefined,
   schemas: ReconcileSchemas,
   fixes: ReconcileFix[],
 ): void => {
@@ -229,25 +212,26 @@ export const reconcileConfig = (
   config: unknown,
   schemas: ReconcileSchemas,
 ): ReconcileFix[] => {
-  const projectConfig = (config ?? {}) as Config;
+  const game = (config ?? {}) as GameDefinition;
   const fixes: ReconcileFix[] = [];
 
-  projectConfig.scenes?.forEach((scene) => {
-    reconcileActors(
-      ['scenes', `id:${scene.id}`, 'actors'],
+  const components = (items: ComponentConfig[], path: string[]): void => {
+    reconcileComponents(path, items, schemas, fixes);
+  };
+  for (const scene of game.scenes ?? []) {
+    visitDeclarations(
       scene.actors ?? [],
-      schemas,
-      fixes,
+      ['scenes', 'id:' + scene.id, 'actors'],
+      { components },
     );
-  });
+  }
+  visitDeclarations(game.templates, ['templates'], { components });
 
-  reconcileActors(['templates'], projectConfig.templates, schemas, fixes);
+  reconcileSystems(game.systems, schemas, fixes);
 
-  reconcileSystems(projectConfig.systems, schemas, fixes);
+  reconcileGlobalOptions(game.globalOptions, schemas, fixes);
 
-  reconcileGlobalOptions(projectConfig.globalOptions, schemas, fixes);
-
-  reconcileAssets(projectConfig.assets, schemas, fixes);
+  reconcileAssets(game.assets, schemas, fixes);
 
   return fixes;
 };

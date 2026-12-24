@@ -19,7 +19,7 @@ export const getFilePath = (
 };
 
 export const getDefaultDirectory = (type: string): string => {
-  const { contextRoot } = window.electron.getEditorConfig();
+  const { contextRoot } = window.electron.getWorkbenchConfig();
 
   const formattedRoot = contextRoot.endsWith('/')
     ? contextRoot.slice(0, -1)

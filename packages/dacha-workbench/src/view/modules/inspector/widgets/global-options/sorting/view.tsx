@@ -2,28 +2,26 @@ import { useEffect, useCallback, useRef, useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 import { uuid } from '../../../../../../utils/uuid';
-import { arrayMove } from '@dnd-kit/sortable';
 import { type SortingLayer } from 'dacha/renderer';
 
 import type { WidgetProps } from '../../../../../../types/widget-schema';
 import { LabelledSelect } from '../../../components';
 import { Field } from '../../../components/field';
-import { useConfig, useCommander } from '../../../../../hooks';
-import { addValue, setValue } from '../../../../../commands';
+
 import { getUniqueName } from '../../../../../../utils/get-unique-name';
 import { NeedsReloadContext } from '../../../../../providers';
 
 import * as styles from './sorting.module.css';
 import { DraggableSortingLayers } from './draggable-sorting-layers';
-import { SORTING_SETTINGS_PATH, LAYERS_PATH, ORDER_OPTIONS } from './consts';
+import { ORDER_OPTIONS } from './consts';
 
-export const SortingWidget: FC<WidgetProps> = () => {
+export const SortingWidget: FC<WidgetProps> = ({ fields }) => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const list = fields.get('layers');
 
   const { setNeedsReload } = useContext(NeedsReloadContext);
 
-  const layers = useConfig(LAYERS_PATH) as SortingLayer[] | undefined;
+  const layers = fields.values.layers as readonly SortingLayer[] | undefined;
 
   const prevLayers = useRef(layers);
 
@@ -41,24 +39,8 @@ export const SortingWidget: FC<WidgetProps> = () => {
       return;
     }
 
-    dispatch(
-      addValue<SortingLayer>(LAYERS_PATH, {
-        id: uuid(),
-        name: getUniqueName('layer', layers),
-      }),
-    );
-  }, [dispatch, layers]);
-
-  const handleDragEntity = useCallback(
-    (from: number, to: number) => {
-      if (!layers) {
-        return;
-      }
-
-      dispatch(setValue(LAYERS_PATH, arrayMove(layers, from, to)));
-    },
-    [layers, dispatch],
-  );
+    list.append({ id: uuid(), name: getUniqueName('layer', layers) });
+  }, [list, layers]);
 
   return (
     <>
@@ -66,7 +48,7 @@ export const SortingWidget: FC<WidgetProps> = () => {
         name="order"
         component={LabelledSelect}
         options={ORDER_OPTIONS}
-        path={SORTING_SETTINGS_PATH}
+        fields={fields}
       />
       <span className={styles.sectionHeader}>
         {t('globalOptions.sorting.layers.title')}
@@ -74,8 +56,8 @@ export const SortingWidget: FC<WidgetProps> = () => {
       <div className={styles.layers}>
         {layers ? (
           <DraggableSortingLayers
+            layers={list}
             sortingLayers={layers}
-            onDragEntity={handleDragEntity}
           />
         ) : null}
       </div>

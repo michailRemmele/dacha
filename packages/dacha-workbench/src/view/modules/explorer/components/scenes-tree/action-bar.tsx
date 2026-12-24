@@ -1,47 +1,29 @@
 import { useCallback, useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FilePlus, FolderPlus } from '@gravity-ui/icons';
+import { FolderPlus } from '@gravity-ui/icons';
 
-import * as styles from '../../explorer.module.css';
-import { useCommander } from '../../../../hooks';
-import { addActor, addScene } from '../../../../commands/scenes';
+import { useEditor } from '../../../../hooks';
 import { InspectedEntityContext } from '../../../../providers';
-import { HotkeysBar, Icon, IconButton } from '../../../../components';
+import { Icon, IconButton } from '../../../../components';
 
 import { FocusActionButton } from './components';
 
+import * as styles from '../../explorer.module.css';
+
 export const ActionBar: FC = () => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+  const editor = useEditor();
 
-  const { path: inspectedEntityPath, type } = useContext(
-    InspectedEntityContext,
-  );
-
-  const handleAddActor = useCallback(() => {
-    if (!inspectedEntityPath) {
-      return;
-    }
-
-    const pathToAdd = inspectedEntityPath.concat(
-      type === 'scene' ? 'actors' : 'children',
-    );
-
-    dispatch(addActor(pathToAdd));
-  }, [dispatch, inspectedEntityPath, type]);
+  const entity = useContext(InspectedEntityContext);
 
   const handleAddScene = useCallback(() => {
-    dispatch(addScene());
-  }, [dispatch]);
+    editor.execute((project) =>
+      project.scenes.create(t('explorer.scenes.actionBar.scene.new.title')),
+    );
+  }, [editor, t]);
 
   return (
     <header className={styles.actionBar}>
-      <IconButton
-        icon={<Icon icon={<FilePlus />} />}
-        onClick={handleAddActor}
-        title={t('explorer.scenes.actionBar.addActor.button.title')}
-        disabled={type !== 'actor' && type !== 'scene'}
-      />
       <IconButton
         icon={<Icon icon={<FolderPlus />} />}
         onClick={handleAddScene}
@@ -50,12 +32,12 @@ export const ActionBar: FC = () => {
 
       <div className={styles.actionDivider} />
 
-      <HotkeysBar />
-
-      <div className={styles.actionDivider} />
-
       <FocusActionButton
-        path={type === 'actor' ? inspectedEntityPath : undefined}
+        id={
+          entity?.kind === 'actor' && entity.ref.context.kind === 'scene'
+            ? entity.ref.id
+            : undefined
+        }
       />
     </header>
   );

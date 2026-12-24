@@ -1,74 +1,64 @@
-import {
-  useContext,
-  useMemo,
-  useState,
-  useEffect,
-  FC,
-} from 'react'
-import type { SceneConfig } from 'dacha'
+import { useContext, useMemo, useState, useEffect, FC } from 'react';
 
-import { EngineContext, InspectedEntityContext, EntitySelectionContext } from '../../../../providers'
-import { useConfig, useStore } from '../../../../hooks'
-import { EventType } from '../../../../../events'
-import type { SelectSceneEvent } from '../../../../../events'
-import { Tree } from '../tree'
-import { getSavedSelectedSceneId } from '../../../../../utils/get-saved-selected-scene-id'
-import { getIdByPath } from '../../../../../utils/get-id-by-path'
-import { CHILDREN_FIELD_MAP } from '../../consts'
+import { EngineContext, EntitySelectionContext } from '../../../../providers';
+import { useProject, useEditor } from '../../../../hooks';
+import { EventType } from '../../../../../events';
+import type { SelectSceneEvent } from '../../../../../events';
+import { Tree } from '../tree';
+import { getSavedSelectedSceneId } from '../../../../../utils/get-saved-selected-scene-id';
 
-import { parseScenes, getInspectedKey, getSelectedPaths } from './utils'
+import { parseScenes } from './utils';
 
 interface ScenesTreeProps {
-  className?: string
-  onDrop?: (sourcePaths: string[][], destinationPath: string[]) => void
+  className?: string;
 }
 
-export const ScenesTree: FC<ScenesTreeProps> = ({ className, onDrop }) => {
-  const { world } = useContext(EngineContext)
-  const { path: inspectedEntityPath } = useContext(InspectedEntityContext)
-  const { paths: selectedEntitiesPaths } = useContext(EntitySelectionContext)
-  const store = useStore()
+export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
+  const { world } = useContext(EngineContext);
+  const selection = useContext(EntitySelectionContext);
+  const editor = useEditor();
 
-  const scenes = useConfig('scenes') as SceneConfig[]
+  const project = useProject(
+    (snapshot) => snapshot,
+    (a, b) =>
+      a.scenes.all === b.scenes.all && a.templates.all === b.templates.all,
+  );
 
-  const [selectedScene, setSelectedScene] = useState<string | undefined>(
-    () => getSavedSelectedSceneId(store),
-  )
+  const [selectedScene, setSelectedScene] = useState<string | undefined>(() =>
+    getSavedSelectedSceneId(editor),
+  );
 
   useEffect(() => {
     const handleSceneChange = (event: SelectSceneEvent): void => {
-      if (event.sceneId !== selectedScene) {
-        setSelectedScene(event.sceneId)
-      }
-    }
+      setSelectedScene(event.sceneId);
+    };
 
-    world.addEventListener(EventType.SelectScene, handleSceneChange)
+    world.addEventListener(EventType.SelectScene, handleSceneChange);
 
-    return (): void => world.removeEventListener(EventType.SelectScene, handleSceneChange)
-  }, [selectedScene])
+    return (): void =>
+      world.removeEventListener(EventType.SelectScene, handleSceneChange);
+  }, [world]);
 
   const inactiveSelectedSceneId = useMemo(() => {
-    const selectedIds = selectedEntitiesPaths.map((path) => getIdByPath(path))
-    return selectedScene && !selectedIds.includes(selectedScene)
+    return selectedScene &&
+      !selection.some(
+        (item) => item.kind === 'scene' && item.id === selectedScene,
+      )
       ? selectedScene
-      : undefined
-  }, [selectedScene, selectedEntitiesPaths])
+      : undefined;
+  }, [selectedScene, selection]);
 
   const treeData = useMemo(
-    () => parseScenes(scenes, inactiveSelectedSceneId),
-    [scenes, inactiveSelectedSceneId],
-  )
+    () => parseScenes(project, inactiveSelectedSceneId),
+    [project, inactiveSelectedSceneId],
+  );
 
   return (
     <Tree
       className={className}
       treeData={treeData}
-      inspectedKey={getInspectedKey(inspectedEntityPath)}
-      selectedPaths={getSelectedPaths(selectedEntitiesPaths)}
-      persistentStorageKey="explorer.tab.scenes"
+      section="scenes"
       draggable
-      onDrop={onDrop}
-      childrenFieldMap={CHILDREN_FIELD_MAP}
     />
-  )
-}
+  );
+};

@@ -10,9 +10,11 @@ const CENTER: CanvasPoint = [0.5, 0.5];
 /** The scene view and its toolbar. */
 export class Canvas {
   readonly root: Locator;
+  readonly surface: Locator;
 
   constructor(private readonly window: Page) {
     this.root = window.locator('#canvas-root');
+    this.surface = this.root.locator('canvas');
   }
 
   async selectTool(tool: CanvasTool): Promise<void> {
@@ -51,6 +53,19 @@ export class Canvas {
     await this.window.mouse.down();
     await this.window.mouse.move(toX, toY, { steps });
     await this.window.mouse.up();
+  }
+
+  /** Read the center pixel before the browser clears the WebGL drawing buffer. */
+  async sampleCenter(): Promise<number[]> {
+    return this.surface.evaluate(async (canvas: HTMLCanvasElement) => {
+      const context = new OffscreenCanvas(1, 1).getContext('2d')!;
+      const x = Math.floor(canvas.width / 2);
+      const y = Math.floor(canvas.height / 2);
+
+      await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+      context.drawImage(canvas, x, y, 1, 1, 0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    });
   }
 
   private async toPage([x, y]: CanvasPoint): Promise<[number, number]> {

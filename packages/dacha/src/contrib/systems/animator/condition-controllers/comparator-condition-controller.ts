@@ -1,7 +1,7 @@
 import type { Actor } from '../../../../engine/actor';
-import type { ComparatorConditionProps } from '../../../components/animatable/comparator-condition-props';
-import type { ComparatorConditionComponentValue } from '../../../components/animatable/comparator-condition-component-value';
-import type { ComparatorConditionSimpleValue } from '../../../components/animatable/comparator-condition-number-value';
+import type { ComparatorConditionProps } from '../../../assets/animation/comparator-condition-props';
+import type { ComparatorConditionComponentValue } from '../../../assets/animation/comparator-condition-component-value';
+import type { ComparatorConditionSimpleValue } from '../../../assets/animation/comparator-condition-number-value';
 import { getValue as getComponentValue } from '../utils';
 
 import { ConditionController } from './condition-controller';

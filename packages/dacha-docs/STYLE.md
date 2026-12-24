@@ -90,7 +90,8 @@ Introduce the idea first. Explain details afterward.
 Assume the reader is a developer. Explain how Dacha works, what is different about it, and
 what the reader needs to know to use it.
 
-Do not add prose merely to make a section feel complete.
+Start with a task the reader wants to accomplish. Show what to do and what happens next.
+Include storage details and unusual cases only when they change what the reader needs to do.
 
 ### 7. Use terminology consistently
 

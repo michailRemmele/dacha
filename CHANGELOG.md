@@ -12,6 +12,117 @@ Releases made before this file existed are recorded in the
 
 ## Unreleased
 
+### Fixed
+
+- Long Overrides menus scroll within the window.
+- The Workbench color picker shows the current color after Revert, Undo and
+  Redo. Closing the picker immediately after a change keeps the last color.
+- You can edit one axis of a vector after Revert when the template has no
+  value for that vector. Workbench uses the field default for the other axis.
+- Workbench clears the unsaved changes indicator after saving when the window loses focus.
+- The animation editor clears the initial state when you delete it. Frames
+  and transitions stay individually selectable when moved into a copied state.
+- The starter project's TypeScript configuration supports TSX widgets.
+- Workbench keeps actor selection when you move a branch. Copy and move
+  check the entire selection, including actors added under inherited parents.
+  Template deletion skips dependencies inside branches it already removes.
+- Workbench clears the start scene when you delete it. Undo restores both the
+  scene and its start setting.
+- Workbench fills missing schema defaults in components and children added
+  to template instances, including saved overrides whose targets are gone.
+  Partial component overrides keep only their authored fields.
+
+### Added
+
+- In Scenes and Templates, green cubes mark local actors. Blue cubes mark
+  linked actors. Orange cubes mark local changes on a linked actor. Placing
+  an instance anywhere in a scene keeps its cube blue if only its offset changes.
+- Inspector highlights local field overrides, including the position of a
+  placed instance. Revert a field or an inherited child's name beside its
+  label. The component menu lists hidden fields too. Revert all resets only
+  that component's fields in one undo step.
+- Inspector marks added components with a plus. Restore a removed component
+  to recover its overrides, or add a replacement with fresh defaults.
+  Follow Base template to open a variant's immediate base.
+- Right-click a parent in Explorer and choose Restore child. Restore all
+  brings back its hidden direct children in one undo step. Local edits return
+  with each child. Descendants removed separately stay hidden.
+- Explorer selects new children and expands the destination after paste or
+  drop. Editing an actor in Inspector keeps manually collapsed branches closed.
+- Set `icon` in `@DefineAsset` to show a Gravity UI icon in the Assets tree and the Add New Asset menu.
+- Workbench now records a canvas drag as one transaction, even for multiple
+  actors. The Inspector and canvas share undo and redo. The preview rebuilds
+  the active scene once per edit.
+
+### Changed
+
+- **Breaking:** Animation state machines now live in shared `Animation` data assets.
+  Open the Animation Editor from Assets. Each actor keeps its own playback.
+  The starter project and Workbench fixture use the new format.
+
+  **Before opening an existing project in the new Workbench**, back up its game file.
+  There is no automatic migration.
+
+  1. In the previous version, resolve the effective `states` and `initialState` for
+     every layer that overrides either field. Check scenes, templates, variants,
+     nested actors, `addedChildren` and `addedComponents`.
+  2. For each independent machine, add an entry to `assets` with a unique `id`,
+     a `name`, `kind: "animation"` and both fields in `data`. Keep all internal IDs,
+     frames and transitions. Use a separate asset for each partial override.
+     That layer now replaces the whole reference and stops inheriting either field.
+  3. Replace each `Animatable` config with `{ "animation": "asset-id" }`.
+     Replace overrides of the old fields with the same reference in
+     `components.Animatable`. Use `""` to clear the reference.
+  4. Import `Animation` from `dacha` and add it to the engine's `assets` classes.
+     Replace `Animation.StateConfig` and similar names with type imports such as
+     `import type { StateConfig } from 'dacha/animation'`.
+  5. Read the definition with `assets.get(Animation, component.animation)`.
+     Replace `component.setCurrentState(id)` with `component.currentState = id`.
+     The property holds an ID or `undefined`. An unknown ID pauses playback
+     without throwing. See the [animation guide](https://dachajs.org/systems/animation/).
+
+- **Breaking:** Workbench widgets now receive `fields`. Use `fields.get(name)`
+  for one value and `fields.edit` for one undoable group. Use `useProject` for
+  read-only queries. The path hooks, `commands` and `Data` are gone.
+  Dynamic select options receive `{ values, globalOptions }`.
+- Workbench applies field dependencies in the triggering edit. Set
+  `deleteOnHide: false` to keep a local value when the field becomes hidden.
+
+- **Breaking:** Import `GameDefinition` in place of `Config`. The scene, actor
+  (including inline, templated and resolved actors), template and asset types now
+  end in `Definition`. Keep `ComponentConfig` and `SystemConfig`.
+  Pass the game object as `new Engine({ game, systems, components, assets })`.
+  In `dacha-workbench.config.cjs`, rename `projectConfig` to `gameFile` and keep
+  the same path. These renames do not change the game file.
+
+- Engine template instances store a root ID, name, template ID and field overrides.
+  Templates can nest other templates and derive variants. Inherited actors have stable
+  instance-qualified IDs. Only instance roots carry `Actor.templateId`.
+- Trees in Explorer and the Animation Editor indent each level by 10 px.
+- The Workbench Explorer offers copy, cut, paste and delete in the context menus of scenes,
+  actors, templates and assets where applicable. Paste on empty space targets the collection
+  root or the open scene for actors. Template menus also create children and variants.
+  New children take inherited sibling names into account. Moving actors between scenes
+  keeps the cut selection available when actor IDs collide.
+- Before deleting templates, Workbench shows how many variants and actors
+  it will also delete. The dialog lists actors in scenes and other templates
+  separately. One undo restores the deleted items and preserves independent
+  edits to surviving actors.
+- Copying a scene or actor in Workbench remaps references to inherited descendants
+  and locally added actors within the copy.
+- The preview, Explorer and Inspector show inherited children. Actor reference
+  fields can select them by runtime ID. Removing a selected child clears its
+  selection and canvas frame.
+- Drag a root template onto another template to nest an instance. Changes
+  from the canvas and Inspector apply to the same instance. Custom widgets
+  and dynamic field options read the effective values. Clearing a single script
+  field saves an explicit `null` so it stays empty after reopening.
+- Each actor keeps its original `Transform`. Removing or replacing it throws.
+  Change position, rotation and scale on the existing component.
+- Systems and behaviors spawn detached actors with `options.templates.spawn(id)`.
+  `Templates` replaces `TemplateCollection` and `ActorSpawner`. Only project template
+  roots are addressable. Scene asset preloading uses effective component values.
+
 ## v0.20.0 — 2026-11-16
 
 ### Added

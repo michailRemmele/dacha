@@ -1,30 +1,28 @@
-import { useCallback, useMemo, FC } from 'react';
+import { useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TrashBin, Copy } from '@gravity-ui/icons';
+
+import type { Fields } from '../../../../../../project/fields';
 import { Icon, IconButton } from '../../../../../components';
 
 import { Field } from '../../../components/field';
 
 import * as styles from './physics.module.css';
-import { COLLISION_LAYERS_PATH } from './consts';
 
 export interface CollisionLayerFieldProps {
+  fields: Fields;
   id: string;
   index: number;
   onDelete: (id: string) => void;
 }
 
 export const CollisionLayerField: FC<CollisionLayerFieldProps> = ({
+  fields,
   id,
   index,
   onDelete,
 }) => {
   const { t } = useTranslation();
-
-  const layerPath = useMemo(
-    () => COLLISION_LAYERS_PATH.concat(`id:${id}`),
-    [COLLISION_LAYERS_PATH],
-  );
 
   const handleCopyId = useCallback(() => {
     void navigator.clipboard.writeText(id);
@@ -39,7 +37,7 @@ export const CollisionLayerField: FC<CollisionLayerFieldProps> = ({
           label={t('globalOptions.physics.collisionLayers.name.title', {
             index,
           })}
-          path={layerPath}
+          fields={fields}
         />
       </div>
 

@@ -1,9 +1,8 @@
+import type { ActorCreator } from '../actor';
 import { uuid } from '../utils/uuid';
 
-import type { SceneConfig, SystemConfig } from '../types';
-import type { ComponentConstructor } from '../component';
-import { ActorCreator, ActorSpawner } from '../actor';
-import type { TemplateCollection } from '../template';
+import type { SceneDefinition, SystemConfig } from '../types';
+import type { Templates } from '../template';
 import type { Assets } from '../asset';
 import type {
   SystemBinding,
@@ -47,25 +46,24 @@ interface SystemEntry extends SystemBinding {
 }
 
 interface SceneManagerOptions {
-  sceneConfigs: SceneConfig[];
+  actorCreator: ActorCreator;
+  sceneConfigs: SceneDefinition[];
   systemConfigs: SystemConfig[];
   systems: SystemBinding[];
-  components: ComponentConstructor[];
-  templateCollection: TemplateCollection;
+  templates: Templates;
   assets: Assets;
   globalOptions: Record<string, unknown>;
   time: Time;
 }
 
 export class SceneManager {
-  private sceneConfigs: Record<string, SceneConfig>;
+  private readonly actorCreator: ActorCreator;
+  private sceneConfigs: Record<string, SceneDefinition>;
   private systems: SystemEntry[];
-  private templateCollection: TemplateCollection;
+  private templates: Templates;
   private assets: Assets;
   private globalOptions: Record<string, unknown>;
   private time: Time;
-  private actorCreator: ActorCreator;
-  private actorSpawner: ActorSpawner;
 
   private world: World;
   private worldSystems: Map<string, WorldSystem>;
@@ -73,17 +71,17 @@ export class SceneManager {
   private activeSceneId?: string;
 
   constructor({
+    actorCreator,
     sceneConfigs,
     systemConfigs,
     systems,
-    components,
-    templateCollection,
+    templates,
     assets,
     globalOptions,
     time,
   }: SceneManagerOptions) {
     this.sceneConfigs = sceneConfigs.reduce(
-      (acc: Record<string, SceneConfig>, scene) => {
+      (acc: Record<string, SceneDefinition>, scene) => {
         acc[scene.id] = scene;
         return acc;
       },
@@ -100,12 +98,11 @@ export class SceneManager {
       }
       return [{ ...entry, config }];
     });
-    this.templateCollection = templateCollection;
+    this.actorCreator = actorCreator;
+    this.templates = templates;
     this.assets = assets;
     this.globalOptions = globalOptions;
     this.time = time;
-    this.actorCreator = new ActorCreator(components, templateCollection);
-    this.actorSpawner = new ActorSpawner(this.actorCreator);
 
     this.world = new World({ id: uuid(), name: 'world' });
     this.worldSystems = new Map();
@@ -127,9 +124,8 @@ export class SceneManager {
       if (isSubclassOf(SystemClass, WorldSystem)) {
         const options: WorldSystemOptions = {
           ...config.options,
-          templateCollection: this.templateCollection,
+          templates: this.templates,
           assets: this.assets,
-          actorSpawner: this.actorSpawner,
           globalOptions: this.globalOptions,
           time: this.time,
           world: this.world,
@@ -237,11 +233,17 @@ export class SceneManager {
       return;
     }
 
+    const config = this.sceneConfigs[id];
+    const actors = this.templates.resolveActors(config.actors);
     const scene = new Scene({
-      ...this.sceneConfigs[id],
-      actorCreator: this.actorCreator,
-      templateCollection: this.templateCollection,
+      id: config.id,
+      name: config.name,
+      templates: this.templates,
     });
+
+    for (const actor of actors) {
+      scene.appendChild(this.actorCreator.create(actor));
+    }
 
     const progress = new LoadProgress((counts) =>
       this.world.dispatchEventImmediately(SceneLoadProgress, {
@@ -253,7 +255,7 @@ export class SceneManager {
     const assetsLoading = this.assets.acquire(
       scene,
       {
-        actors: this.sceneConfigs[id].actors,
+        actors,
         systems: this.getSystemConfigs(SceneSystem),
       },
       { onProgress: progress.onAssetsProgress },
@@ -274,9 +276,8 @@ export class SceneManager {
         if (isSubclassOf(SystemClass, SceneSystem)) {
           const options: SceneSystemOptions = {
             ...config.options,
-            templateCollection: this.templateCollection,
+            templates: this.templates,
             assets: this.assets,
-            actorSpawner: this.actorSpawner,
             globalOptions: this.globalOptions,
             time: this.time,
             scene,

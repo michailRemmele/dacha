@@ -1,9 +1,14 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledNumberInput } from '../../../number-input';
 import type { NumberInputProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { NumberInput } from '../../../number-input';
 
-export const NumberField: FC<NumberInputProps & LabelledProps> = (props) => (
-  <LabelledNumberInput {...props} />
+export const NumberField: FC<NumberInputProps & { label: string }> = ({
+  label,
+  ...props
+}) => (
+  <WidgetFieldRow label={label}>
+    <NumberInput {...props} />
+  </WidgetFieldRow>
 );

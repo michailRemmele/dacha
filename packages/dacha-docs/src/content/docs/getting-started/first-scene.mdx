@@ -22,8 +22,8 @@ which holds position, rotation and scale. After that, each actor has whatever it
   where the game view is centered, and the component's `zoom` sets how close in it is. A scene
   with no camera still draws, centered on the origin at 1&times; zoom.
 - **player** — a `Sprite` to draw, `KeyboardControl` to turn key presses into events,
-  `Animatable` to cycle the sprite's frames, and `Movement`, a component from `src/game/`
-  rather than from the engine.
+  and `Movement` from `src/game/`. Its `Animatable` component uses the
+  [Player animation asset](/systems/animation/) to switch between Idle and Run.
 - **background** — a `Sprite` in `repeat` mode, tiling one texture across the field.
 
 ## Change something

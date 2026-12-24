@@ -1,45 +1,41 @@
-import { useCallback, useMemo, useEffect, useRef, useState, FC } from 'react';
-import type { ReactNode } from 'react';
-import { Tree as AntdTree, TreeProps as AntdTreeProps } from 'antd';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
+import type { FC, ReactElement, ReactNode } from 'react';
+import { Tree as AntdTree, type TreeProps as AntdTreeProps } from 'antd';
 import { CaretDown } from '@gravity-ui/icons';
 
 import { Icon } from '../icon';
-import { useTreeKeys } from '../../hooks';
-import type {
-  ExplorerDataNode,
-  ExpandFn,
-  SelectFn,
-  DropFn,
-} from '../../../types/tree-node';
+import type { ItemNode, SelectFn, DropFn } from '../../../types/tree-node';
 import { isScrolledIntoView } from '../../../utils/is-scrolled-into-view';
-import { getIdByPath } from '../../../utils/get-id-by-path';
-import { filterNestedPaths } from '../../../utils/filter-nested-paths';
-import { arraysEqual } from '../../../utils/arrays-equal';
+import { cx } from '../../../utils/cx';
 
 import { useTreeData } from './hooks/use-tree-data';
+import { createMenuHandlers, type TreeSelectionProps } from './menu-handlers';
 import { ListWrapper } from './list-wrapper';
-import { cx } from '../../../utils/cx';
 
 import * as styles from './tree.module.css';
 
+export {
+  useTreeContextMenu,
+  type TreeContextMenu,
+} from './hooks/use-tree-context-menu';
+export { useTreeKeys } from './hooks/use-tree-keys';
+
 interface TreeNodeTitleProps {
-  title?: ReactNode | ((data: ExplorerDataNode) => ReactNode);
+  title?: ReactNode;
   selected: boolean;
   getContainer: () => HTMLDivElement;
 }
 
-interface TreeProps {
+interface TreeProps<T> extends TreeSelectionProps<T> {
+  allowDrop?: AntdTreeProps<ItemNode<T>>['allowDrop'];
+  itemKey: (item: T) => string;
+  cutKeys?: string[];
   className?: string;
-  treeData: ExplorerDataNode[];
-  selectedPaths?: string[][];
-  inspectedKey?: string;
-  persistentStorageKey?: string;
+  treeData: ItemNode<T>[];
+  expandedKeys?: string[];
+  onExpand?: (keys: string[]) => void;
   draggable?: boolean;
-  onDrop?: (sourcePaths: string[][], destinationPath: string[]) => void;
-  childrenFieldMap?: Record<string, string | undefined>;
-  onSelect?: (paths: string[][]) => void;
-  onInspect?: (path: string[] | undefined) => void;
-  onClickOutside?: () => void;
+  onDrop?: (sources: T[], target: T) => void;
   showIcon?: boolean;
 }
 
@@ -56,7 +52,7 @@ const defaultStyles: AntdTreeProps['styles'] = {
   },
 };
 
-export const TreeNodeTitle: FC<TreeNodeTitleProps> = ({
+const TreeNodeTitle: FC<TreeNodeTitleProps> = ({
   title,
   selected,
   getContainer,
@@ -76,35 +72,40 @@ export const TreeNodeTitle: FC<TreeNodeTitleProps> = ({
   return (
     <span
       ref={nodeRef}
+      data-tree-title
       data-testid="explorer-tree-node-title"
       data-selected={selected || undefined}
     >
-      {title as string}
+      {title}
     </span>
   );
 };
 
-export const Tree: FC<TreeProps> = ({
-  className,
-  treeData,
-  inspectedKey,
-  selectedPaths,
-  persistentStorageKey,
-  draggable,
-  onDrop,
-  childrenFieldMap,
-  onSelect,
-  onInspect,
-  onClickOutside,
-  showIcon = true,
-}) => {
+export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
+  const {
+    allowDrop,
+    className,
+    treeData,
+    expandedKeys,
+    onExpand,
+    selection,
+    itemKey,
+    cutKeys,
+    draggable,
+    onDrop,
+    onSelect,
+    onInspect,
+    onClickOutside,
+    showIcon = true,
+  } = props;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerHeight, setContainerHeight] = useState<number>();
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
-      return undefined;
+      return;
     }
 
     const observer = new ResizeObserver(([entry]) => {
@@ -115,69 +116,42 @@ export const Tree: FC<TreeProps> = ({
     return (): void => observer.disconnect();
   }, []);
 
-  const { expandedKeys, setExpandedKeys } = useTreeKeys(
-    treeData,
-    inspectedKey,
-    persistentStorageKey ? `${persistentStorageKey}.expandedKeys` : undefined,
-  );
-  const { treeData: parsedTreeData } = useTreeData(treeData);
+  const parsedTreeData = useTreeData(treeData, cutKeys);
 
   const selectedKeys = useMemo(
-    () => selectedPaths?.map(getIdByPath),
-    [selectedPaths],
+    () => selection.map(itemKey),
+    [selection, itemKey],
   );
 
-  const handleExpand = useCallback<ExpandFn>((keys) => {
-    setExpandedKeys(keys as string[]);
-  }, []);
+  const menuHandlers = createMenuHandlers(props, selectedKeys, containerRef);
 
-  const handleSelect = useCallback<SelectFn<ExplorerDataNode>>(
-    (keys, info) => {
+  const handleSelect = useCallback<SelectFn<ItemNode<T>>>(
+    (_keys, info) => {
       const { selectedNodes, node } = info;
 
-      onSelect?.(
-        selectedNodes.map((selectedNode) => selectedNode.path.slice(0)),
+      const selected = selectedNodes.flatMap((item) =>
+        item.value === undefined ? [] : [item.value],
       );
-      onInspect?.(selectedNodes.length ? node.path.slice(0) : undefined);
+      onSelect?.(selected);
+      onInspect?.(info.selected ? node.value : selected.at(-1));
     },
     [onSelect, onInspect],
   );
 
-  const handleDrop = useCallback<DropFn<ExplorerDataNode>>(
+  const handleDrop = useCallback<DropFn<ItemNode<T>>>(
     (info) => {
-      if (!onDrop || !childrenFieldMap) {
-        return;
-      }
       const { node, dragNode } = info;
-
-      const isWithinSelection = selectedPaths?.some(
-        (path) => getIdByPath(path) === dragNode.key,
-      );
-      const paths = isWithinSelection
-        ? (selectedPaths as string[][])
-        : [dragNode.path];
-
-      const sourcePaths = filterNestedPaths(paths);
-      const childrenField = childrenFieldMap[node.path.at(-2) as string];
-      if (!childrenField) {
-        return;
-      }
-      const destinationPath = node.path.concat(childrenField);
-
-      if (
-        sourcePaths.some((path) =>
-          arraysEqual(path.slice(0, -1), destinationPath),
-        )
-      ) {
-        return;
-      }
-      if (sourcePaths.some((path) => arraysEqual(path, node.path))) {
+      if (node.value === undefined || dragNode.value === undefined) {
         return;
       }
 
-      onDrop(sourcePaths, destinationPath);
+      const sources = selectedKeys.includes(String(dragNode.key))
+        ? selection
+        : [dragNode.value];
+
+      onDrop?.(sources, node.value);
     },
-    [selectedPaths, onDrop, childrenFieldMap],
+    [selection, onDrop, selectedKeys],
   );
 
   const getContainer = useCallback(
@@ -186,7 +160,11 @@ export const Tree: FC<TreeProps> = ({
   );
 
   return (
-    <ListWrapper ref={containerRef} onClickOutside={onClickOutside}>
+    <ListWrapper
+      ref={containerRef}
+      onContextMenu={menuHandlers?.onBackgroundMenu}
+      onClickOutside={onClickOutside}
+    >
       <AntdTree.DirectoryTree
         className={cx(styles.tree, className)}
         styles={defaultStyles}
@@ -194,16 +172,23 @@ export const Tree: FC<TreeProps> = ({
         expandedKeys={expandedKeys}
         selectedKeys={selectedKeys}
         onSelect={handleSelect}
-        onExpand={handleExpand}
+        onRightClick={menuHandlers?.onRightClick}
+        onKeyDown={menuHandlers?.onKeyDown}
+        onExpand={(keys) => onExpand?.(keys as string[])}
+        allowDrop={allowDrop}
         onDrop={handleDrop}
         treeData={parsedTreeData}
         expandAction="doubleClick"
         draggable={draggable ? { icon: false } : undefined}
         multiple
-        titleRender={(nodeData: ExplorerDataNode): ReactNode => (
+        titleRender={(nodeData: ItemNode<T>): ReactNode => (
           <TreeNodeTitle
-            title={nodeData.title}
-            selected={selectedKeys?.includes(String(nodeData.key)) ?? false}
+            title={
+              typeof nodeData.title === 'function'
+                ? nodeData.title(nodeData)
+                : nodeData.title
+            }
+            selected={selectedKeys.includes(String(nodeData.key))}
             getContainer={getContainer}
           />
         )}

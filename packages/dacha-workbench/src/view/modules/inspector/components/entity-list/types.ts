@@ -1,9 +1,15 @@
-import type { SchemasDataEntry } from '../../../../providers'
+import type { ActorRef } from '../../../../../project';
+import type { SchemasDataEntry } from '../../../../providers';
 
 export interface Entity {
-  id: string
-  label: string
-  data: SchemasDataEntry | (Partial<SchemasDataEntry> & Pick<SchemasDataEntry, 'name'>)
+  id: string;
+  label: string;
+  data?: SchemasDataEntry;
 }
 
-export type EntityType = 'component' | 'system'
+export interface ComponentTarget {
+  kind: 'component';
+  actor: ActorRef;
+}
+
+export type EntityTarget = ComponentTarget | { kind: 'system' };

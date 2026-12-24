@@ -3,7 +3,7 @@ import { Component } from 'dacha';
 import { Feature } from './feature';
 import type { FeatureValue, FeatureConfig } from './feature';
 
-export type { FeatureValue, FeatureConfig };
+export type { FeatureValue };
 
 export interface ToolConfig {
   name: string;

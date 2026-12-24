@@ -1,54 +1,34 @@
-import { SceneSystem, ActorCreator, TemplateCollection } from 'dacha';
-import type {
-  World,
-  Scene,
-  SceneSystemOptions,
-  ActorSpawner,
-  TemplateConfig,
-  SceneConfig,
-} from 'dacha';
+import { SceneSystem } from 'dacha';
+import type { World, SceneSystemOptions } from 'dacha';
 
 import { EventType } from '../../../events';
 import type { SelectSceneEvent } from '../../../events';
-import type { EditorConfig } from '../../../types/global';
-import type { CommanderStore } from '../../../store';
+import type { Editor } from '../../../editor';
 import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id';
 
-import { ALLOWED_COMPONENTS } from './consts';
-import { omit, removeAllChildren } from './utils';
-import { AssetsWatcher, ActorsWatcher, TemplatesWatcher } from './watchers';
-import type { Watcher } from './watchers';
+import { SceneViewerAPI } from './api';
+import { ActorsWatcher, AssetsWatcher } from './watchers';
 
 interface SceneViewerOptions extends SceneSystemOptions {
   mainActorId: string;
 }
 
 export class SceneViewer extends SceneSystem {
-  world: World;
-  editorScene: Scene;
-  actorSpawner: ActorSpawner;
-  mainActorId: string;
-  configStore: CommanderStore;
-  editorConfig: EditorConfig;
-  actorCreator: ActorCreator;
-  templateCollection: TemplateCollection;
-  sceneId?: string;
-  watchers: Watcher[];
-  subscription?: () => void;
+  private world: World;
+  private actors: ActorsWatcher;
+  private editor: Editor;
+  private sceneId?: string;
+  private unsubscribe: () => void;
+  private assetsWatcher: AssetsWatcher;
 
   constructor(options: SceneSystemOptions) {
     super();
 
-    const { world, scene, actorSpawner, mainActorId, assets } =
-      options as SceneViewerOptions;
+    const { world, scene, mainActorId, assets } = options as SceneViewerOptions;
 
     this.world = world;
-    this.editorScene = scene;
-    this.actorSpawner = actorSpawner;
-    this.mainActorId = mainActorId;
 
-    this.configStore = world.data.configStore as CommanderStore;
-    this.editorConfig = world.data.editorConfig as EditorConfig;
+    this.editor = world.data.editor as Editor;
 
     const mainActor = scene.findChildById(mainActorId);
 
@@ -58,40 +38,26 @@ export class SceneViewer extends SceneSystem {
 
     this.world.data.mainActor = mainActor;
 
-    const templateCollection = new TemplateCollection();
-    const templates = this.configStore.get(['templates']) as TemplateConfig[];
-
-    templates.forEach((template) => {
-      templateCollection.register(omit(template));
-    });
-
-    this.templateCollection = templateCollection;
-    this.actorCreator = new ActorCreator(
-      ALLOWED_COMPONENTS,
-      templateCollection,
-    );
-
-    this.world.data.actorCreator = this.actorCreator;
-
-    this.watchers = [
-      new AssetsWatcher({ store: this.configStore, assets }),
-      new TemplatesWatcher({
-        store: this.configStore,
-        templateCollection,
-        rebuildActors: this.rebuildActors,
-      }),
-      new ActorsWatcher({ rebuildActors: this.rebuildActors }),
-    ];
-
-    const selectedSceneId = getSavedSelectedSceneId(this.configStore);
-    if (selectedSceneId) {
-      this.showScene(selectedSceneId);
-    }
+    this.actors = new ActorsWatcher(scene, mainActorId);
+    this.assetsWatcher = new AssetsWatcher(assets);
+    const sync = (): void => {
+      const project = this.editor.getSnapshot();
+      this.assetsWatcher.sync(project.assets.all);
+      this.actors.sync(project, this.sceneId);
+    };
+    this.sceneId = getSavedSelectedSceneId(this.editor);
+    sync();
+    this.unsubscribe = this.editor.subscribe(sync);
     this.world.addEventListener(EventType.SelectScene, this.handleSelectScene);
 
-    this.subscription = this.configStore.subscribe((path) => {
-      this.watchers.forEach((watcher) => watcher.handle(path));
-    });
+    world.systemApi.register(
+      new SceneViewerAPI((templateId) =>
+        this.actors.createTemplatePreview(
+          this.editor.getSnapshot(),
+          templateId,
+        ),
+      ),
+    );
   }
 
   onSceneDestroy(): void {
@@ -99,31 +65,14 @@ export class SceneViewer extends SceneSystem {
       EventType.SelectScene,
       this.handleSelectScene,
     );
-    this.subscription?.();
+    this.unsubscribe();
+    this.assetsWatcher.destroy();
+    this.world.systemApi.unregister(SceneViewerAPI);
   }
 
   private handleSelectScene = (event: SelectSceneEvent): void => {
-    if (this.sceneId !== event.sceneId) {
-      this.showScene(event.sceneId);
-    }
-  };
-
-  private showScene(sceneId: string | undefined): void {
-    this.sceneId = sceneId;
-    this.rebuildActors();
-  }
-
-  private rebuildActors = (): void => {
-    removeAllChildren(this.editorScene, this.mainActorId);
-
-    const scene = this.sceneId
-      ? (this.configStore.get(['scenes', `id:${this.sceneId}`]) as
-          SceneConfig | undefined)
-      : undefined;
-
-    scene?.actors.forEach((actorConfig) => {
-      this.editorScene.appendChild(this.actorCreator.create(omit(actorConfig)));
-    });
+    this.sceneId = event.sceneId;
+    this.actors.sync(this.editor.getSnapshot(), this.sceneId);
   };
 }
 

@@ -1,47 +1,47 @@
-import { useCallback, useContext } from 'react'
-import type { FC } from 'react'
-import { useTranslation } from 'react-i18next'
-import { TargetDart } from '@gravity-ui/icons'
-import { Transform, Actor } from 'dacha'
+import { useCallback, useContext } from 'react';
+import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import { TargetDart } from '@gravity-ui/icons';
+import { Transform, Actor } from 'dacha';
 
-import { getActorIdByPath } from '../../../../../../../utils/get-actor-id-by-path'
-import { EngineContext } from '../../../../../../providers'
-import { Icon, IconButton } from '../../../../../../components'
+import { EngineContext } from '../../../../../../providers';
+import { Icon, IconButton } from '../../../../../../components';
 
 interface FocusActionButtonProps {
-  path?: string[]
+  id?: string;
 }
 
-export const FocusActionButton: FC<FocusActionButtonProps> = ({
-  path,
-}) => {
-  const { t } = useTranslation()
-  const { world } = useContext(EngineContext)
+export const FocusActionButton: FC<FocusActionButtonProps> = ({ id }) => {
+  const { t } = useTranslation();
+  const { world } = useContext(EngineContext);
 
   const handleClick = useCallback(() => {
-    const selectedActorId = getActorIdByPath(path)
+    const selectedActorId = id;
     if (!selectedActorId) {
-      return
+      return;
     }
 
-    const mainActor = world.data.mainActor as Actor
-    const selectedActor = world.findChildById(selectedActorId)
+    const mainActor = world.data.mainActor as Actor;
+    const selectedActor = world.findChildById(selectedActorId);
 
-    if (selectedActor instanceof Actor && selectedActor.getComponent(Transform)) {
-      const mainActorTransform = mainActor.getComponent(Transform)
-      const transform = selectedActor.getComponent(Transform)
+    if (
+      selectedActor instanceof Actor &&
+      selectedActor.getComponent(Transform)
+    ) {
+      const mainActorTransform = mainActor.getComponent(Transform);
+      const transform = selectedActor.getComponent(Transform);
 
-      mainActorTransform.world.position.x = transform.world.position.x
-      mainActorTransform.world.position.y = transform.world.position.y
+      mainActorTransform.world.position.x = transform.world.position.x;
+      mainActorTransform.world.position.y = transform.world.position.y;
     }
-  }, [world, path])
+  }, [world, id]);
 
   return (
     <IconButton
       icon={<Icon icon={<TargetDart />} />}
       onClick={handleClick}
       title={t('explorer.scenes.actionBar.focusActor.button.title')}
-      disabled={path === undefined}
+      disabled={id === undefined}
     />
-  )
-}
+  );
+};

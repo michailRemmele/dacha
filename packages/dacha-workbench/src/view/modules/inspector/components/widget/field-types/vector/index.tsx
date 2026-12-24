@@ -1,9 +1,22 @@
-import { FC } from 'react';
+import { useContext, type FC } from 'react';
 
-import { LabelledVectorInput } from '../../../vector-input';
 import type { VectorInputProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { VectorInput } from '../../../vector-input';
+import { WidgetFieldContext } from '../../widget-field-context';
 
-export const VectorField: FC<VectorInputProps & LabelledProps> = (props) => (
-  <LabelledVectorInput {...props} />
-);
+export const VectorField: FC<VectorInputProps & { label: string }> = ({
+  label,
+  ...props
+}) => {
+  const { initialValue } = useContext(WidgetFieldContext);
+
+  return (
+    <WidgetFieldRow label={label}>
+      <VectorInput
+        {...props}
+        initialValue={initialValue as VectorInputProps['initialValue']}
+      />
+    </WidgetFieldRow>
+  );
+};

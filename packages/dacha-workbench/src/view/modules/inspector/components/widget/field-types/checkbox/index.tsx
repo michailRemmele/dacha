@@ -1,9 +1,14 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledCheckbox } from '../../../checkbox';
 import type { CheckboxProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { Checkbox } from '../../../checkbox';
 
-export const BooleanField: FC<CheckboxProps & LabelledProps> = (props) => (
-  <LabelledCheckbox {...props} />
+export const BooleanField: FC<CheckboxProps & { label: string }> = ({
+  label,
+  ...props
+}) => (
+  <WidgetFieldRow label={label}>
+    <Checkbox {...props} />
+  </WidgetFieldRow>
 );

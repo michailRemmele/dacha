@@ -1,6 +1,7 @@
-import { ActorCreator, ActorSpawner, Actor } from '../../../../engine/actor';
+import { ActorCreator } from '../../../../engine/actor/actor-creator';
+import { Actor } from '../../../../engine/actor';
 import { Scene } from '../../../../engine/scene';
-import { TemplateCollection } from '../../../../engine/template';
+import { Templates } from '../../../../engine/template';
 import { World } from '../../../../engine/world';
 import { Assets } from '../../../../engine/asset';
 import { ReferenceWalker } from '../../../../engine/reference';
@@ -17,15 +18,12 @@ export const createTime = (fixedDeltaTime = 0.1): Time => {
 };
 
 export const createScene = (): Scene => {
-  const templateCollection = new TemplateCollection();
-  const actorCreator = new ActorCreator([], templateCollection);
+  const templates = new Templates(new ActorCreator([]));
 
   return new Scene({
     id: 'scene',
     name: 'scene',
-    actors: [],
-    actorCreator,
-    templateCollection,
+    templates,
   });
 };
 
@@ -42,8 +40,7 @@ export const createPhysicsSystem = (
   > = {},
 ): { physicsSystem: PhysicsSystem; world: World; time: Time } => {
   const world = new World({ id: 'world', name: 'world' });
-  const templateCollection = new TemplateCollection();
-  const actorCreator = new ActorCreator([], templateCollection);
+  const templates = new Templates(new ActorCreator([]));
   const time = createTime();
 
   world.appendChild(scene);
@@ -53,11 +50,10 @@ export const createPhysicsSystem = (
     world,
     gravityX,
     gravityY,
-    actorSpawner: new ActorSpawner(actorCreator),
     globalOptions: settings ? { physics: settings } : {},
-    templateCollection,
+    templates,
     assets: new Assets({
-      templates: new TemplateCollection(),
+      templates: new Templates(new ActorCreator([])),
       walker: new ReferenceWalker([]),
     }),
     time,

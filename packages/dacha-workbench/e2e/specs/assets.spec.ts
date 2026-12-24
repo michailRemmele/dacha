@@ -40,6 +40,20 @@ const deleteHumanAndMask = async (editor: Editor): Promise<void> => {
   await expect(explorer.nodes('mask')).toHaveCount(0);
 };
 
+test('asset menus add by kind, copy and delete assets', async ({ editor }) => {
+  const { explorer, window } = editor;
+  await explorer.openTab('Assets');
+  await explorer.nodes('Texture').click({ button: 'right' });
+  await window.getByRole('menuitem', { name: 'Add New Asset' }).click();
+  await explorer.expand('Texture');
+  await explorer.select('texture');
+  await explorer.copy();
+  await explorer.paste();
+  await explorer.select('texture 2');
+  await explorer.delete();
+  await expect(explorer.nodes('texture 2')).toHaveCount(0);
+});
+
 test('a sprite shows its texture asset and switches to another one', async ({
   editor,
 }) => {

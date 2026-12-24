@@ -26,6 +26,39 @@ describe('Engine -> Actor', () => {
     expect(actor.getComponent(Transform)).toBeDefined();
   });
 
+  it('rejects removing Transform and keeps it attached', () => {
+    const actor = new Actor({ id: 'a', name: 'Actor' });
+    const transform = actor.getComponent(Transform);
+    const removed = jest.fn();
+    actor.addEventListener(RemoveComponent, removed);
+    expect(() => actor.removeComponent(Transform)).toThrow(
+      'Cannot remove Transform',
+    );
+    expect(actor.getComponent(Transform)).toBe(transform);
+    expect(transform.actor).toBe(actor);
+    expect(removed).not.toHaveBeenCalled();
+  });
+
+  it('rejects replacing Transform without changing ownership or firing events', () => {
+    const actor = new Actor({ id: 'a', name: 'Actor' });
+    const previous = actor.getComponent(Transform);
+    const replacement = new Transform({
+      offset: { x: 2, y: 3 },
+      rotation: 0,
+      scale: { x: 1, y: 1 },
+    });
+    const changed = jest.fn();
+    actor.addEventListener(RemoveComponent, changed);
+    actor.addEventListener(AddComponent, changed);
+    expect(() => actor.setComponent(replacement)).toThrow(
+      'Cannot replace Transform',
+    );
+    expect(actor.getComponent(Transform)).toBe(previous);
+    expect(previous.actor).toBe(actor);
+    expect(replacement.actor).toBeUndefined();
+    expect(changed).not.toHaveBeenCalled();
+  });
+
   it('Returns correct list of component names', () => {
     const actor = new Actor({
       id: '0',

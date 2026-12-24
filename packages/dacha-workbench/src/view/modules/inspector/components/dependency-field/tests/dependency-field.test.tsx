@@ -1,13 +1,4 @@
-jest.mock('../../../../../hooks', () => {
-  const { useConfig } = jest.requireActual('../../../../../hooks/use-config');
-  const { useCommander } = jest.requireActual(
-    '../../../../../hooks/use-commander',
-  );
-  return { useConfig, useCommander };
-});
-
 jest.mock('../../../../../providers', () => ({
-  ...jest.requireActual('../../../../../providers/command-provider'),
   SchemasContext: jest.requireActual('react').createContext({}),
 }));
 
@@ -17,10 +8,10 @@ import '@testing-library/jest-dom';
 import type { Field as FieldSchema } from 'dacha';
 
 import { Field } from '../../field';
-import { CommandContext } from '../../../../../providers';
-import { CommanderStore } from '../../../../../../store';
-import type { Data } from '../../../../../../store';
-import { ROOT_SCOPE } from '../../../../../../consts/scopes';
+import { useFields } from '../../../hooks/use-fields';
+import { EditorContext } from '../../../../../providers/editor-provider/editor-provider';
+import type { Editor } from '../../../../../../editor';
+import { createTestEditor } from '../../../../../../editor/tests/create-test-editor';
 
 jest.mock('../../widget/field-types', () => {
   const StubInput: FC<{
@@ -87,46 +78,40 @@ const buildFields = (): FieldSchema[] => [
   },
 ];
 
-const Harness: FC<{ store: CommanderStore }> = ({ store }) => {
-  const context = React.useMemo(
-    () => ({
-      store,
-      activeScope: ROOT_SCOPE,
-      setActiveScope: (): void => void 0,
-    }),
-    [store],
-  );
+const Harness: FC<{ editor: Editor }> = ({ editor }) => (
+  <EditorContext.Provider value={editor}>
+    <Controls />
+  </EditorContext.Provider>
+);
 
+const Controls: FC = () => {
+  const schema = { fields: buildFields() };
+  const fields = useFields({ kind: 'system', name: 'Collider' }, schema);
   return (
-    <CommandContext.Provider value={context}>
-      {buildFields().map((field) => (
-        <Field key={field.name} {...field} path={['collider']} />
-      ))}
-    </CommandContext.Provider>
+    <>
+      {fields &&
+        schema.fields.map((field) => (
+          <Field key={field.name} {...field} fields={fields} />
+        ))}
+    </>
   );
 };
 
-const createStore = (): CommanderStore => {
-  const data: Data = {
-    collider: {
-      mode: 'a',
-    },
-  };
-  return new CommanderStore(data);
-};
+const createEditor = (): Editor =>
+  createTestEditor({ systems: [{ name: 'Collider', options: { mode: 'a' } }] });
 
 describe('Field + DependencyField', () => {
   it('does not render data fields', () => {
-    const store = createStore();
-    render(<Harness store={store} />);
+    const editor = createEditor();
+    render(<Harness editor={editor} />);
 
     expect(screen.queryByLabelText('Blob')).toBeNull();
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
   });
 
-  it('fills initialValue when a dependency field becomes visible', () => {
-    const store = createStore();
-    render(<Harness store={store} />);
+  it('shows the dependent default and undoes both changes together', () => {
+    const editor = createEditor();
+    render(<Harness editor={editor} />);
 
     expect(screen.queryByLabelText('Extra')).toBeNull();
 
@@ -136,12 +121,18 @@ describe('Field + DependencyField', () => {
 
     const extraInput = screen.getByLabelText('Extra') as HTMLInputElement;
     expect(extraInput.value).toBe('5');
-    expect(store.get(['collider', 'extra'])).toBe(5);
+    expect(editor.getSnapshot().systems.get('Collider').options.extra).toBe(5);
+
+    act(() => editor.undo());
+    expect(screen.queryByLabelText('Extra')).toBeNull();
+    expect(editor.getSnapshot().systems.get('Collider').options).toEqual({
+      mode: 'a',
+    });
   });
 
   it('shows a script field only while its dependency holds', () => {
-    const store = createStore();
-    render(<Harness store={store} />);
+    const editor = createEditor();
+    render(<Harness editor={editor} />);
 
     expect(screen.queryByTestId('script-field')).toBeNull();
 
@@ -150,31 +141,16 @@ describe('Field + DependencyField', () => {
     fireEvent.blur(modeInput);
 
     expect(screen.getByTestId('script-field')).toHaveTextContent('Effects');
-    expect(store.get(['collider', 'effects'])).toEqual([]);
+    expect(
+      editor.getSnapshot().systems.get('Collider').options.effects,
+    ).toEqual([]);
 
     fireEvent.change(modeInput, { target: { value: 'a' } });
     fireEvent.blur(modeInput);
 
     expect(screen.queryByTestId('script-field')).toBeNull();
-    expect(store.get(['collider', 'effects'])).toBeUndefined();
-  });
-
-  it('groups the fill with the triggering change for undo', () => {
-    const store = createStore();
-    render(<Harness store={store} />);
-
-    const modeInput = screen.getByLabelText('Mode');
-    fireEvent.change(modeInput, { target: { value: 'b' } });
-    fireEvent.blur(modeInput);
-
-    expect(store.get(['collider', 'mode'])).toBe('b');
-    expect(store.get(['collider', 'extra'])).toBe(5);
-
-    act(() => {
-      store.undo({ scope: ROOT_SCOPE });
-    });
-
-    expect(store.get(['collider', 'mode'])).toBe('a');
-    expect(store.get(['collider', 'extra'])).toBeUndefined();
+    expect(
+      editor.getSnapshot().systems.get('Collider').options.effects,
+    ).toBeUndefined();
   });
 });

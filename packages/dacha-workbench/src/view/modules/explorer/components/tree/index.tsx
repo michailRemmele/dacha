@@ -1,65 +1,99 @@
-import {
-  useContext,
-  useCallback,
-  FC,
-} from 'react'
+import { useContext, useState, type FC } from 'react';
+import type { TreeProps as AntTreeProps } from 'antd';
 
-import { EngineContext } from '../../../../providers'
+import type { RemovalPreview } from '../../../../../project';
+import { getRefKey } from '../../../../../project/selection/references';
 import type {
   ExplorerDataNode,
-} from '../../../../../types/tree-node'
-import { EventType } from '../../../../../events'
-import { Tree as BaseTree } from '../../../../components'
+  GetMenuItemsFn,
+} from '../../../../../types/tree-node';
+import { EventType } from '../../../../../events';
+import { useEditor } from '../../../../hooks';
+import { EngineContext, InspectedEntityContext } from '../../../../providers';
+import { Tree as BaseTree, useTreeKeys } from '../../../../components';
+
+import { useExplorerActions, type Section } from './use-explorer-actions';
+import { useExplorerMenu } from './use-explorer-menu';
+import { RemovalConfirmation } from './removal-confirmation';
 
 interface TreeProps {
-  className?: string
-  treeData: ExplorerDataNode[]
-  selectedPaths?: string[][]
-  inspectedKey?: string
-  persistentStorageKey: string
-  draggable?: boolean
-  onDrop?: (sourcePaths: string[][], destinationPath: string[]) => void
-  childrenFieldMap?: Record<string, string | undefined>
+  getContextMenuItems?: GetMenuItemsFn;
+  className?: string;
+  treeData: ExplorerDataNode[];
+  section: Section;
+  draggable?: boolean;
 }
 
 export const Tree: FC<TreeProps> = ({
+  getContextMenuItems,
   className,
   treeData,
-  inspectedKey,
-  selectedPaths,
-  persistentStorageKey,
+  section,
   draggable,
-  onDrop,
-  childrenFieldMap,
 }) => {
-  const { world } = useContext(EngineContext)
+  const editor = useEditor();
+  const { world } = useContext(EngineContext);
+  const inspected = useContext(InspectedEntityContext);
+  const [pending, setPending] = useState<RemovalPreview>();
 
-  const handleSelect = useCallback((paths: string[][]) => {
-    world.dispatchEvent(EventType.SelectEntities, { paths })
-  }, [world])
+  const { expandedKeys, setExpandedKeys, expand } = useTreeKeys(
+    treeData,
+    inspected && getRefKey(inspected),
+    `explorer.tab.${section}.expandedKeys`,
+  );
 
-  const handleInspect = useCallback((path: string[] | undefined) => {
-    world.dispatchEvent(EventType.InspectEntity, { path })
-  }, [world])
+  const actions = useExplorerActions(section, inspected, setPending, expand);
+  const { selection, cutKeys, transfer } = actions;
+  const { menu, onContextMenu } = useExplorerMenu(actions, getContextMenuItems);
 
-  const handleClickOutside = useCallback(() => {
-    world.dispatchEvent(EventType.SelectEntities, { paths: [] })
-    world.dispatchEvent(EventType.InspectEntity, { path: undefined })
-  }, [world])
+  const allowDrop: AntTreeProps<ExplorerDataNode>['allowDrop'] = ({
+    dragNode,
+    dropNode,
+    dropPosition,
+  }) => {
+    if (dropPosition !== 0 || !dragNode.value || !dropNode.value) {
+      return false;
+    }
+
+    const refs = selection.some((item) => getRefKey(item) === dragNode.key)
+      ? selection
+      : [dragNode.value];
+
+    return editor.getSnapshot().canTransfer('drop', refs, dropNode.value);
+  };
 
   return (
-    <BaseTree
-      className={className}
-      inspectedKey={inspectedKey}
-      selectedPaths={selectedPaths}
-      onSelect={handleSelect}
-      onInspect={handleInspect}
-      onDrop={onDrop}
-      onClickOutside={handleClickOutside}
-      treeData={treeData}
-      draggable={draggable}
-      persistentStorageKey={persistentStorageKey}
-      childrenFieldMap={childrenFieldMap}
-    />
-  )
-}
+    <>
+      {menu}
+      {pending?.counts && (
+        <RemovalConfirmation
+          pending={pending}
+          onClose={() => setPending(undefined)}
+        />
+      )}
+      <BaseTree
+        onContextMenu={onContextMenu}
+        className={className}
+        expandedKeys={expandedKeys}
+        onExpand={setExpandedKeys}
+        selection={selection}
+        cutKeys={cutKeys}
+        onSelect={(entities) =>
+          world.dispatchEvent(EventType.SelectEntities, { entities })
+        }
+        onInspect={(entity) =>
+          world.dispatchEvent(EventType.InspectEntity, { entity })
+        }
+        allowDrop={draggable ? allowDrop : undefined}
+        onDrop={(refs, target) => transfer('drop', refs, target)}
+        onClickOutside={() => {
+          world.dispatchEvent(EventType.SelectEntities, { entities: [] });
+          world.dispatchEvent(EventType.InspectEntity, { entity: undefined });
+        }}
+        itemKey={getRefKey}
+        treeData={treeData}
+        draggable={draggable}
+      />
+    </>
+  );
+};

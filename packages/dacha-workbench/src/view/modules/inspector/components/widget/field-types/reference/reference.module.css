@@ -1,21 +1,9 @@
-.missing {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ant-color-warning);
-}
-
 .listField {
   margin: 5px 0;
 }
 
 .sortableList {
   margin: 10px 0;
-}
-
-.label {
-  display: block;
-  margin: 5px 0;
 }
 
 .row {

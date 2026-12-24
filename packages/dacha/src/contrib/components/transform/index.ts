@@ -2,6 +2,7 @@ import { Component } from '../../../engine/component';
 import { DefineComponent } from '../../../engine/decorators';
 import { Matrix, type Point } from '../../../engine/math-lib';
 
+import { DEFAULT_TRANSFORM } from './defaults';
 import { LocalTransform } from './local-transform';
 import { WorldTransform } from './world-transform';
 
@@ -47,17 +48,17 @@ export interface TransformConfig {
     {
       name: 'offset',
       type: 'vector',
-      initialValue: { x: 0, y: 0 },
+      initialValue: DEFAULT_TRANSFORM.offset,
     },
     {
       name: 'rotation',
       type: 'number',
-      initialValue: 0,
+      initialValue: DEFAULT_TRANSFORM.rotation,
     },
     {
       name: 'scale',
       type: 'vector',
-      initialValue: { x: 1, y: 1 },
+      initialValue: DEFAULT_TRANSFORM.scale,
     },
   ],
 })

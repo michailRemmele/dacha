@@ -1,5 +1,7 @@
 import { useCallback, type FC, type ReactNode } from 'react';
 
+import type { WidgetField } from '../../../../../../../project/fields';
+
 import type { WidgetSchema } from '../../../../../../../types/widget-schema';
 import { SortableList } from '../../../sortable-list';
 
@@ -13,7 +15,7 @@ export interface ListEntry {
 
 interface SortableEntriesProps {
   entries: ListEntry[];
-  path: string[];
+  field: WidgetField;
   schemas: Record<string, WidgetSchema>;
   context?: Record<string, unknown>;
   onDelete: (id: string) => void;
@@ -24,7 +26,7 @@ const getKey = (entry: ListEntry): string => entry.id;
 
 export const SortableEntries: FC<SortableEntriesProps> = ({
   entries,
-  path,
+  field,
   schemas,
   context,
   onDelete,
@@ -34,14 +36,14 @@ export const SortableEntries: FC<SortableEntriesProps> = ({
     (entry: ListEntry, _index: number, handle: ReactNode) => (
       <ScriptEntryPanel
         entry={entry}
-        path={path}
+        field={field}
         schema={schemas[entry.name]}
         context={context}
         extra={handle}
         onDelete={onDelete}
       />
     ),
-    [path, schemas, context, onDelete],
+    [field, schemas, context, onDelete],
   );
 
   return (
@@ -50,7 +52,6 @@ export const SortableEntries: FC<SortableEntriesProps> = ({
       getKey={getKey}
       renderItem={renderEntry}
       onMove={onMove}
-      resetKey={path.join('.')}
       handleTestId="script-entry-handle"
     />
   );

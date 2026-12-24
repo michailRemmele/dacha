@@ -13,11 +13,12 @@ import { InspectedEntityContext } from '../../providers';
 import { PanelTabs } from '../../components';
 
 import { EntityInspector, ProjectSettings, Systems } from './tabs';
+
 import * as styles from './inspector.module.css';
 
 export const Inspector = (): ReactElement => {
   const { t } = useTranslation();
-  const { path } = useContext(InspectedEntityContext);
+  const entity = useContext(InspectedEntityContext);
 
   const initialRenderRef = useRef(true);
 
@@ -36,10 +37,10 @@ export const Inspector = (): ReactElement => {
       return;
     }
 
-    if (path) {
+    if (entity) {
       handleChange('entityInspector');
     }
-  }, [path]);
+  }, [entity]);
 
   return (
     <div className={styles.inspector} data-testid="inspector">

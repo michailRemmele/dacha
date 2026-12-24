@@ -1,60 +1,25 @@
-import { useMemo, useContext, FC } from 'react';
-import { useTranslation } from 'react-i18next';
-import type { GetFieldOptionsFn } from 'dacha';
+import type { FC } from 'react';
 
-import { useStore, useConfig } from '../../../../../../hooks';
-import { LabelledSelect } from '../../../select';
-import type {
-  SelectProps,
-  SelectOption,
-} from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
-import { WidgetFieldContext } from '../../widget-field-context';
-import { NAMESPACE_EDITOR } from '../../../../../../providers/schemas-provider/consts';
+import type { SelectProps } from '../../../../../../../types/inputs';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { Select } from '../../../select';
+import { useFieldOptions, type FieldOptions } from '../use-field-options';
 
-type SelectFieldProps = {
-  options: SelectOption[] | string[] | GetFieldOptionsFn;
-} & Omit<SelectProps, 'options'> &
-  LabelledProps;
+type SelectFieldProps = Omit<SelectProps, 'options'> & {
+  label: string;
+  options: FieldOptions;
+};
 
 export const SelectField: FC<SelectFieldProps> = ({
+  label,
   options,
-  value,
   ...props
 }) => {
-  const { t } = useTranslation();
-  const store = useStore();
-  const context = useContext(WidgetFieldContext);
-
-  const projectConfig = useConfig([]);
-
-  const formattedOptions = useMemo(() => {
-    const list =
-      typeof options === 'function'
-        ? options((path) => store.get(path), context)
-        : options;
-
-    return list.map((option) =>
-      typeof option !== 'object'
-        ? { title: String(option), value: option }
-        : { title: t(option.title), value: option.value },
-    );
-  }, [store, context, options, projectConfig]);
-
-  const formattedValue = useMemo(() => {
-    const option = formattedOptions.find((opt) => opt.value === value);
-    return option
-      ? value
-      : t('inspector.components.select.option.none.title', {
-          ns: NAMESPACE_EDITOR,
-        });
-  }, [value, formattedOptions]);
+  const choices = useFieldOptions(options);
 
   return (
-    <LabelledSelect
-      options={formattedOptions}
-      value={formattedValue}
-      {...props}
-    />
+    <WidgetFieldRow label={label}>
+      <Select options={choices} {...props} />
+    </WidgetFieldRow>
   );
 };

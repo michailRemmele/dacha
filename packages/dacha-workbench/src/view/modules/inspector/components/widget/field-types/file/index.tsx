@@ -1,9 +1,14 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledFileInput } from '../../../file-input';
 import type { FileInputProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { FileInput } from '../../../file-input';
 
-export const FileField: FC<FileInputProps & LabelledProps> = (props) => (
-  <LabelledFileInput {...props} />
+export const FileField: FC<FileInputProps & { label: string }> = ({
+  label,
+  ...props
+}) => (
+  <WidgetFieldRow label={label}>
+    <FileInput {...props} />
+  </WidgetFieldRow>
 );

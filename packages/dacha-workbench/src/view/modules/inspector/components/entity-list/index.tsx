@@ -1,110 +1,121 @@
-import { useMemo, ReactElement } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useMemo, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import type { SchemasDataEntry } from '../../../../providers'
-import { formatWidgetName } from '../../../../../utils/format-widget-name'
+import { useEditor } from '../../../../hooks';
+import type { SchemasDataEntry } from '../../../../providers';
+import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
-import * as styles from './entity-list.module.css'
-import { EntityPicker } from './entity-picker'
-import { Panels } from './panels'
-import { DraggablePanels } from './draggable-panels'
+import { EntityMultiselect } from '../entity-picker';
+import { ComponentPanels } from './component-panels';
+import { DraggablePanels } from './draggable-panels';
+import type { EntityTarget } from './types';
 
-import type { EntityType } from './types'
+import * as styles from './entity-list.module.css';
 
 interface EntityListProps {
-  path?: string[]
-  entities: SchemasDataEntry[]
-  addedEntities: Set<string>
-  placeholder: string
-  type: EntityType
-  sort?: boolean
-  onDragEntity?: (from: number, to: number) => void
-  draggable?: boolean
-  onCreate: (name: string, path: string) => void
+  entities: SchemasDataEntry[];
+  activeNames: Set<string>;
+  removedComponents?: string[];
+  placeholder: string;
+  target: EntityTarget;
+  onDragEntity?: (from: number, to: number) => void;
+  onCreate: (name: string, path: string) => void;
 }
 
 export const EntityList = ({
-  path = [],
   entities,
-  addedEntities,
+  activeNames,
+  removedComponents,
   placeholder,
-  type,
-  sort = false,
+  target,
   onDragEntity,
-  draggable,
   onCreate,
 }: EntityListProps): ReactElement => {
-  const { t } = useTranslation()
+  const editor = useEditor();
+  const { t } = useTranslation();
 
-  const pathKey = useMemo(() => path.join('.'), [path])
+  const { panels, options, byName } = useMemo(() => {
+    const byName = new Map(entities.map((entry) => [entry.name, entry]));
 
-  const panels = useMemo(() => {
-    const entitesMap = entities.reduce((acc, entity) => {
-      acc[entity.name] = entity
-      return acc
-    }, {} as Record<string, SchemasDataEntry | undefined>)
+    const getLabel = (name: string): string => {
+      const entry = byName.get(name);
+      return entry?.schema.title
+        ? t(entry.schema.title, { ns: entry.namespace })
+        : formatWidgetName(name);
+    };
 
-    const widgets = Array.from(addedEntities)
-      .map((name) => {
-        const entity = entitesMap[name]
+    // Removed components have a Restore row but are still available to add.
+    const options = entities
+      .filter(({ name }) => !activeNames.has(name))
+      .map(({ name, schema }) => ({
+        value: name,
+        label: getLabel(name),
+        icon: schema.icon,
+      }));
 
-        if (!entity) {
-          return {
-            id: `${pathKey}.${name}`,
-            label: formatWidgetName(name),
-            data: { name },
-          }
-        }
+    const names = new Set(activeNames);
+    removedComponents?.forEach((name) => names.add(name));
+    const panels = Array.from(names, (name) => ({
+      id: name,
+      label: getLabel(name),
+      data: byName.get(name),
+    }));
 
-        return {
-          id: `${pathKey}.${entity.name}`,
-          label: entity.schema.title
-            ? t(entity.schema.title, { ns: entity.namespace })
-            : formatWidgetName(entity.name),
-          data: entity,
-        }
-      })
-
-    if (sort) {
-      widgets.sort((a, b) => {
-        const labelA = a.label.toLowerCase()
-        const labelB = b.label.toLowerCase()
+    if (target.kind === 'component') {
+      panels.sort((a, b) => {
+        const labelA = a.label.toLowerCase();
+        const labelB = b.label.toLowerCase();
 
         if (labelA < labelB) {
-          return -1
+          return -1;
         }
         if (labelA > labelB) {
-          return 1
+          return 1;
         }
-        return 0
-      })
+        return 0;
+      });
     }
 
-    return widgets
-  }, [pathKey, entities, addedEntities, sort])
+    return { panels, options, byName };
+  }, [entities, activeNames, removedComponents, target.kind, t]);
+
+  const handleAdd = (name: string): void => {
+    const entry = byName.get(name);
+    if (!entry) {
+      return;
+    }
+
+    const fields = entry.schema.fields ?? [];
+    editor.execute((project) => {
+      if (target.kind === 'system') {
+        project.systems.add(name, fields);
+      } else {
+        const { actor } = target;
+        project.actors(actor.context).components(actor.id).add(name, fields);
+      }
+    });
+  };
 
   return (
     <div className={styles.entityList}>
-      {draggable && panels ? (
+      {target.kind === 'system' ? (
         <DraggablePanels
-          path={path}
           panels={panels}
-          type={type}
+          target={target}
           onDragEntity={onDragEntity}
         />
-      ) : null}
+      ) : (
+        <ComponentPanels panels={panels} target={target} active={activeNames} />
+      )}
 
-      {!draggable && panels ? <Panels path={path} panels={panels} type={type} /> : null}
-
-      <EntityPicker
-        key={pathKey}
-        path={path}
-        entities={entities}
-        addedEntities={addedEntities}
+      <EntityMultiselect
+        className={styles.entityPicker}
+        options={options}
+        onAdd={handleAdd}
         placeholder={placeholder}
-        type={type}
+        type={target.kind}
         onCreate={onCreate}
       />
     </div>
-  )
-}
+  );
+};

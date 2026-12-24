@@ -1,48 +1,43 @@
-import {
-  useContext,
-  useMemo,
-  useCallback,
-  FC,
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import { arrayMove } from '@dnd-kit/sortable'
-import type { SystemConfig } from 'dacha'
+import { useContext, useMemo, useCallback, FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { EntityList } from '../entity-list'
-import { SchemasContext } from '../../../../providers'
-import { useConfig, useCommander } from '../../../../hooks'
-import { setValue } from '../../../../commands'
+import { EntityList } from '../entity-list';
+import { SchemasContext } from '../../../../providers';
+import { useProject, useEditor } from '../../../../hooks';
 
 export const SystemList: FC = () => {
-  const { t } = useTranslation()
-  const { dispatch } = useCommander()
+  const { t } = useTranslation();
+  const editor = useEditor();
 
-  const { systems: availableSystems } = useContext(SchemasContext)
+  const { systems: availableSystems } = useContext(SchemasContext);
 
-  const systems = useConfig('systems') as SystemConfig[]
+  const systems = useProject((project) => project.systems.all);
 
-  const addedSystems = useMemo(() => systems.reduce(
-    (acc, system) => acc.add(system.name),
-    new Set<string>(),
-  ), [systems])
+  const addedSystems = useMemo(
+    () =>
+      systems.reduce((acc, system) => acc.add(system.name), new Set<string>()),
+    [systems],
+  );
 
-  const handleDragEntity = useCallback((from: number, to: number) => {
-    dispatch(setValue(['systems'], arrayMove(systems, from, to)))
-  }, [systems, dispatch])
+  const handleDragEntity = useCallback(
+    (from: number, to: number) => {
+      editor.execute((project) => project.systems.move(systems[from].name, to));
+    },
+    [systems, editor],
+  );
 
   const handleCreate = useCallback((name: string, filepath: string) => {
-    window.electron.createSystem(name, filepath)
-  }, [])
+    window.electron.createSystem(name, filepath);
+  }, []);
 
   return (
     <EntityList
       entities={availableSystems}
-      addedEntities={addedSystems}
-      type="system"
+      activeNames={addedSystems}
+      target={{ kind: 'system' }}
       placeholder={t('inspector.systemList.addNew.button.title')}
-      draggable
       onDragEntity={handleDragEntity}
       onCreate={handleCreate}
     />
-  )
-}
+  );
+};

@@ -15,13 +15,13 @@ what that configuration has to do.
 
 ## Get the configuration to the engine
 
-`new Engine({ config })` takes the game configuration as a plain object. Where the object
+`new Engine({ game })` takes the game configuration as a plain object. Where the object
 comes from is your choice.
 
 The simplest way is to import the JSON file, so that the bundler puts it in the bundle:
 
 ```ts
-import config from '../data/data.json';
+import game from '../data/data.json';
 ```
 
 This needs JSON imports, which means `resolveJsonModule` in `tsconfig.json` and support in the

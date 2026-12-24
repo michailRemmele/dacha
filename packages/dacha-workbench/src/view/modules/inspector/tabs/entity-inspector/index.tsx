@@ -1,34 +1,30 @@
-import { useCallback, useContext, ReactElement } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Typography } from 'antd'
-import { Copy } from '@gravity-ui/icons'
-import { Icon, IconButton } from '../../../../components'
+import { useContext, ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Typography } from 'antd';
+import { Copy } from '@gravity-ui/icons';
 
-import { InspectedEntityContext } from '../../../../providers'
-import { useConfig } from '../../../../hooks'
-import { forms } from '../../forms'
+import { Icon, IconButton } from '../../../../components';
+import { InspectedEntityContext } from '../../../../providers';
+import { getRefKey } from '../../../../../project/selection/references';
+import { forms } from '../../forms';
 
-import * as styles from './entity-inspector.module.css'
+import * as styles from './entity-inspector.module.css';
 
 export const EntityInspector = (): ReactElement | null => {
-  const { t } = useTranslation()
-  const { type, path } = useContext(InspectedEntityContext)
-
-  const entity = useConfig(path) as { id: string } | undefined
-  const handleCopyId = useCallback(() => {
-    if (!entity) {
-      return
-    }
-
-    void navigator.clipboard.writeText(entity.id)
-  }, [entity])
-
-  const FormComponent = type ? forms[type] : null
-
-  if (!FormComponent || !path) {
-    return null
+  const { t } = useTranslation();
+  const ref = useContext(InspectedEntityContext);
+  let type = ref?.kind;
+  if (ref?.kind === 'actor' && ref.ref.context.kind === 'template') {
+    type = 'template';
   }
 
+  const FormComponent = type ? forms[type] : null;
+
+  if (!FormComponent || !ref) {
+    return null;
+  }
+
+  const id = ref.kind === 'actor' ? ref.ref.id : ref.id;
   return (
     <>
       <header className={styles.header}>
@@ -37,11 +33,11 @@ export const EntityInspector = (): ReactElement | null => {
         </Typography.Text>
         <IconButton
           icon={<Icon icon={<Copy />} />}
-          onClick={handleCopyId}
+          onClick={() => void navigator.clipboard.writeText(id)}
           title={t('inspector.entityInspector.copyIdButton.title')}
         />
       </header>
-      <FormComponent path={path} />
+      <FormComponent id={id} key={getRefKey(ref)} />
     </>
-  )
-}
+  );
+};

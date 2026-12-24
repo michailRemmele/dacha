@@ -1,25 +1,29 @@
-import { useMemo, FC } from 'react'
-import { useTranslation } from 'react-i18next'
+import { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import {
-  InputField,
-  LabelledTextInput,
-  Form,
-} from '../../components'
-import type { FormComponentProps } from '../types'
+import { FieldControl } from '../../components/input-field';
+import { useProject, useEditor } from '../../../../hooks';
+import { LabelledTextInput, Form } from '../../components';
+import type { FormComponentProps } from '../types';
 
-export const SceneForm: FC<FormComponentProps> = ({ path }) => {
-  const { t } = useTranslation()
+export const SceneForm: FC<FormComponentProps> = ({ id }) => {
+  const editor = useEditor();
 
-  const namePath = useMemo(() => path.concat('name'), [path])
+  const scene = useProject((project) => project.scenes.find(id));
+  const { t } = useTranslation();
 
   return (
     <Form>
-      <InputField
-        path={namePath}
+      <FieldControl
+        initialValue={scene?.name}
+        commit={(value) =>
+          editor.execute((project) =>
+            project.scenes.rename(id, value as string),
+          )
+        }
         component={LabelledTextInput}
         label={t('inspector.sceneForm.field.name.label')}
       />
     </Form>
-  )
-}
+  );
+};

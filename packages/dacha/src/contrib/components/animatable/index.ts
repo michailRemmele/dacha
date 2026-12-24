@@ -1,79 +1,59 @@
 import { Component } from '../../../engine/component';
 import { DefineComponent, DefineField } from '../../../engine/decorators';
-import { State } from './state';
-import { IndividualState } from './individual-state';
-import { GroupState } from './group-state';
-import type {
-  AnimatableConfig,
-  GroupStateConfig,
-  IndividualStateConfig,
-} from './types';
-
-export type { AnimatableConfig };
 
 /**
- * Holds the animation state machine of an actor: its states, frames and
- * transitions. Build it in the animation editor. {@link Animator} plays it.
+ * Options for {@link Animatable}.
+ *
+ * @category Animation
+ */
+export interface AnimatableConfig extends Record<string, unknown> {
+  /** The ID of an {@link Animation} asset. */
+  animation: string;
+}
+
+/**
+ * Playback of an {@link Animation} on one actor.
  *
  * @see [Animation](https://dachajs.org/systems/animation/)
  *
  * @category Animation
  */
-@DefineComponent({
-  name: 'Animatable',
-  icon: 'Filmstrip',
-})
+@DefineComponent({ name: 'Animatable', icon: 'Filmstrip' })
 export class Animatable extends Component {
-  /** Initial state of the animatable component */
-  @DefineField({ type: 'data', initialValue: '' })
-  initialState: string;
-  /** @internal States of the animatable component */
-  @DefineField({ type: 'data', initialValue: [] })
-  states: (IndividualState | GroupState)[];
-  /** @internal Current state of the animatable component */
-  currentState?: IndividualState | GroupState;
-  /** Duration of the current state relative to the total duration of the timeline */
-  duration: number;
+  private animationId: string;
+  private stateId?: string;
+
+  /** Elapsed time in plays of the current timeline. */
+  duration = 0;
 
   constructor(config: AnimatableConfig) {
     super();
-
-    const { initialState, states = [] } = config;
-
-    this.states = states.reduce(
-      (acc: (IndividualState | GroupState)[], state) => {
-        const { type } = state as State;
-        if (type === 'individual') {
-          acc.push(new IndividualState(state as IndividualStateConfig));
-        }
-        if (type === 'group') {
-          acc.push(new GroupState(state as GroupStateConfig));
-        }
-        return acc;
-      },
-      [],
-    );
-    this.initialState = initialState;
-    this.currentState = this.states.find(
-      (state) => state.id === this.initialState,
-    );
-
-    this.duration = 0;
+    this.animationId = config.animation ?? '';
   }
 
-  /**
-   * Switches the animation to another state at once, without a transition.
-   *
-   * @param currentState - The id of the state.
-   * @throws Error If there is no state with this id.
-   */
-  setCurrentState(currentState: string): void {
-    const newState = this.states.find((state) => state.id === currentState);
+  /** The animation asset ID. Changing it resets playback. */
+  @DefineField({ type: 'asset', kind: 'animation', initialValue: '' })
+  get animation(): string {
+    return this.animationId;
+  }
 
-    if (!newState) {
-      throw new Error(`Can't find state with same name: ${currentState}`);
+  set animation(id: string) {
+    if (this.animationId !== id) {
+      this.animationId = id;
+      this.stateId = undefined;
+      this.duration = 0;
     }
+  }
 
-    this.currentState = newState;
+  /** The current state ID. Set it to `undefined` to return to the initial state. */
+  get currentState(): string | undefined {
+    return this.stateId;
+  }
+
+  set currentState(id: string | undefined) {
+    if (this.stateId !== id) {
+      this.stateId = id;
+      this.duration = 0;
+    }
   }
 }

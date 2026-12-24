@@ -2,8 +2,7 @@
  * @module System
  * @category Core
  */
-import type { ActorSpawner } from '../actor';
-import type { TemplateCollection } from '../template';
+import type { Templates } from '../template';
 import type { Assets } from '../asset';
 import type { Scene } from '../scene';
 import type { World } from '../world';
@@ -15,12 +14,10 @@ import { setFieldSource } from '../decorators/field-init';
  * Base options for all systems.
  */
 interface SystemOptions extends Record<string, unknown> {
-  /** Actor spawner for creating new actors */
-  actorSpawner: ActorSpawner;
   /** Global engine options */
   globalOptions: Record<string, unknown>;
   /** Template collection for actor creation */
-  templateCollection: TemplateCollection;
+  templates: Templates;
   /** Registry of project assets */
   assets: Assets;
   /** Shared timing state */
@@ -104,7 +101,7 @@ export abstract class System {
    * @example
    * ```ts
    * const engine = new Engine({
-   *   config,
+   *   game,
    *   systems: [
    *     Renderer.with({ shaders: [WaveShader] }),
    *     BehaviorSystem.with({ behaviors: [PlayerScript] }),

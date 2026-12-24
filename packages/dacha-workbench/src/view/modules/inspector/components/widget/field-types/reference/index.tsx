@@ -1,9 +1,11 @@
-import { useCallback, useContext, FC } from 'react';
+import { useCallback, FC } from 'react';
 import type { ReferenceType } from 'dacha';
 
-import { WidgetFieldContext } from '../../widget-field-context';
+import { useActor } from '../../../../hooks/use-actor';
 
-import { ReferenceSelect } from './reference-select';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { ReferenceSelect } from '../../../reference-select';
+
 import { ReferenceListField } from './reference-list-field';
 import {
   useAssetOptions,
@@ -78,14 +80,15 @@ export const ReferenceField: FC<TypedReferenceFieldProps> = ({
   }
 
   return (
-    <ReferenceSelect
-      value={toSingle(value)}
-      options={options}
-      available={available}
-      onChange={handleChange}
-      onAccept={onAccept}
-      label={label}
-    />
+    <WidgetFieldRow label={label}>
+      <ReferenceSelect
+        value={toSingle(value)}
+        options={options}
+        available={available}
+        onChange={handleChange}
+        onAccept={onAccept}
+      />
+    </WidgetFieldRow>
   );
 };
 
@@ -105,9 +108,7 @@ export const SceneField: FC<ReferenceFieldProps> = (props) => {
 };
 
 export const ActorField: FC<ReferenceFieldProps> = (props) => {
-  const { fieldPath } = useContext(WidgetFieldContext);
-  const options = useActorOptions(fieldPath);
+  const actor = useActor();
+  const options = useActorOptions(actor?.context);
   return <ReferenceField type="actor" {...options} {...props} />;
 };
-
-export { ReferenceSelect } from './reference-select';

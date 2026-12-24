@@ -1,42 +1,53 @@
-import {
-  useContext,
-  useMemo,
-  useCallback,
-  FC,
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import type { ActorConfig } from 'dacha'
+import { useContext, useMemo, useCallback, FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { EntityList } from '../entity-list'
-import { InspectedEntityContext, SchemasContext } from '../../../../providers'
-import { useConfig } from '../../../../hooks'
+import { arraysEqual } from '../../../../../utils/arrays-equal';
+import { useActor } from '../../hooks/use-actor';
+import { EntityList } from '../entity-list';
+import { SchemasContext } from '../../../../providers';
+import { useProject } from '../../../../hooks';
 
 export const ComponentList: FC = () => {
-  const { t } = useTranslation()
+  const { t } = useTranslation();
 
-  const { path = [] } = useContext(InspectedEntityContext)
-  const { components: availableComponents } = useContext(SchemasContext)
+  const actor = useActor();
+  const { components: availableComponents } = useContext(SchemasContext);
 
-  const { components = [] } = useConfig(path) as ActorConfig
+  const { active, removed } = useProject(
+    (project) => {
+      const binding =
+        actor && project.findActors(actor.context)?.find(actor.id);
+      if (!binding) {
+        return { active: [], removed: [] };
+      }
 
-  const addedComponents = useMemo(() => components.reduce(
-    (acc, component) => acc.add(component.name),
-    new Set<string>(),
-  ), [components])
+      return {
+        active: binding.actor.components.map((component) => component.name),
+        removed: project.getRemovedComponents(binding.ref),
+      };
+    },
+    (a, b) =>
+      arraysEqual(a.active, b.active) && arraysEqual(a.removed, b.removed),
+  );
+
+  const activeComponents = useMemo(() => new Set(active), [active]);
 
   const handleCreate = useCallback((name: string, filepath: string) => {
-    window.electron.createComponent(name, filepath)
-  }, [])
+    window.electron.createComponent(name, filepath);
+  }, []);
+
+  if (!actor) {
+    return null;
+  }
 
   return (
     <EntityList
-      path={path}
       entities={availableComponents}
-      addedEntities={addedComponents}
-      type="component"
+      activeNames={activeComponents}
+      removedComponents={removed}
+      target={{ kind: 'component', actor }}
       placeholder={t('inspector.componentList.addNew.button.title')}
-      sort
       onCreate={handleCreate}
     />
-  )
-}
+  );
+};

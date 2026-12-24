@@ -16,11 +16,14 @@ import {
   TemplatesExplorer,
   AssetsExplorer,
 } from './components';
+
 import * as styles from './explorer.module.css';
 
 export const Explorer = (): ReactElement => {
   const { t } = useTranslation();
-  const { type, path } = useContext(InspectedEntityContext);
+  const entity = useContext(InspectedEntityContext);
+  const type =
+    entity?.kind === 'actor' ? entity.ref.context.kind : entity?.kind;
 
   const [activeTab, setActiveTab] = useState(() =>
     persistentStorage.get('explorer.activeTab', 'scene'),
@@ -33,9 +36,9 @@ export const Explorer = (): ReactElement => {
 
   useEffect(() => {
     if (type) {
-      handleChange(type === 'actor' ? 'scene' : type);
+      handleChange(type);
     }
-  }, [path]);
+  }, [entity]);
 
   return (
     <div className={styles.explorer}>

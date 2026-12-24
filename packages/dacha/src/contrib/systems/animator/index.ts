@@ -4,18 +4,27 @@ import type { SceneSystemOptions } from '../../../engine/system';
 import type { Time } from '../../../engine/time';
 import { Actor, ActorQuery } from '../../../engine/actor';
 import { Animatable } from '../../components/animatable';
-import type { Frame } from '../../components/animatable/timeline';
-import type { IndividualState } from '../../components/animatable/individual-state';
-import type { GroupState } from '../../components/animatable/group-state';
-import type { Substate } from '../../components/animatable/substate';
+import type { Frame } from '../../assets/animation/timeline';
+import type { IndividualState } from '../../assets/animation/individual-state';
+import type { GroupState } from '../../assets/animation/group-state';
+import { Animation } from '../../assets/animation';
+import type { Assets } from '../../../engine/asset';
 import { RemoveActor } from '../../../engine/events';
 import type { RemoveActorEvent } from '../../../engine/events';
 
 import type { ConditionController } from './condition-controllers/condition-controller';
-import type { Picker } from './substate-pickers/picker';
 import { conditionControllers } from './condition-controllers';
 import { substatePickers } from './substate-pickers';
 import { setValue } from './utils';
+
+type ActiveState = IndividualState | GroupState;
+
+interface Playback {
+  component: Animatable;
+  animation: Animation;
+  state: ActiveState;
+  controllers: ConditionController[][];
+}
 
 // Seconds per animation frame at speed 1.
 const FRAME_RATE = 0.1;
@@ -37,67 +46,83 @@ const FRAME_RATE = 0.1;
 export class Animator extends SceneSystem {
   private actorQuery: ActorQuery;
   private time: Time;
-  private substatePickers: Record<string, Picker>;
-
-  private actorConditions: Record<
-    string,
-    Record<string, Record<string, ConditionController>>
-  >;
+  private assets: Assets;
+  private active = new Map<Actor, Playback>();
 
   constructor(options: SceneSystemOptions) {
     super();
 
+    this.assets = options.assets;
     this.time = options.time;
     this.actorQuery = new ActorQuery({
       scene: options.scene,
       filter: [Animatable],
     });
-    this.substatePickers = Object.keys(substatePickers).reduce(
-      (storage: Record<string, Picker>, key) => {
-        const SubstatePicker = substatePickers[key];
-        storage[key] = new SubstatePicker();
-        return storage;
-      },
-      {},
-    );
-
-    this.actorConditions = {};
-
     this.actorQuery.addEventListener(RemoveActor, this.handleActorRemove);
   }
 
   onSceneDestroy(): void {
     this.actorQuery.removeEventListener(RemoveActor, this.handleActorRemove);
 
-    Object.values(this.actorConditions).forEach((transitions) => {
-      Object.values(transitions).forEach((conditions) => {
-        Object.values(conditions).forEach((controller) => {
-          controller.destroy?.();
-        });
-      });
-    });
+    this.actorQuery.destroy();
+    for (const actor of this.active.keys()) {
+      this.release(actor);
+    }
   }
 
   private handleActorRemove = (event: RemoveActorEvent): void => {
-    delete this.actorConditions[event.actor.id];
+    this.release(event.actor);
   };
 
-  private setUpConditionControllers(actor: Actor): void {
-    this.actorConditions[actor.id] = {};
+  private release(actor: Actor): void {
+    const playback = this.active.get(actor);
+    if (!playback) {
+      return;
+    }
 
-    const animatable = actor.getComponent(Animatable);
-    animatable.currentState?.transitions.forEach((transition) => {
-      this.actorConditions[actor.id][transition.id] ??= {};
-      const transitionMap = this.actorConditions[actor.id][transition.id];
+    for (const conditions of playback.controllers) {
+      for (const controller of conditions) {
+        controller.destroy?.();
+      }
+    }
+    this.active.delete(actor);
+  }
 
-      transition.conditions.forEach((condition) => {
-        const ConditionController = conditionControllers[condition.type];
-        transitionMap[condition.id] = new ConditionController(
-          condition.props,
-          actor,
-        );
-      });
-    });
+  private resolvePlayback(
+    actor: Actor,
+    component: Animatable,
+  ): Playback | undefined {
+    const animation = this.assets.get(Animation, component.animation);
+    const state = animation?.getState(
+      component.currentState ?? animation.initialState,
+    );
+    const previous = this.active.get(actor);
+
+    if (
+      previous &&
+      previous.component === component &&
+      previous.animation === animation &&
+      previous.state === state &&
+      component.currentState === state.id
+    ) {
+      return previous;
+    }
+
+    this.release(actor);
+    if (!animation || !state) {
+      return;
+    }
+
+    component.currentState = state.id;
+    const controllers = state.transitions.map((transition) =>
+      transition.conditions.map((condition) => {
+        const Controller = conditionControllers[condition.type];
+        return new Controller(condition.props, actor);
+      }),
+    );
+    const playback = { component, animation, state, controllers };
+    this.active.set(actor, playback);
+    return playback;
   }
 
   private updateFrame(actor: Actor, frame: Frame): void {
@@ -106,68 +131,63 @@ export class Animator extends SceneSystem {
     );
   }
 
-  private pickSubstate(actor: Actor, state: GroupState): Substate {
-    const substatePicker = this.substatePickers[state.pickMode];
-    return substatePicker.getSubstate(actor, state.substates, state.pickProps);
+  private advance(actor: Actor, { component, state }: Playback): void {
+    let timeline;
+    if ('timeline' in state) {
+      timeline = state.timeline;
+    } else {
+      const picker = substatePickers[state.pickMode];
+      timeline = picker.getSubstate(
+        actor,
+        state.substates,
+        state.pickProps,
+      )?.timeline;
+    }
+
+    if (
+      !timeline?.frames.length ||
+      !Number.isFinite(state.speed) ||
+      state.speed <= 0
+    ) {
+      return;
+    }
+
+    const count = timeline.frames.length;
+    const duration = count * (FRAME_RATE / state.speed);
+    component.duration += this.time.deltaTime / duration;
+    const index =
+      component.duration < 1 || timeline.looped
+        ? Math.trunc((component.duration % 1) * count)
+        : count - 1;
+    this.updateFrame(actor, timeline.frames[index]);
   }
 
   update(): void {
-    const { deltaTime } = this.time;
-
-    this.actorQuery.getActors().forEach((actor) => {
-      const animatable = actor.getComponent(Animatable);
-
-      if (animatable.currentState === void 0) {
-        return;
+    for (const actor of this.actorQuery.getActors()) {
+      const component = actor.getComponent(Animatable);
+      const playback = this.resolvePlayback(actor, component);
+      if (!playback) {
+        continue;
       }
 
-      if (!this.actorConditions[actor.id]) {
-        this.setUpConditionControllers(actor);
-      }
+      this.advance(actor, playback);
 
-      let { timeline } = animatable.currentState as IndividualState;
-
-      if ((animatable.currentState as GroupState).substates) {
-        const substate = this.pickSubstate(
-          actor,
-          animatable.currentState as GroupState,
+      const next = playback.state.transitions.find((transition, index) => {
+        if (transition.time && component.duration < transition.time) {
+          return false;
+        }
+        return playback.controllers[index].every((controller) =>
+          controller.check(),
         );
-        timeline = substate.timeline;
+      });
+
+      if (next) {
+        // A self-transition also restarts time and event subscriptions.
+        this.release(actor);
+        component.currentState = next.state;
+        component.duration = 0;
+        this.resolvePlayback(actor, component);
       }
-
-      const framesCount = timeline.frames.length;
-      const actualFrameRate = FRAME_RATE / animatable.currentState.speed;
-      const baseDuration = framesCount * actualFrameRate;
-
-      animatable.duration += deltaTime / baseDuration;
-
-      const currentFrame =
-        animatable.duration < 1 || timeline.looped
-          ? Math.trunc((animatable.duration % 1) * framesCount)
-          : framesCount - 1;
-
-      this.updateFrame(actor, timeline.frames[currentFrame]);
-
-      const nextTransition = animatable.currentState.transitions.find(
-        (transition) => {
-          if (transition.time && animatable.duration < transition.time) {
-            return false;
-          }
-
-          return transition.conditions.every((condition) => {
-            return this.actorConditions[actor.id][transition.id][
-              condition.id
-            ].check();
-          });
-        },
-      );
-
-      if (nextTransition) {
-        animatable.setCurrentState(nextTransition.state);
-        animatable.duration = 0;
-
-        this.setUpConditionControllers(actor);
-      }
-    });
+    }
   }
 }

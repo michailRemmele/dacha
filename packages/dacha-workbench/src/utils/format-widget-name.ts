@@ -1,5 +1,5 @@
 export const formatWidgetName = (name: string): string => {
-  const { formatWidgetNames } = window.electron.getEditorConfig();
+  const { formatWidgetNames } = window.electron.getWorkbenchConfig();
 
   if (!formatWidgetNames) {
     return name;

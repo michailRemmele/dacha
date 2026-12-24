@@ -10,7 +10,7 @@ interface TitleBarProps {
 export const TitleBar: FC<TitleBarProps> = ({ unsavedChanges }) => {
   const isMac = useMemo(() => window.electron.getPlatform() === 'darwin', []);
   const projectName = useMemo(
-    () => window.electron.getEditorConfig().projectName,
+    () => window.electron.getWorkbenchConfig().projectName,
     [],
   );
 

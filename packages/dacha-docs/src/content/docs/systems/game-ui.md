@@ -20,7 +20,7 @@ the bridge calls them. Inside them you can use plain DOM, React, Vue or anything
    import { Engine, UIBridge } from 'dacha';
 
    const engine = new Engine({
-     config,
+     game,
      systems: [
        UIBridge.with({ loadUI: () => import('./ui') }),
        ...gameSystems,

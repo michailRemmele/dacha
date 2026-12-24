@@ -1,5 +1,5 @@
-import type { Config, TemplateConfig } from 'dacha';
-import { type Sorting } from 'dacha/renderer';
+import type { GameDefinition } from 'dacha';
+import type { Sorting, SortingLayer, SortingOrder } from 'dacha/renderer';
 
 import {
   HAND_TOOL,
@@ -10,29 +10,38 @@ import {
 import { EventType } from '../events';
 import { EDITOR_MARKER_ICONS_ASSET_ID } from '../consts/editor-assets';
 import { persistentStorage } from '../persistent-storage';
-import type { CommanderStore } from '../store';
+import type { Project } from '../project';
 
-interface EditorConfigOptions {
-  sorting: Sorting;
-  store: CommanderStore;
+function getSorting(project: Project): Sorting {
+  const options = project.settings.find('sorting')?.options;
+  const layers = (options?.layers ?? []) as SortingLayer[];
+  return {
+    order: (options?.order ?? 'bottomRight') as SortingOrder,
+    layers: [
+      ...layers,
+      ...[0, 1, 2, 3].map((index) => {
+        const name = 'editor-layer-' + index;
+        return { id: name, name };
+      }),
+    ],
+  };
 }
 
-const getTemplateId = (store: CommanderStore): string | undefined => {
+const getTemplateId = (project: Project): string | undefined => {
   const templateId = persistentStorage.get<string | undefined>(
     'canvas.mainActor.tools.template.features.templateId',
   );
   if (!templateId) {
     return undefined;
   }
-  return store.get(['templates', `id:${templateId}`])
+  return project.templates.find(templateId)
     ? templateId
-    : (store.get(['templates']) as TemplateConfig[])[0]?.id;
+    : project.templates.all[0]?.id;
 };
 
-export const getEditorConfig = ({
-  sorting,
-  store,
-}: EditorConfigOptions): Config => ({
+export const createEditorGameDefinition = (
+  project: Project,
+): GameDefinition => ({
   scenes: [
     {
       id: '0481caa3-c28c-40cc-a1f8-0f2496f1c403',
@@ -202,7 +211,7 @@ export const getEditorConfig = ({
                         withClassName: false,
                       },
                       templateId: {
-                        value: getTemplateId(store),
+                        value: getTemplateId(project),
                         withClassName: false,
                       },
                     },
@@ -491,28 +500,7 @@ export const getEditorConfig = ({
   globalOptions: [
     {
       name: 'sorting',
-      options: {
-        order: sorting.order,
-        layers: [
-          ...sorting.layers,
-          {
-            id: 'editor-layer-0',
-            name: 'editor-layer-0',
-          },
-          {
-            id: 'editor-layer-1',
-            name: 'editor-layer-1',
-          },
-          {
-            id: 'editor-layer-2',
-            name: 'editor-layer-2',
-          },
-          {
-            id: 'editor-layer-3',
-            name: 'editor-layer-3',
-          },
-        ],
-      },
+      options: { ...getSorting(project) },
     },
   ],
   assets: [

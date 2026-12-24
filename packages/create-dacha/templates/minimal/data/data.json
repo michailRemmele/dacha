@@ -172,145 +172,7 @@
             {
               "name": "Animatable",
               "config": {
-                "initialState": "f90cfcb5-a1fd-4eff-a1b3-4f74b3b696ed",
-                "states": [
-                  {
-                    "id": "f90cfcb5-a1fd-4eff-a1b3-4f74b3b696ed",
-                    "name": "Idle",
-                    "type": "individual",
-                    "speed": 0.5,
-                    "timeline": {
-                      "frames": [
-                        {
-                          "id": "5895bd85-6356-433b-a684-d4ec98a29800",
-                          "fields": [
-                            {
-                              "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
-                              "name": "components.Sprite.currentFrame",
-                              "type": "number",
-                              "value": 0
-                            }
-                          ]
-                        },
-                        {
-                          "id": "bc29d256-5c05-43fd-9e64-bd51f805b51c",
-                          "fields": [
-                            {
-                              "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
-                              "name": "components.Sprite.currentFrame",
-                              "type": "number",
-                              "value": 1
-                            }
-                          ]
-                        },
-                        {
-                          "id": "dd08b0b1-e351-4acb-aa99-e735b72f876d",
-                          "fields": [
-                            {
-                              "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
-                              "name": "components.Sprite.currentFrame",
-                              "type": "number",
-                              "value": 2
-                            }
-                          ]
-                        }
-                      ],
-                      "looped": true
-                    },
-                    "transitions": [
-                      {
-                        "id": "77702071-d647-4f1e-b2c4-b40a8fa76c66",
-                        "state": "38a50ee0-75cd-4fbf-95e5-f525462e3734",
-                        "time": 0,
-                        "conditions": [
-                          {
-                            "id": "850f2fc7-0fec-4f01-b89c-10cf1506035a",
-                            "type": "comparator",
-                            "props": {
-                              "arg1": {
-                                "type": "componentValue",
-                                "value": "components.Movement.isMoving"
-                              },
-                              "arg2": {
-                                "type": "boolean",
-                                "value": true
-                              },
-                              "operation": "equals"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "id": "38a50ee0-75cd-4fbf-95e5-f525462e3734",
-                    "name": "Run",
-                    "type": "individual",
-                    "speed": 1,
-                    "timeline": {
-                      "frames": [
-                        {
-                          "id": "5895bd85-6356-433b-a684-d4ec98a29800",
-                          "fields": [
-                            {
-                              "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
-                              "name": "components.Sprite.currentFrame",
-                              "type": "number",
-                              "value": 3
-                            }
-                          ]
-                        },
-                        {
-                          "id": "bc29d256-5c05-43fd-9e64-bd51f805b51c",
-                          "fields": [
-                            {
-                              "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
-                              "name": "components.Sprite.currentFrame",
-                              "type": "number",
-                              "value": 4
-                            }
-                          ]
-                        },
-                        {
-                          "id": "dd08b0b1-e351-4acb-aa99-e735b72f876d",
-                          "fields": [
-                            {
-                              "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
-                              "name": "components.Sprite.currentFrame",
-                              "type": "number",
-                              "value": 5
-                            }
-                          ]
-                        }
-                      ],
-                      "looped": true
-                    },
-                    "transitions": [
-                      {
-                        "id": "ba497111-7607-43bf-afd2-587ced28bfba",
-                        "state": "f90cfcb5-a1fd-4eff-a1b3-4f74b3b696ed",
-                        "time": 0,
-                        "conditions": [
-                          {
-                            "id": "cbcb2515-950b-40ed-8133-7ad0cc062bb8",
-                            "type": "comparator",
-                            "props": {
-                              "arg1": {
-                                "type": "componentValue",
-                                "value": "components.Movement.isMoving"
-                              },
-                              "arg2": {
-                                "type": "boolean",
-                                "value": false
-                              },
-                              "operation": "equals"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
+                "animation": "dd67be17-646a-4f1e-aa07-607517fb82fb"
               }
             }
           ]
@@ -422,6 +284,152 @@
       "kind": "texture",
       "data": {
         "src": "grass-tile.png"
+      }
+    },
+    {
+      "id": "dd67be17-646a-4f1e-aa07-607517fb82fb",
+      "name": "Player animation",
+      "kind": "animation",
+      "data": {
+        "initialState": "f90cfcb5-a1fd-4eff-a1b3-4f74b3b696ed",
+        "states": [
+          {
+            "id": "f90cfcb5-a1fd-4eff-a1b3-4f74b3b696ed",
+            "name": "Idle",
+            "type": "individual",
+            "speed": 0.5,
+            "timeline": {
+              "frames": [
+                {
+                  "id": "5895bd85-6356-433b-a684-d4ec98a29800",
+                  "fields": [
+                    {
+                      "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
+                      "name": "components.Sprite.currentFrame",
+                      "type": "number",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "bc29d256-5c05-43fd-9e64-bd51f805b51c",
+                  "fields": [
+                    {
+                      "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
+                      "name": "components.Sprite.currentFrame",
+                      "type": "number",
+                      "value": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "dd08b0b1-e351-4acb-aa99-e735b72f876d",
+                  "fields": [
+                    {
+                      "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
+                      "name": "components.Sprite.currentFrame",
+                      "type": "number",
+                      "value": 2
+                    }
+                  ]
+                }
+              ],
+              "looped": true
+            },
+            "transitions": [
+              {
+                "id": "77702071-d647-4f1e-b2c4-b40a8fa76c66",
+                "state": "38a50ee0-75cd-4fbf-95e5-f525462e3734",
+                "time": 0,
+                "conditions": [
+                  {
+                    "id": "850f2fc7-0fec-4f01-b89c-10cf1506035a",
+                    "type": "comparator",
+                    "props": {
+                      "arg1": {
+                        "type": "componentValue",
+                        "value": "components.Movement.isMoving"
+                      },
+                      "arg2": {
+                        "type": "boolean",
+                        "value": true
+                      },
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "38a50ee0-75cd-4fbf-95e5-f525462e3734",
+            "name": "Run",
+            "type": "individual",
+            "speed": 1,
+            "timeline": {
+              "frames": [
+                {
+                  "id": "5895bd85-6356-433b-a684-d4ec98a29800",
+                  "fields": [
+                    {
+                      "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
+                      "name": "components.Sprite.currentFrame",
+                      "type": "number",
+                      "value": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "bc29d256-5c05-43fd-9e64-bd51f805b51c",
+                  "fields": [
+                    {
+                      "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
+                      "name": "components.Sprite.currentFrame",
+                      "type": "number",
+                      "value": 4
+                    }
+                  ]
+                },
+                {
+                  "id": "dd08b0b1-e351-4acb-aa99-e735b72f876d",
+                  "fields": [
+                    {
+                      "id": "200a9adc-eba3-4903-b6e7-6764651c8d30",
+                      "name": "components.Sprite.currentFrame",
+                      "type": "number",
+                      "value": 5
+                    }
+                  ]
+                }
+              ],
+              "looped": true
+            },
+            "transitions": [
+              {
+                "id": "ba497111-7607-43bf-afd2-587ced28bfba",
+                "state": "f90cfcb5-a1fd-4eff-a1b3-4f74b3b696ed",
+                "time": 0,
+                "conditions": [
+                  {
+                    "id": "cbcb2515-950b-40ed-8133-7ad0cc062bb8",
+                    "type": "comparator",
+                    "props": {
+                      "arg1": {
+                        "type": "componentValue",
+                        "value": "components.Movement.isMoving"
+                      },
+                      "arg2": {
+                        "type": "boolean",
+                        "value": false
+                      },
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     }
   ],

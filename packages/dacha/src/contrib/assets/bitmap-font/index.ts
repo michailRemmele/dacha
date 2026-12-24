@@ -24,7 +24,7 @@ export interface BitmapFontData {
  *
  * @category Assets
  */
-@DefineAsset({ name: 'bitmapFont' })
+@DefineAsset({ name: 'bitmapFont', icon: 'Font' })
 export class BitmapFont extends MediaAsset<PixiBitmapFont> {
   /** Path to the font descriptor file */
   @DefineField({ type: 'file', initialValue: '', extensions: ['fnt', 'xml'] })

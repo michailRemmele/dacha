@@ -1,10 +1,12 @@
 import { useMemo, useCallback, type FC } from 'react';
 import type { ScriptFieldKind } from 'dacha';
 
+import type { WidgetField } from '../../../../../../../project/fields';
+
 import { useSchemas } from '../../../../../../hooks';
 import { buildInitialState } from '../../../../../../../schema/initial-state';
 import { cx } from '../../../../../../../utils/cx';
-import { Labelled } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
 import { EntitySelect } from '../../../entity-picker';
 
 import { ScriptOptions } from './script-entry-panel';
@@ -16,9 +18,9 @@ export interface SingleEntry {
 }
 
 interface SingleScriptFieldProps {
-  value?: SingleEntry;
-  onCommit: (value: SingleEntry | undefined) => void;
-  path: string[];
+  value?: SingleEntry | null;
+  onCommit: (value: SingleEntry | null) => void;
+  field: WidgetField;
   kind: ScriptFieldKind;
   label: string;
   context?: Record<string, unknown>;
@@ -27,7 +29,7 @@ interface SingleScriptFieldProps {
 export const SingleScriptField: FC<SingleScriptFieldProps> = ({
   value,
   onCommit,
-  path,
+  field,
   kind,
   label,
   context,
@@ -44,7 +46,7 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
     (name: string | null) => {
       onCommit(
         name === null
-          ? undefined
+          ? null
           : { name, options: buildInitialState(schemas[name].fields ?? []) },
       );
     },
@@ -60,7 +62,7 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
 
   return (
     <div className={cx(value && !schema && styles.noSchema)}>
-      <Labelled label={label}>
+      <WidgetFieldRow label={label}>
         <EntitySelect
           options={options}
           type={kind}
@@ -68,13 +70,9 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
           onCreate={handleCreate}
           value={value?.name ?? null}
         />
-      </Labelled>
+      </WidgetFieldRow>
       {value ? (
-        <ScriptOptions
-          path={path.concat('options')}
-          schema={schema}
-          context={context}
-        />
+        <ScriptOptions field={field} schema={schema} context={context} />
       ) : null}
     </div>
   );

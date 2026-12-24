@@ -1,13 +1,7 @@
-import { addValue, setValue, deleteValue } from './view/commands';
-
 export { EngineContext, SchemasContext } from './view/providers';
-export {
-  useExtension,
-  useConfig,
-  useCommander,
-  useStore,
-  useSchemas,
-} from './view/hooks';
+export { useExtension, useSchemas } from './view/hooks';
+export { useWidgetProject as useProject } from './view/hooks/use-project';
+export type { WidgetProject } from './project/widget-project';
 export { defineWidget } from './hocs';
 export { InputField } from './view/modules/inspector/components/input-field';
 export { Field } from './view/modules/inspector/components/field';
@@ -57,12 +51,5 @@ export { MultiField } from './view/modules/inspector/components/multi-field';
 export { Section } from './view/modules/inspector/components/section';
 export { NewItemTracker } from './view/modules/inspector/components/new-item-tracker';
 
-export const commands = {
-  setValue,
-  addValue,
-  deleteValue,
-};
-
-export type { Data } from './store';
-
+export type { Fields, WidgetField } from './project/fields';
 export type { WidgetSchema, WidgetProps } from './types/widget-schema';

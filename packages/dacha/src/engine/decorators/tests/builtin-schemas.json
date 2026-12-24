@@ -4,14 +4,10 @@
       "icon": "Filmstrip",
       "fields": [
         {
-          "name": "initialState",
-          "type": "data",
+          "name": "animation",
+          "type": "asset",
+          "kind": "animation",
           "initialValue": ""
-        },
-        {
-          "name": "states",
-          "type": "data",
-          "initialValue": []
         }
       ]
     },
@@ -1024,6 +1020,7 @@
   },
   "assets": {
     "texture": {
+      "icon": "Picture",
       "fields": [
         {
           "name": "src",
@@ -1046,6 +1043,7 @@
       ]
     },
     "audio": {
+      "icon": "VolumeLow",
       "fields": [
         {
           "name": "src",
@@ -1056,11 +1054,27 @@
       ]
     },
     "bitmapFont": {
+      "icon": "Font",
       "fields": [
         {
           "name": "src",
           "type": "file",
           "extensions": ["fnt", "xml"],
+          "initialValue": ""
+        }
+      ]
+    },
+    "animation": {
+      "icon": "Filmstrip",
+      "fields": [
+        {
+          "name": "states",
+          "type": "data",
+          "initialValue": []
+        },
+        {
+          "name": "initialState",
+          "type": "data",
           "initialValue": ""
         }
       ]

@@ -11,9 +11,3 @@ export interface DebugViewModule {
     options: SceneSystemOptions,
   ) => void;
 }
-
-export interface DebugLayerState {
-  id: string;
-  title: string;
-  enabled: boolean;
-}

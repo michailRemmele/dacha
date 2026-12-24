@@ -1,6 +1,7 @@
+import { ActorCreator } from '../../actor/actor-creator';
 import { SceneManager } from '../scene-manager';
 import { WorldSystem, SceneSystem, normalizeSystems } from '../../system';
-import { TemplateCollection } from '../../template';
+import { Templates } from '../../template';
 import { Assets } from '../../asset';
 import { ReferenceWalker } from '../../reference';
 import { Time } from '../../time';
@@ -55,7 +56,10 @@ describe('Engine -> SceneManager', () => {
     exitSceneFn = jest.fn();
     destroySceneFn = jest.fn();
 
+    const actorCreator = new ActorCreator([]);
+    const templates = new Templates(actorCreator);
     sceneManager = new SceneManager({
+      actorCreator,
       sceneConfigs: [
         getSceneConfigMock('scene-1'),
         getSceneConfigMock('scene-2'),
@@ -99,11 +103,10 @@ describe('Engine -> SceneManager', () => {
           destroySceneFn,
         }),
       ]),
-      components: [],
       globalOptions: {},
-      templateCollection: new TemplateCollection(),
+      templates,
       assets: new Assets({
-        templates: new TemplateCollection(),
+        templates,
         walker: new ReferenceWalker([]),
       }),
       time: new Time(),

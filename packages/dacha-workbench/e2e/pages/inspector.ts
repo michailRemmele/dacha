@@ -26,12 +26,34 @@ export class Inspector {
     return this.window.getByTestId(`entity-panel-${title}-header`);
   }
 
+  removeButton(title: string): Locator {
+    return this.panel(title).getByRole('button', {
+      name: `Remove ${title}`,
+      exact: true,
+    });
+  }
+
+  restoreButton(title: string): Locator {
+    return this.root.getByRole('button', {
+      name: `Restore ${title}`,
+      exact: true,
+    });
+  }
+
   /** Opens a collapsed panel. */
   async expand(title: string): Promise<Locator> {
     const panel = this.panel(title);
     await this.header(title).click();
     await expect(panel).toHaveClass(/ant-collapse-item-active/);
     return panel;
+  }
+
+  async openOverrides(title: string): Promise<Locator> {
+    await this.header(title).hover();
+    await this.panel(title)
+      .getByRole('button', { name: `Overrides for ${title}`, exact: true })
+      .click();
+    return this.window.getByRole('menu');
   }
 
   /** Adds a component with the picker at the bottom of the inspector. */
@@ -56,7 +78,10 @@ export class Inspector {
   /** Opens a select and clicks the option titled `option`. */
   async choose(select: Locator, option: string): Promise<void> {
     await select.click();
-    await this.window.getByTitle(option, { exact: true }).click();
+    await this.window
+      .locator('.ant-select-dropdown:visible')
+      .getByTitle(option, { exact: true })
+      .click();
   }
 
   private async addWithPicker(

@@ -10,7 +10,11 @@ import type {
   ListenerFn,
   EventPayload,
 } from '../event-target';
-import { Transform } from '../../contrib/components/transform';
+import { DEFAULT_TRANSFORM } from '../../contrib/components/transform/defaults';
+import {
+  Transform,
+  type TransformConfig,
+} from '../../contrib/components/transform';
 
 /** @inline */
 type ActorListenerFn<T extends EventType> = (
@@ -23,8 +27,10 @@ type ActorListenerFn<T extends EventType> = (
  * @category Actors & Components
  */
 export interface ActorOptions extends EntityOptions {
-  /** Optional template ID to instantiate from */
+  /** Source template ID for the root of a template instance. */
   templateId?: string;
+  /** @internal Initial effective transform from the actor configuration. */
+  transform?: TransformConfig;
 }
 
 /**
@@ -40,7 +46,7 @@ export class Actor extends Entity {
   private components: Record<string, Component>;
 
   declare public readonly children: Actor[];
-  /** The template id of the actor */
+  /** The source template ID on an instance root. */
   public readonly templateId?: string;
 
   declare public parent: Actor | Scene | null;
@@ -57,11 +63,7 @@ export class Actor extends Entity {
 
     this.templateId = templateId;
 
-    const transform = new Transform({
-      offset: { x: 0, y: 0 },
-      rotation: 0,
-      scale: { x: 1, y: 1 },
-    });
+    const transform = new Transform(options.transform ?? DEFAULT_TRANSFORM);
     transform.actor = this;
 
     this.components = {
@@ -166,19 +168,14 @@ export class Actor extends Entity {
    *
    * @param component - The component to attach
    *
-   * @example
-   * ```typescript
-   * const transform = new Transform({
-   *   offset: { x: 100, y: 200 },
-   *   rotation: 0,
-   *   scale: { x: 1, y: 1 }
-   * });
-   * actor.setComponent(transform);
-   * ```
+   * @throws Error if the component uses the required transform's name.
    */
   setComponent(component: Component): void {
     const { componentName } = component.constructor as ComponentConstructor;
 
+    if (componentName === Transform.componentName) {
+      throw new Error(`Cannot replace ${Transform.componentName}`);
+    }
     if (this.components[componentName]) {
       this.removeComponent(component.constructor as ComponentConstructor);
     }
@@ -196,15 +193,19 @@ export class Actor extends Entity {
    * Removes a component from this actor.
    *
    * @param componentClass - The component class to remove
+   * @throws Error if the component is the actor's required transform.
    *
    * @example
    * ```typescript
-   * actor.removeComponent(Transform);
+   * actor.removeComponent(Sprite);
    * ```
    */
   removeComponent(componentClass: ComponentConstructor): void {
     const { componentName } = componentClass;
 
+    if (componentName === Transform.componentName) {
+      throw new Error(`Cannot remove ${Transform.componentName}`);
+    }
     if (!this.components[componentName]) {
       return;
     }

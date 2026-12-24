@@ -5,12 +5,13 @@ import type { ReferenceType } from 'dacha';
 
 import { Icon } from '../../../../../../components/icon';
 import { IconButton } from '../../../../../../components/icon-button';
+import { WidgetFieldRow } from '../../widget-field-row';
 import { SortableList } from '../../../sortable-list';
-import { WidgetFieldContext } from '../../widget-field-context';
+import { WidgetFieldContext, useListActions } from '../../widget-field-context';
 import { NAMESPACE_EDITOR } from '../../../../../../providers/schemas-provider/consts';
+import { ReferenceSelect } from '../../../reference-select';
 import { Select } from '../../../select';
 
-import { ReferenceSelect } from './reference-select';
 import type { ReferenceOptions } from './use-reference-options';
 import * as styles from './reference.module.css';
 
@@ -45,7 +46,7 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
   onAccept,
 }) => {
   const { t } = useTranslation(NAMESPACE_EDITOR);
-  const { fieldPath } = useContext(WidgetFieldContext);
+  const { name } = useContext(WidgetFieldContext);
 
   const rowKeys = useMemo(() => getRowKeys(value), [value]);
 
@@ -57,29 +58,18 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
     [onChange, onAccept],
   );
 
+  const list = useListActions(value, commit);
+
   const addOptions = useMemo(() => {
     const taken = new Set(unique ? value : []);
     return options.filter((option) => !taken.has(String(option.value)));
   }, [options, value, unique]);
 
-  const handleAdd = useCallback(
-    (id: string | null) => {
-      if (!id) {
-        return;
-      }
-      commit([...value, id]);
-    },
-    [commit, value],
-  );
-
-  const handleMove = useCallback(
-    (from: number, to: number) => {
-      const next = [...value];
-      next.splice(to, 0, ...next.splice(from, 1));
-      commit(next);
-    },
-    [commit, value],
-  );
+  const handleAdd = (id: string | null): void => {
+    if (id) {
+      list.append(id);
+    }
+  };
 
   const renderRow = useCallback(
     (id: string, index: number, handle: ReactNode) => (
@@ -98,23 +88,17 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
               : options
           }
           available={available}
-          onChange={(next): void => {
-            const updated = [...value];
-            updated[index] = next ?? '';
-            commit(updated);
-          }}
+          onChange={(next): void => list.replace(index, next ?? '')}
         />
         <IconButton
           className={styles.rowDelete}
           icon={<Icon icon={<TrashBin />} />}
-          onClick={(): void =>
-            commit(value.filter((_, entryIndex) => entryIndex !== index))
-          }
+          onClick={(): void => list.remove(index)}
           data-testid="reference-entry-delete"
         />
       </div>
     ),
-    [options, available, value, unique, commit],
+    [options, available, value, unique, list],
   );
 
   const getKey = useCallback(
@@ -124,15 +108,15 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
 
   return (
     <div className={styles.listField}>
-      <span className={styles.label}>{label}</span>
+      <WidgetFieldRow label={label} />
       <div className={value.length ? styles.sortableList : undefined}>
         <SortableList
           items={value}
           getKey={getKey}
           renderItem={renderRow}
-          onMove={handleMove}
+          onMove={list.move}
           sortable={sortable}
-          resetKey={fieldPath.join('.')}
+          resetKey={name}
           handleTestId="reference-entry-handle"
         />
       </div>

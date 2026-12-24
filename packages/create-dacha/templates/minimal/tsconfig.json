@@ -2,6 +2,7 @@
   "compilerOptions": {
     "target": "es2021",
     "module": "esnext",
+    "jsx": "react",
     "moduleResolution": "bundler",
     "lib": ["es2021", "dom", "dom.iterable"],
     "types": ["vite/client"],

@@ -16,7 +16,6 @@ export type {
 export type { Time } from './engine/time';
 export type {
   ActorCollectionFilter,
-  ActorSpawner,
   ActorQueryFilter,
   ActorQueryOptions,
   ActorOptions,
@@ -32,20 +31,17 @@ export type {
 export type { Scene } from './engine/scene';
 export type { World, SystemAPIRegistry } from './engine/world';
 
-/**
- * Config types of the animation state machine that {@link Animatable} reads.
- *
- * @category Animation
- */
-export * as Animation from './contrib/components/animatable/types';
-
+export {
+  TemplateResolver,
+  type ResolvedActorDefinition,
+} from './engine/template/resolve';
 export {
   Actor,
   ActorCollection,
   ActorCreator,
   ActorQuery,
 } from './engine/actor';
-export { TemplateCollection } from './engine/template';
+export { Templates } from './engine/template';
 export { Assets, Asset, MediaAsset } from './engine/asset';
 export type {
   AssetOptions,

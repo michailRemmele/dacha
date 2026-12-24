@@ -1,19 +1,20 @@
-import { isValidElement, ReactElement } from 'react';
-import type { AssetConfig } from 'dacha';
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import type { AssetDefinition } from 'dacha';
 
 jest.mock('../../../../../../utils/format-widget-name', () => ({
   formatWidgetName: (name: string): string => name,
 }));
 
 jest.mock('../../../../../components', () => ({
-  Icon: (props: { icon: string }): ReactElement => <span>{props.icon}</span>,
+  Icon: (props: { icon: ReactElement }): ReactElement => (
+    <span>{props.icon}</span>
+  ),
 }));
 
 jest.mock('@gravity-ui/icons', () => ({
   FileCode: (): ReactElement => <span>file-icon</span>,
-  VolumeLow: (): ReactElement => <span>audio-icon</span>,
-  Picture: (): ReactElement => <span>texture-icon</span>,
-  Font: (): ReactElement => <span>bitmap-font-icon</span>,
+  Star: (): ReactElement => <span>star-icon</span>,
 }));
 
 jest.mock('../../tree/render-folder-icon', () => ({
@@ -21,9 +22,9 @@ jest.mock('../../tree/render-folder-icon', () => ({
 }));
 
 import type { ExplorerDataNode } from '../../../../../../types/tree-node';
-import { parseAssets, getInspectedKey, getSelectedPaths } from '../utils';
+import { parseAssets } from '../utils';
 
-const assets: AssetConfig[] = [
+const assets: AssetDefinition[] = [
   { id: 'a1', name: 'Hero', kind: 'texture', data: {} },
   { id: 'a2', name: 'Coin', kind: 'texture', data: {} },
   { id: 'a3', name: 'Sword', kind: 'item', data: {} },
@@ -31,7 +32,7 @@ const assets: AssetConfig[] = [
 
 describe('parseAssets', () => {
   it('groups assets by kind into non-selectable folder nodes', () => {
-    const nodes = parseAssets(assets);
+    const nodes = parseAssets(assets, []);
 
     expect(nodes.map((node) => node.key)).toEqual([
       'kind:texture',
@@ -42,32 +43,33 @@ describe('parseAssets', () => {
     expect(typeof nodes[0].icon).toBe('function');
   });
 
-  it('creates asset leaf nodes with the correct path', () => {
-    const nodes = parseAssets(assets);
+  it('creates asset leaf nodes with the correct reference', () => {
+    const nodes = parseAssets(assets, []);
     const textureChildren = (nodes[0].children ?? []) as ExplorerDataNode[];
 
     expect(textureChildren).toHaveLength(2);
-    expect(textureChildren[0].key).toBe('a1');
+    expect(textureChildren[0].key).toBe(JSON.stringify(['asset', 'a1']));
     expect(textureChildren[0].title).toBe('Hero');
-    expect(textureChildren[0].path).toEqual(['assets', 'id:a1']);
+    expect(textureChildren[0].value).toEqual({ kind: 'asset', id: 'a1' });
     expect(textureChildren[0].isLeaf).toBe(true);
-    expect(isValidElement(textureChildren[0].icon)).toBe(true);
-  });
-});
-
-describe('getInspectedKey / getSelectedPaths', () => {
-  it('returns the asset id only for assets paths', () => {
-    expect(getInspectedKey(['assets', 'id:a1'])).toBe('a1');
-    expect(getInspectedKey(['scenes', 'id:s1'])).toBeUndefined();
-    expect(getInspectedKey(undefined)).toBeUndefined();
   });
 
-  it('keeps only assets selection paths', () => {
-    expect(
-      getSelectedPaths([
-        ['assets', 'id:a1'],
-        ['scenes', 'id:s1'],
-      ]),
-    ).toEqual([['assets', 'id:a1']]);
+  it('uses the icon from the asset schema and falls back for unknown kinds', () => {
+    const nodes = parseAssets(assets, [
+      {
+        name: 'item',
+        schema: { icon: 'Star' },
+        namespace: 'project',
+        class: class Item {},
+      },
+    ]);
+    const icons = nodes.map((node) => node.children?.[0].icon as ReactElement);
+    const { container } = render(
+      <>
+        {icons[0]}
+        {icons[1]}
+      </>,
+    );
+    expect(container.textContent).toBe('file-iconstar-icon');
   });
 });

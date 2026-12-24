@@ -1,16 +1,25 @@
-import { includesArray } from './includes-array'
+import { includesArray } from './includes-array';
 
-export const filterNestedPaths = (paths: string[][]): string[][] => {
-  const sortedPaths = paths.slice(0).sort((a, b) => a.length - b.length)
+/** Keep the first entry at each path and discard entries below it. */
+export function filterNestedEntries<T>(
+  entries: readonly T[],
+  getPath: (entry: T) => string[],
+): T[] {
+  const sorted = entries
+    .slice()
+    .sort((a, b) => getPath(a).length - getPath(b).length);
+  const roots: T[] = [];
 
-  const result: string[][] = []
-
-  for (const path of sortedPaths) {
-    const isNested = result.some((parentPath) => includesArray(path, parentPath))
-    if (!isNested) {
-      result.push(path)
+  for (const entry of sorted) {
+    const path = getPath(entry);
+    if (!roots.some((parent) => includesArray(path, getPath(parent)))) {
+      roots.push(entry);
     }
   }
 
-  return result
+  return roots;
+}
+
+export function filterNestedPaths(paths: string[][]): string[][] {
+  return filterNestedEntries(paths, (path) => path);
 }

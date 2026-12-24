@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 import { uuid } from '../../../../../utils/uuid';
 
-import { useConfig, useCommander } from '../../../../hooks';
-import { addValue } from '../../../../commands';
+import type { WidgetField } from '../../../../../project/fields';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 
 import { NewItemTracker } from '../new-item-tracker';
@@ -15,25 +14,22 @@ import type { MultiFieldEntry } from './types';
 import * as styles from './multi-field.module.css';
 
 interface MultiFieldProps {
-  path: string[];
+  field: WidgetField;
 }
 
-export const MultiField: FC<MultiFieldProps> = ({ path }) => {
+export const MultiField: FC<MultiFieldProps> = ({ field }) => {
   const { t } = useTranslation(NAMESPACE_EDITOR);
-  const { dispatch } = useCommander();
 
-  const values = useConfig(path) as MultiFieldEntry[];
+  const values = field.value as MultiFieldEntry[];
 
   const handleAddField = useCallback(() => {
-    dispatch(
-      addValue(path, {
-        id: uuid(),
-        name: '',
-        type: 'string',
-        value: '',
-      }),
-    );
-  }, [dispatch, path]);
+    field.append({
+      id: uuid(),
+      name: '',
+      type: 'string',
+      value: '',
+    });
+  }, [field]);
 
   return (
     <div className={styles.multiField}>
@@ -43,11 +39,11 @@ export const MultiField: FC<MultiFieldProps> = ({ path }) => {
         </div>
       )}
       <ul className={styles.fields}>
-        <NewItemTracker resetKey={path.join('.')}>
+        <NewItemTracker>
           {values.map((entry, index) => (
             <li key={entry.id}>
               <Entry
-                path={path}
+                field={field}
                 id={entry.id}
                 type={entry.type}
                 order={index}

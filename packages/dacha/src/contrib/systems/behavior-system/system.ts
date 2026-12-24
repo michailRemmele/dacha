@@ -3,7 +3,7 @@ import { DefineSystem } from '../../../engine/decorators';
 import type { SceneSystemOptions } from '../../../engine/system';
 import type { Time } from '../../../engine/time';
 import { Actor, ActorQuery } from '../../../engine/actor';
-import type { ActorSpawner } from '../../../engine/actor';
+import type { Templates } from '../../../engine/template';
 import type { World } from '../../../engine/world';
 import type { Scene } from '../../../engine/scene';
 import type { Assets } from '../../../engine/asset';
@@ -27,7 +27,7 @@ import type {
  * @example
  * ```ts
  * const engine = new Engine({
- *   config,
+ *   game,
  *   systems: [
  *     BehaviorSystem.with({ behaviors: gameBehaviors }),
  *     ...gameSystems,
@@ -44,7 +44,7 @@ import type {
 @DefineSystem({ name: 'BehaviorSystem', icon: 'Thunderbolt' })
 export class BehaviorSystem extends SceneSystem {
   private behaviorQuery: ActorQuery;
-  private actorSpawner: ActorSpawner;
+  private templates: Templates;
   private assets: Assets;
   private globalOptions: Record<string, unknown>;
   private behaviors: Record<string, BehaviorConstructor | undefined>;
@@ -59,7 +59,7 @@ export class BehaviorSystem extends SceneSystem {
   ) {
     super();
 
-    const { actorSpawner, assets, world, scene, globalOptions, time } = options;
+    const { templates, assets, world, scene, globalOptions, time } = options;
 
     this.world = world;
     this.scene = scene;
@@ -68,7 +68,7 @@ export class BehaviorSystem extends SceneSystem {
       scene,
       filter: [Behaviors],
     });
-    this.actorSpawner = actorSpawner;
+    this.templates = templates;
     this.assets = assets;
     this.globalOptions = globalOptions;
     this.behaviors = (dependencies?.behaviors ?? []).reduce(
@@ -133,7 +133,7 @@ export class BehaviorSystem extends SceneSystem {
         const options: BehaviorOptions = {
           ...config.options,
           actor,
-          actorSpawner: this.actorSpawner,
+          templates: this.templates,
           assets: this.assets,
           world: this.world,
           scene: this.scene,

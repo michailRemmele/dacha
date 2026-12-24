@@ -19,17 +19,17 @@ import { NewItemTracker } from '../new-item-tracker';
 
 import { DraggableEntityPanel } from './draggable-entity-panel';
 import { DragOverlayEntity } from './drag-overlay-entity';
-import type { PanelsProps } from './panels';
-import type { Entity } from './types';
+import type { Entity, EntityTarget } from './types';
 
-interface DraggablePanelsProps extends PanelsProps {
+interface DraggablePanelsProps {
+  panels: Entity[];
+  target: EntityTarget;
   onDragEntity?: (from: number, to: number) => void;
 }
 
 export const DraggablePanels: FC<DraggablePanelsProps> = ({
-  path,
   panels,
-  type,
+  target,
   onDragEntity,
 }) => {
   const sensors = useSensors(
@@ -79,6 +79,10 @@ export const DraggablePanels: FC<DraggablePanelsProps> = ({
         (panel) => panel.id === over.id,
       );
 
+      if (activePanelIndex < 0 || overPanelIndex < 0) {
+        return;
+      }
+
       setDraggablePanels(
         arrayMove(draggablePanels, activePanelIndex, overPanelIndex),
       );
@@ -94,20 +98,19 @@ export const DraggablePanels: FC<DraggablePanelsProps> = ({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={panelsIds} strategy={verticalListSortingStrategy}>
-        <NewItemTracker resetKey={path.join('.')}>
+        <NewItemTracker resetKey={target.kind}>
           {draggablePanels.map((entity) => (
             <DraggableEntityPanel
               key={entity.id}
-              path={path}
               entity={entity}
-              type={type}
+              target={target}
             />
           ))}
         </NewItemTracker>
       </SortableContext>
       <DragOverlay>
         {activePanel ? (
-          <DragOverlayEntity path={path} entity={activePanel} type={type} />
+          <DragOverlayEntity entity={activePanel} target={target} />
         ) : null}
       </DragOverlay>
     </DndContext>

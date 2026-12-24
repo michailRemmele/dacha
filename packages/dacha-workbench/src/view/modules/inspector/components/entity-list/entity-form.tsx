@@ -1,22 +1,21 @@
 import type { FC } from 'react';
-import { useTranslation, I18nextProvider } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
-import { Widget } from '../widget';
-import { CustomWidget } from '../custom-widget';
+import type { Fields } from '../../../../../project/fields';
+import { SchemaView } from '../schema-form';
 
 import type { Entity } from './types';
 import * as styles from './entity-list.module.css';
 
-interface EntityFormProps extends Entity {
-  path: string[];
+interface EntityFormProps {
+  data: Entity['data'];
+  fields: Fields;
 }
 
-export const EntityForm: FC<EntityFormProps> = ({ data, path }) => {
-  const { t, i18n } = useTranslation();
+export const EntityForm: FC<EntityFormProps> = ({ data, fields }) => {
+  const { t } = useTranslation();
 
-  const { schema, namespace } = data;
-
-  if (!schema || !namespace) {
+  if (!data) {
     return (
       <div className={styles.entityForm}>
         {t('inspector.entityList.content.noSchema.title')}
@@ -24,11 +23,8 @@ export const EntityForm: FC<EntityFormProps> = ({ data, path }) => {
     );
   }
 
-  if (schema.view) {
-    return <CustomWidget {...schema} path={path} namespace={namespace} />;
-  }
-
-  if (!schema.fields || schema.fields.length === 0) {
+  const { schema, namespace } = data;
+  if (!schema.view && !schema.fields?.length) {
     return (
       <div className={styles.entityForm}>
         {t('inspector.entityList.content.empty.title')}
@@ -36,9 +32,5 @@ export const EntityForm: FC<EntityFormProps> = ({ data, path }) => {
     );
   }
 
-  return (
-    <I18nextProvider i18n={i18n} defaultNS={namespace}>
-      <Widget {...schema} path={path} />
-    </I18nextProvider>
-  );
+  return <SchemaView fields={fields} schema={schema} namespace={namespace} />;
 };

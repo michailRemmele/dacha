@@ -31,7 +31,7 @@ view component and places it at the actor's position.
 import { Engine, Renderer, CameraSystem, Transform, Sprite, Shape, BitmapText } from 'dacha';
 
 const engine = new Engine({
-  config,
+  game,
   systems: [Renderer, CameraSystem, ...gameSystems],
   components: [Transform, Sprite, Shape, BitmapText, ...gameComponents],
   assets: [],

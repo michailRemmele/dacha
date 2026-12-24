@@ -1,9 +1,14 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledTextInput } from '../../../text-input';
 import type { InputProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { TextInput } from '../../../text-input';
 
-export const StringField: FC<InputProps & LabelledProps> = (props) => (
-  <LabelledTextInput {...props} />
+export const StringField: FC<InputProps & { label: string }> = ({
+  label,
+  ...props
+}) => (
+  <WidgetFieldRow label={label}>
+    <TextInput {...props} />
+  </WidgetFieldRow>
 );

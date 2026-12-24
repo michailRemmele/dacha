@@ -44,7 +44,7 @@ a body through Transform](/systems/physics/bodies-and-colliders/#moving-a-body-t
    import { Engine, PhysicsSystem, Transform, Collider, RigidBody } from 'dacha';
 
    const engine = new Engine({
-     config,
+     game,
      systems: [PhysicsSystem, ...gameSystems],
      components: [Transform, Collider, RigidBody, ...gameComponents],
      assets: [],

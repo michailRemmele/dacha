@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { _electron as electron } from '@playwright/test';
+import type { GameDefinition } from 'dacha';
 import type { ElectronApplication, Page } from '@playwright/test';
 
 const WORKBENCH_ROOT = path.resolve(__dirname, '..');
@@ -17,7 +18,9 @@ export interface LaunchedApp {
   window: Page;
 }
 
-export const launchApp = async (): Promise<LaunchedApp> => {
+export const launchApp = async (
+  game?: GameDefinition,
+): Promise<LaunchedApp> => {
   // realpath: on macOS the temp dir is a symlink (/var → /private/var), and webpack
   // resolves the extension entry to the real path, missing the virtual module.
   const originalCwd = realpathSync(
@@ -27,6 +30,10 @@ export const launchApp = async (): Promise<LaunchedApp> => {
   const fixtureCopy = path.join(originalCwd, 'fixture');
   cpSync(SOURCE_FIXTURE, fixtureCopy, { recursive: true });
 
+  if (game) {
+    writeFileSync(path.join(fixtureCopy, 'config.json'), JSON.stringify(game));
+  }
+
   // A real project has a tsconfig.json at its root, where the editor puts the
   // extension entry. Without one, ts-loader walks up to an unrelated config.
   writeFileSync(
@@ -34,6 +41,7 @@ export const launchApp = async (): Promise<LaunchedApp> => {
     JSON.stringify({
       compilerOptions: {
         target: 'es2021',
+        jsx: 'react',
         module: 'esnext',
         moduleResolution: 'bundler',
         strict: true,
@@ -43,11 +51,11 @@ export const launchApp = async (): Promise<LaunchedApp> => {
     }),
   );
 
-  const editorConfigPath = path.join(originalCwd, 'editor-config.json');
+  const workbenchConfigPath = path.join(originalCwd, 'editor-config.json');
   writeFileSync(
-    editorConfigPath,
+    workbenchConfigPath,
     JSON.stringify({
-      projectConfig: path.join(fixtureCopy, 'config.json'),
+      gameFile: path.join(fixtureCopy, 'config.json'),
       assetsRoot: fixtureCopy,
       contextRoot: path.join(fixtureCopy, 'src'),
       autoSave: false,
@@ -62,7 +70,7 @@ export const launchApp = async (): Promise<LaunchedApp> => {
   const env = {
     ...process.env,
     NODE_ENV: 'production',
-    EDITOR_CONFIG: editorConfigPath,
+    EDITOR_CONFIG: workbenchConfigPath,
     ORIGINAL_CWD: originalCwd,
     DACHA_E2E: '1',
   } as Record<string, string>;

@@ -26,6 +26,9 @@ export const customTheme = {
     colorTextTertiary: '#9C9A90',
     colorTextDisabled: '#9C9A90',
 
+    colorActorLocal: 'var(--ant-color-primary)',
+    colorActorLinked: 'var(--ant-color-info)',
+    colorOverride: '#B95310',
     colorError: '#C0473B',
     colorWarning: '#B8862E',
     colorSuccess: '#2E8B6F',

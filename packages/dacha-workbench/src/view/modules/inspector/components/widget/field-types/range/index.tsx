@@ -1,12 +1,17 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 
-import { LabelledRangeInput } from '../../../range-input';
 import type { RangeInputProps } from '../../../../../../../types/inputs';
-import type { LabelledProps } from '../../../labelled';
+import { WidgetFieldRow } from '../../widget-field-row';
+import { RangeInput } from '../../../range-input';
 
-export const RangeField: FC<RangeInputProps & LabelledProps> = ({
+export const RangeField: FC<RangeInputProps & { label: string }> = ({
+  label,
   min = 0,
   max = 100,
   step = 1,
   ...props
-}) => <LabelledRangeInput min={min} max={max} step={step} {...props} />;
+}) => (
+  <WidgetFieldRow label={label}>
+    <RangeInput min={min} max={max} step={step} {...props} />
+  </WidgetFieldRow>
+);

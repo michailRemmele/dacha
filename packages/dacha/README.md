@@ -53,10 +53,10 @@ import {
 } from 'dacha';
 
 // the game data, built in the editor and saved as JSON
-import config from '../data/data.json';
+import game from '../data/data.json';
 
 const engine = new Engine({
-  config,
+  game,
   systems: [Renderer, CameraSystem],
   components: [Transform, Sprite],
   assets: [Texture],
@@ -65,7 +65,7 @@ const engine = new Engine({
 void engine.play();
 ```
 
-That is the whole entry point. `config` describes the game, and you can build it in
+That is the whole entry point. `game` describes the game, and you can build it in
 [dacha-workbench](https://www.npmjs.com/package/dacha-workbench), the visual editor.
 See [Getting started](https://dachajs.org/getting-started/installation/) for the full
 setup.

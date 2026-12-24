@@ -7,15 +7,15 @@ const getAssetsDialog = require('./electron/get-assets-dialog');
 const getPathSelectionDialog = require('./electron/get-path-selection-dialog');
 const handleCloseApp = require('./electron/handle-close-app');
 const MESSAGES = require('./electron/messages');
-const getEditorConfig = require('./electron/get-editor-config');
+const getWorkbenchConfig = require('./electron/get-workbench-config');
 const applyExtension = require('./electron/apply-extension');
-const watchProjectConfig = require('./electron/watch-project-config');
+const watchGameFile = require('./electron/watch-game-file');
 const normalizePath = require('./electron/utils/normilize-path');
 const registerClipboardShortcuts = require('./electron/register-clipboard-shortcuts');
 
 const menuActions = require('./electron/menu-actions');
 
-const editorConfig = getEditorConfig();
+const workbenchConfig = getWorkbenchConfig();
 
 const isDev = process.env.NODE_ENV === 'development';
 const isHidden = Boolean(process.env.DACHA_E2E_HIDDEN);
@@ -37,7 +37,7 @@ if (isDev) {
 if (!isDev) {
   expressApp.use(express.static(path.join(__dirname, 'build')));
 }
-expressApp.use(express.static(path.resolve(editorConfig.assetsRoot)));
+expressApp.use(express.static(path.resolve(workbenchConfig.assetsRoot)));
 
 const server = expressApp.listen(0);
 
@@ -72,10 +72,10 @@ const createWindow = () => {
   Menu.setApplicationMenu(getMenu(win));
 
   ipcMain.handle(MESSAGES.ASSETS_DIALOG, (_, ...args) =>
-    getAssetsDialog(editorConfig.assetsRoot, ...args),
+    getAssetsDialog(workbenchConfig.assetsRoot, ...args),
   );
   ipcMain.handle(MESSAGES.PATH_DIALOG, (_, ...args) =>
-    getPathSelectionDialog(normalizePath(editorConfig.contextRoot), ...args),
+    getPathSelectionDialog(normalizePath(workbenchConfig.contextRoot), ...args),
   );
   ipcMain.on(MESSAGES.SET_UNSAVED_CHANGES, (_, unsavedChanges) => {
     win.off('close', handleCloseApp);
@@ -126,7 +126,7 @@ const createWindow = () => {
 
   applyExtension(expressApp, win);
 
-  watchProjectConfig(editorConfig.projectConfig, win);
+  watchGameFile(workbenchConfig.gameFile, win);
 };
 
 app.whenReady().then(() => {

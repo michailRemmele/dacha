@@ -4,18 +4,11 @@ import { Button } from 'antd';
 import { uuid } from '../../../../../../utils/uuid';
 
 import type { WidgetProps } from '../../../../../../types/widget-schema';
-import { useConfig, useCommander } from '../../../../../hooks';
-import { addValue } from '../../../../../commands';
 import { NewItemTracker } from '../../../components/new-item-tracker';
 
 import { InputBind } from './input-bind';
 
 import * as styles from './mouse-control.module.css';
-
-export interface EventOption {
-  title: string;
-  value: string;
-}
 
 export interface InputEventBind {
   id: string;
@@ -24,8 +17,6 @@ export interface InputEventBind {
   eventType: string;
   attrs: unknown[];
 }
-
-export type InputEventBindings = Record<string, Omit<InputEventBind, 'event'>>;
 
 const options = [
   'mousedown',
@@ -38,13 +29,10 @@ const options = [
   'mouseleave',
 ].map((value) => ({ title: value, value }));
 
-export const MouseControlWidget: FC<WidgetProps> = ({ path }) => {
+export const MouseControlWidget: FC<WidgetProps> = ({ fields }) => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
-
-  const bindingsPath = useMemo(() => path.concat('inputEventBindings'), [path]);
-  const inputEventBindings = useConfig(bindingsPath) as InputEventBind[];
-
+  const bindings = fields.get('inputEventBindings');
+  const inputEventBindings = bindings.value as InputEventBind[];
   const selectedOptions = useMemo(
     () =>
       inputEventBindings.map((inputEventBinding) => inputEventBinding.event),
@@ -65,17 +53,18 @@ export const MouseControlWidget: FC<WidgetProps> = ({ path }) => {
     if (inputEvent === 'mousedown' || inputEvent === 'mouseup') {
       inputBind.button = 0;
     }
-    dispatch(addValue(bindingsPath, inputBind));
-  }, [dispatch, bindingsPath, selectedOptions, options]);
+    bindings.append(inputBind);
+  }, [bindings, selectedOptions, options]);
 
   return (
     <div>
       <ul className={styles.eventList}>
-        <NewItemTracker resetKey={bindingsPath.join('.')}>
+        <NewItemTracker>
           {inputEventBindings.map((inputEventBind, index) => (
             <li key={inputEventBind.id}>
               <InputBind
-                path={path}
+                bindings={bindings}
+                id={inputEventBind.id}
                 value={inputEventBind.event}
                 eventType={inputEventBind.eventType}
                 order={index}

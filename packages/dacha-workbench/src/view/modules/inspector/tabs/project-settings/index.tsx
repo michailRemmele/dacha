@@ -1,21 +1,22 @@
 import { useMemo, FC } from 'react';
-import { useTranslation, I18nextProvider } from 'react-i18next';
-import type { SceneConfig } from 'dacha';
+import { useTranslation } from 'react-i18next';
 
-import { useConfig } from '../../../../hooks';
-import { InputField, Form } from '../../components';
-import { ReferenceSelect } from '../../components/widget/field-types/reference';
-import { Widget } from '../../components/widget';
-import { CustomWidget } from '../../components/custom-widget';
+import { SchemaForm } from '../../components/schema-form';
+import { FieldControl } from '../../components/input-field';
+
+import { useEditor, useProject } from '../../../../hooks';
+import { Form, LabelledReferenceSelect } from '../../components';
 import { CollapsePanel } from '../../components/collapse-panel';
 import { globalOptionsSchema } from '../../widgets';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
 export const ProjectSettings: FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
-  const scenes = useConfig('scenes') as SceneConfig[];
+  const editor = useEditor();
+  const scenes = useProject((project) => project.scenes.all);
+  const startSceneId = useProject((project) => project.startSceneId);
 
   const sceneOptions = useMemo(
     () =>
@@ -36,9 +37,14 @@ export const ProjectSettings: FC = () => {
 
   return (
     <Form>
-      <InputField
-        path={['startSceneId']}
-        component={ReferenceSelect}
+      <FieldControl
+        initialValue={startSceneId}
+        commit={(value) =>
+          editor.execute((project) => {
+            project.startSceneId = value as string | null;
+          })
+        }
+        component={LabelledReferenceSelect}
         label={t('inspector.projectSettings.field.startScene.label')}
         options={sceneOptions}
       />
@@ -46,8 +52,6 @@ export const ProjectSettings: FC = () => {
 
       <>
         {widgets.map(([key, schema]) => {
-          const path = ['globalOptions', `name:${key}`, 'options'];
-
           return (
             <CollapsePanel
               key={key}
@@ -55,17 +59,11 @@ export const ProjectSettings: FC = () => {
               icon={schema.icon}
               deletable={false}
             >
-              {schema.view ? (
-                <CustomWidget
-                  {...schema}
-                  path={path}
-                  namespace={NAMESPACE_EDITOR}
-                />
-              ) : (
-                <I18nextProvider i18n={i18n} defaultNS={NAMESPACE_EDITOR}>
-                  <Widget {...schema} path={path} />
-                </I18nextProvider>
-              )}
+              <SchemaForm
+                owner={{ kind: 'setting', name: key }}
+                schema={schema}
+                namespace={NAMESPACE_EDITOR}
+              />
             </CollapsePanel>
           );
         })}

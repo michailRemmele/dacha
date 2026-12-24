@@ -11,28 +11,23 @@ import { groupFields } from './group-fields';
 const renderField = (
   field: FieldSchema,
   key: string,
-  path: string[],
+  fields: WidgetProps['fields'],
   context?: Record<string, unknown>,
 ): ReactElement => {
   const { section, ...fieldProps } = field;
 
-  return <Field key={key} {...fieldProps} path={path} context={context} />;
+  return <Field key={key} {...fieldProps} fields={fields} context={context} />;
 };
 
-export const Widget: FC<WidgetProps> = ({
-  path,
-  fields,
-  sections,
-  context,
-}) => (
+export const Widget: FC<WidgetProps> = ({ fields }) => (
   <div>
-    {groupFields(fields).map((item, index) => {
+    {groupFields(fields.schema).map((item, index) => {
       if (item.kind === 'field') {
         return renderField(
           item.field,
           `${index}-${item.field.name}`,
-          path,
-          context,
+          fields,
+          fields.context,
         );
       }
 
@@ -40,10 +35,15 @@ export const Widget: FC<WidgetProps> = ({
         <Section
           key={`${index}-${item.section}`}
           title={formatWidgetName(item.section)}
-          defaultOpen={sections?.[item.section]?.defaultOpen}
+          defaultOpen={fields.sections?.[item.section]?.defaultOpen}
         >
           {item.fields.map((field, fieldIndex) =>
-            renderField(field, `${fieldIndex}-${field.name}`, path, context),
+            renderField(
+              field,
+              `${fieldIndex}-${field.name}`,
+              fields,
+              fields.context,
+            ),
           )}
         </Section>
       );

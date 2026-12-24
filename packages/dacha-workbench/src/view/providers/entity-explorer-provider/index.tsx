@@ -1,158 +1,122 @@
-import React, { useEffect, useContext, useState, useRef, FC, ReactElement } from 'react'
-import type { SceneConfig, UIContext } from 'dacha'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type ReactElement,
+} from 'react';
 
-import { EngineContext } from '../engine-provider'
-import { useStore, useConfig } from '../../hooks'
-import { includesArray } from '../../../utils/includes-array'
-import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id'
-import { getSavedInspectedEntity } from '../../../utils/get-saved-inspected-entity'
-import { getSavedEntitySelection } from '../../../utils/get-saved-entity-selection'
-import { EventType } from '../../../events'
-import { persistentStorage } from '../../../persistent-storage'
-import type { InspectEntityEvent, SelectEntitiesEvent } from '../../../events'
+import { EngineContext } from '../engine-provider';
+import { useEditor } from '../../hooks';
+import { getSavedSelectedSceneId } from '../../../utils/get-saved-selected-scene-id';
+import {
+  getSavedEntitySelection,
+  getSavedInspectedEntity,
+  selectionKey,
+  inspectedKey,
+} from '../../../utils/get-saved-entity-selection';
+import {
+  EventType,
+  type InspectEntityEvent,
+  type SelectEntitiesEvent,
+} from '../../../events';
+import { persistentStorage } from '../../../persistent-storage';
+import type { ExplorerRef } from '../../../project';
+import { hasEntity, getSceneId } from '../../../project/selection/references';
 
-import { getEntityType, EntityType } from './get-entity-type'
-import { getSceneIdByPath } from '../../../utils/get-scene-id-by-path'
+import { InspectedEntityContext } from './inspected';
+export { InspectedEntityContext };
 
-export interface InspectedEntity {
-  path?: string[]
-  type?: EntityType
-}
+export const EntitySelectionContext = createContext<ExplorerRef[]>([]);
 
-interface EntityExplorerProviderProps {
-  children: ReactElement | ReactElement[]
-}
-
-export const InspectedEntityContext = React.createContext<InspectedEntity>({})
-
-export interface EntitySelection {
-  paths: string[][]
-}
-
-export const EntitySelectionContext = React.createContext<EntitySelection>({ paths: [] })
-
-// Provider to store selected entity details and sync selection update to avoid issues
-// when entity was deleted but state has not updated yet
-export const EntityExplorerProvider: FC<EntityExplorerProviderProps> = ({
+export function EntityExplorerProvider({
   children,
-}): ReactElement => {
-  const { world } = useContext(EngineContext) as UIContext | undefined ?? {}
-  const store = useStore()
-
-  const [entityData, setEntityData] = useState<InspectedEntity>(() => ({
-    path: getSavedInspectedEntity(store),
-    type: getEntityType(getSavedInspectedEntity(store)),
-  }))
-  const selectedSceneRef = useRef<string | undefined>(getSavedSelectedSceneId(store))
-
-  const [entitySelection, setEntitySelection] = useState<EntitySelection>(() => ({
-    paths: getSavedEntitySelection(store),
-  }))
-
-  const scenes = useConfig('scenes') as SceneConfig[] | undefined
-
-  useEffect(() => {
-    if (world === undefined || scenes === undefined) {
-      return
-    }
-
-    const isDeleted = scenes.every((scene) => scene.id !== selectedSceneRef.current)
-    if (isDeleted) {
-      world.dispatchEvent(EventType.SelectScene, { sceneId: undefined })
-      selectedSceneRef.current = undefined
-      persistentStorage.set('selectedScene', undefined)
-    }
-  }, [world, scenes])
+}: PropsWithChildren): ReactElement {
+  const { world } = useContext(EngineContext) ?? {};
+  const editor = useEditor();
+  const [inspected, setInspected] = useState(() =>
+    getSavedInspectedEntity(editor),
+  );
+  const [selection, setSelection] = useState(() =>
+    getSavedEntitySelection(editor),
+  );
+  const current = useRef({
+    inspected,
+    selection,
+    scene: getSavedSelectedSceneId(editor),
+  });
 
   useEffect(() => {
     if (!world) {
-      return (): void => {}
+      return;
     }
 
-    const handleInspectEntity = (event: InspectEntityEvent): void => {
-      const { path } = event
+    const state = current.current;
 
-      const sceneId = getSceneIdByPath(path)
-      if (sceneId !== undefined && sceneId !== selectedSceneRef.current) {
-        world.dispatchEvent(EventType.SelectScene, { sceneId })
-        selectedSceneRef.current = sceneId
-        persistentStorage.set('selectedScene', sceneId)
+    const inspect = (entity?: ExplorerRef): void => {
+      const sceneId = getSceneId(entity);
+      if (sceneId && sceneId !== state.scene) {
+        state.scene = sceneId;
+        persistentStorage.set('selectedScene', sceneId);
+        world.dispatchEvent(EventType.SelectScene, { sceneId });
       }
 
-      setEntityData({ path, type: getEntityType(path) })
-      world.dispatchEvent(EventType.InspectedEntityChange, { path })
+      state.inspected = entity;
+      setInspected(entity);
+      persistentStorage.set(inspectedKey, entity);
+      world.dispatchEvent(EventType.InspectedEntityChange, { entity });
+    };
 
-      persistentStorage.set('inspectedEntity', path)
-    }
+    const select = (entities: ExplorerRef[]): void => {
+      state.selection = entities;
+      setSelection(entities);
+      persistentStorage.set(selectionKey, entities);
+      world.dispatchEvent(EventType.SelectEntitiesChange, { entities });
+    };
 
-    world.addEventListener(EventType.InspectEntity, handleInspectEntity)
+    const isValid = (ref: ExplorerRef): boolean =>
+      hasEntity(editor.getSnapshot(), ref);
+
+    const handleInspect = ({ entity }: InspectEntityEvent): void =>
+      inspect(entity && isValid(entity) ? entity : undefined);
+
+    const handleSelect = ({ entities }: SelectEntitiesEvent): void =>
+      select(entities.filter(isValid));
+
+    world.addEventListener(EventType.InspectEntity, handleInspect);
+    world.addEventListener(EventType.SelectEntities, handleSelect);
+
+    const unsubscribe = editor.subscribe(() => {
+      if (state.scene && !editor.getSnapshot().scenes.find(state.scene)) {
+        state.scene = undefined;
+        persistentStorage.set('selectedScene', undefined);
+        world.dispatchEvent(EventType.SelectScene, { sceneId: undefined });
+      }
+
+      const remaining = state.selection.filter(isValid);
+      if (remaining.length !== state.selection.length) {
+        select(remaining);
+      }
+
+      if (state.inspected && !isValid(state.inspected)) {
+        inspect(undefined);
+      }
+    });
 
     return (): void => {
-      world.removeEventListener(EventType.InspectEntity, handleInspectEntity)
-    }
-  }, [world])
-
-  useEffect(() => {
-    if (!world) {
-      return (): void => {}
-    }
-
-    const handleSelectEntities = (event: SelectEntitiesEvent): void => {
-      setEntitySelection({ paths: event.paths })
-      persistentStorage.set('entitySelection', event.paths)
-
-      world.dispatchEvent(EventType.SelectEntitiesChange, { paths: event.paths })
-    }
-
-    world.addEventListener(EventType.SelectEntities, handleSelectEntities)
-
-    return (): void => {
-      world.removeEventListener(EventType.SelectEntities, handleSelectEntities)
-    }
-  }, [world])
-
-  useEffect(() => {
-    if (world === undefined) {
-      return (): void => {}
-    }
-
-    const unsubscribe = store.subscribe((updatedPath) => {
-      const newSelection = entitySelection.paths.filter((path) => {
-        if (!includesArray(path, updatedPath)) {
-          return true
-        }
-        return store.get(path) !== undefined
-      })
-
-      if (entitySelection.paths.length !== newSelection.length) {
-        setEntitySelection({ paths: newSelection })
-        world.dispatchEvent(EventType.SelectEntitiesChange, { paths: newSelection })
-        persistentStorage.set('entitySelection', newSelection)
-      }
-
-      const { path } = entityData
-      if (!path || !includesArray(path, updatedPath)) {
-        return
-      }
-
-      if (store.get(path) === undefined) {
-        const newPath = newSelection.at(-1)
-        setEntityData({ path: newPath, type: getEntityType(newPath) })
-        world.dispatchEvent(EventType.InspectedEntityChange, { path: newPath })
-        persistentStorage.set('inspectedEntity', newPath)
-      }
-    })
-
-    return (): void => {
-      unsubscribe()
-    }
-  }, [world, store, entitySelection, entityData.path])
+      unsubscribe();
+      world.removeEventListener(EventType.InspectEntity, handleInspect);
+      world.removeEventListener(EventType.SelectEntities, handleSelect);
+    };
+  }, [editor, world]);
 
   return (
-    <EntitySelectionContext.Provider value={entitySelection}>
-      <InspectedEntityContext.Provider value={entityData}>
+    <EntitySelectionContext.Provider value={selection}>
+      <InspectedEntityContext.Provider value={inspected}>
         {children}
       </InspectedEntityContext.Provider>
     </EntitySelectionContext.Provider>
-  )
+  );
 }

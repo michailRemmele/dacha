@@ -5,19 +5,12 @@ jest.mock('../../../../../../../hooks', () => ({
 }));
 jest.mock('../../..', () => ({
   Widget: ({
-    path,
-    context,
+    fields,
   }: {
-    path: string[];
-    context?: Record<string, unknown>;
+    fields: import('../../../../../../../../project/fields').Fields;
   }): React.ReactElement => (
-    <div data-testid="options" data-path={path.join('/')}>
-      {JSON.stringify(context)}
-    </div>
+    <div data-testid="options">{JSON.stringify(fields.context)}</div>
   ),
-}));
-jest.mock('../../../../custom-widget', () => ({
-  CustomWidget: (): null => null,
 }));
 jest.mock('../../../../section', () => ({
   Section: (props: {
@@ -83,6 +76,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+import { createFields } from '../../../../../../../../project/fields';
 import { ScriptField, type ScriptFieldProps } from '..';
 import { WidgetFieldContext } from '../../../widget-field-context';
 
@@ -99,24 +93,32 @@ const setSchemas = (value: Record<string, unknown>): void => {
 
 const renderField = (
   props: Partial<ScriptFieldProps>,
-  fieldPath: string[],
+  name: string,
   data: Record<string, unknown> = {},
 ): Rendered => {
   const onChange = jest.fn();
   const onAccept = jest.fn();
-  const element = (next: Partial<ScriptFieldProps>): React.ReactElement => (
-    <WidgetFieldContext.Provider
-      value={{ path: fieldPath.slice(0, -1), fieldPath, data }}
-    >
-      <ScriptField
-        label="Label"
-        kind="behavior"
-        onChange={onChange}
-        onAccept={onAccept}
-        {...next}
-      />
-    </WidgetFieldContext.Provider>
-  );
+  const element = (next: Partial<ScriptFieldProps>): React.ReactElement => {
+    const fields = createFields(
+      { values: { [name]: next.value } },
+      { kind: 'system', name: 'Test' },
+      {},
+      jest.fn(),
+    );
+    return (
+      <WidgetFieldContext.Provider
+        value={{ field: fields.get(name), fields, name, data }}
+      >
+        <ScriptField
+          label="Label"
+          kind="behavior"
+          onChange={onChange}
+          onAccept={onAccept}
+          {...next}
+        />
+      </WidgetFieldContext.Provider>
+    );
+  };
   const { rerender } = render(element(props));
   return {
     onChange,
@@ -133,17 +135,17 @@ beforeEach(() => {
   Object.defineProperty(window, 'electron', {
     writable: true,
     value: {
-      getEditorConfig: () => ({ formatWidgetNames: true }),
+      getWorkbenchConfig: () => ({ formatWidgetNames: true }),
       createBehavior: jest.fn(),
     },
   });
 });
 
 describe('ScriptField, single', () => {
-  const fieldPath = ['mesh', 'material'];
+  const fieldName = 'material';
 
   it('commits the chosen class with its initial options', () => {
-    const { onChange, onAccept } = renderField({ kind: 'shader' }, fieldPath);
+    const { onChange, onAccept } = renderField({ kind: 'shader' }, fieldName);
     fireEvent.click(screen.getByText('pick Patrol'));
     expect(onChange).toHaveBeenCalledWith({
       name: 'Patrol',
@@ -152,24 +154,23 @@ describe('ScriptField, single', () => {
     expect(onAccept).toHaveBeenCalled();
   });
 
-  it('commits no value when "none" is chosen', () => {
+  it('commits null when "none" is chosen', () => {
     const { onChange, onAccept } = renderField(
       { kind: 'shader', value: { name: 'Patrol', options: {} } },
-      fieldPath,
+      fieldName,
     );
     fireEvent.click(screen.getByText('pick none'));
-    expect(onChange).toHaveBeenCalledWith(undefined);
+    expect(onChange).toHaveBeenCalledWith(null);
     expect(onAccept).toHaveBeenCalled();
   });
 
-  it('edits the options of the chosen class under the field path', () => {
+  it('edits the options of the chosen class with context', () => {
     const { rerender } = renderField(
       { kind: 'shader', value: { name: 'Patrol', options: {} } },
-      fieldPath,
+      fieldName,
       { a: 1 },
     );
     const options = screen.getByTestId('options');
-    expect(options).toHaveAttribute('data-path', 'mesh/material/options');
     expect(options).toHaveTextContent('{"a":1}');
 
     rerender({ kind: 'shader', value: { name: 'Gone', options: {} } });
@@ -178,13 +179,13 @@ describe('ScriptField, single', () => {
 });
 
 describe('ScriptField, list', () => {
-  const fieldPath = ['actor', 'list'];
+  const fieldName = 'list';
   const patrol = { id: 'b1', name: 'Patrol', options: {} };
 
   it('commits the list with a new entry', () => {
     const { onChange, onAccept } = renderField(
       { multiple: true, value: [patrol] },
-      fieldPath,
+      fieldName,
     );
     fireEvent.click(screen.getByText('add Wave'));
     expect(onChange).toHaveBeenCalledWith([
@@ -195,7 +196,7 @@ describe('ScriptField, list', () => {
   });
 
   it('starts from an empty list when there is no value', () => {
-    const { onChange } = renderField({ multiple: true }, fieldPath);
+    const { onChange } = renderField({ multiple: true }, fieldName);
     fireEvent.click(screen.getByText('add Patrol'));
     expect(onChange).toHaveBeenCalledWith([
       { id: 'new-id', name: 'Patrol', options: { speed: 1 } },
@@ -205,7 +206,7 @@ describe('ScriptField, list', () => {
   it('offers a class already in the list again unless the list is unique', () => {
     const { rerender } = renderField(
       { multiple: true, value: [patrol] },
-      fieldPath,
+      fieldName,
     );
     expect(screen.getByText('add Patrol')).toBeInTheDocument();
 
@@ -218,28 +219,27 @@ describe('ScriptField, list', () => {
     const gone = { id: 'b2', name: 'Gone', options: {} };
     const { onChange } = renderField(
       { multiple: true, value: [patrol, gone] },
-      fieldPath,
+      fieldName,
     );
     expect(screen.getByText('scriptField.noSchema.title')).toBeInTheDocument();
     fireEvent.click(screen.getByText('delete Gone'));
     expect(onChange).toHaveBeenCalledWith([patrol]);
   });
 
-  it('edits the options of each entry under its own path', () => {
+  it('edits the options of each entry with context', () => {
     renderField(
       { multiple: true, sortable: true, value: [patrol] },
-      fieldPath,
+      fieldName,
       { a: 1 },
     );
     const options = screen.getByTestId('options');
-    expect(options).toHaveAttribute('data-path', 'actor/list/id:b1/options');
     expect(options).toHaveTextContent('{"a":1}');
   });
 
   it('shows drag handles only on sortable lists', () => {
     const { rerender } = renderField(
       { multiple: true, value: [patrol] },
-      fieldPath,
+      fieldName,
     );
     expect(screen.queryByTestId('script-entry-handle')).not.toBeInTheDocument();
 
@@ -248,13 +248,13 @@ describe('ScriptField, list', () => {
   });
 
   it('shows the field label', () => {
-    renderField({ multiple: true, label: 'Filter Effects' }, fieldPath);
+    renderField({ multiple: true, label: 'Filter Effects' }, fieldName);
     expect(screen.getByText('Filter Effects')).toBeInTheDocument();
   });
 
   it('labels the add picker from the kind', () => {
     const t = jest.requireMock('react-i18next').mockT as jest.Mock;
-    renderField({ multiple: true, kind: 'filterEffect' }, fieldPath);
+    renderField({ multiple: true, kind: 'filterEffect' }, fieldName);
     expect(t).toHaveBeenCalledWith('scriptField.add', {
       name: 'Filter Effect',
     });

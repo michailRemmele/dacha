@@ -105,12 +105,8 @@ the values live. A component's fields belong to one actor and are edited in the 
 A system's settings belong to the whole game and are edited under
 [systems & global options](/editor/systems-and-options/).
 
-:::caution
-The engine merges your options first and its own fields second. A setting named `scene`,
-`world`, `time`, `assets`, `actorSpawner`, `globalOptions` or
-`templateCollection` is overwritten before your constructor runs. Give settings names of
-their own.
-:::
+When naming your settings, avoid `world`, `time`, `assets`, `templates` and
+`globalOptions`. Scene systems also reserve `scene`.
 
 ## Dependencies from game code
 

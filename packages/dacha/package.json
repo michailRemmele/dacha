@@ -19,6 +19,9 @@
       "import": "./build/contrib/systems/renderer/exports.js",
       "types": "./build/contrib/systems/renderer/exports.d.ts"
     },
+    "./animation": {
+      "types": "./build/contrib/systems/animator/types.d.ts"
+    },
     "./physics": {
       "types": "./build/contrib/systems/physics-system/types.d.ts"
     }

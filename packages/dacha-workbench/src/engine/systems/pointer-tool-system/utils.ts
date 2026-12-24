@@ -8,34 +8,12 @@ import {
 } from 'dacha';
 import { type Bounds } from 'dacha/renderer';
 
+import type { ExplorerRef } from '../../../project';
 import { Technical } from '../../components';
 import { DebugVisualizerAPI } from '../../systems';
-import { getIdByPath } from '../../../utils/get-id-by-path';
 
 import type { SelectionArea } from './types';
-import {
-  SCENE_PATH_LEGTH,
-  FRAME_STROKE_WIDTH,
-  AREA_STROKE_WIDTH,
-} from './consts';
-
-const accumulatePath = (actor: Actor, path: string[]): void => {
-  path.unshift(`id:${actor.id}`);
-
-  if (actor.parent instanceof Actor) {
-    path.unshift('children');
-    accumulatePath(actor.parent, path);
-  }
-};
-
-export const buildActorPath = (actor: Actor, sceneId: string): string[] => {
-  const path: string[] = [];
-
-  accumulatePath(actor, path);
-  path.unshift('scenes', `id:${sceneId}`, 'actors');
-
-  return path;
-};
+import { FRAME_STROKE_WIDTH, AREA_STROKE_WIDTH } from './consts';
 
 export const updateFrameSize = (
   frame: Actor,
@@ -70,29 +48,18 @@ export const updateAreaSize = (
   shape.strokeWidth = AREA_STROKE_WIDTH / zoom;
 };
 
-export const getActorIdByPath = (
-  path: string[],
-  currentSceneId: string | undefined,
-): string | undefined => {
-  if (!currentSceneId) {
-    return undefined;
-  }
-
+export function selectedActorId(
+  entity: ExplorerRef,
+  sceneId?: string,
+): string | undefined {
   if (
-    path !== undefined &&
-    path[0] === 'scenes' &&
-    path.length > SCENE_PATH_LEGTH
+    entity.kind === 'actor' &&
+    entity.ref.context.kind === 'scene' &&
+    entity.ref.context.id === sceneId
   ) {
-    const sceneId = getIdByPath([path[1]]);
-
-    if (sceneId !== currentSceneId) {
-      return undefined;
-    }
-
-    return getIdByPath(path);
+    return entity.ref.id;
   }
-  return undefined;
-};
+}
 
 const findSelectableActor = (actor: Actor): Actor | undefined => {
   const technical = actor.getComponent(Technical);

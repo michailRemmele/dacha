@@ -1,70 +1,50 @@
-jest.mock('../../../../../hooks', () => {
-  const { useConfig } = jest.requireActual('../../../../../hooks/use-config');
-  const { useCommander } = jest.requireActual(
-    '../../../../../hooks/use-commander',
-  );
-  return { useConfig, useCommander };
-});
-
 jest.mock('../../../../../providers', () => ({
-  ...jest.requireActual('../../../../../providers/command-provider'),
   SchemasContext: jest.requireActual('react').createContext({}),
 }));
 
-import React, { FC } from 'react';
+import type { FC } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { InputField } from '..';
 import { NumberInput } from '../../number-input';
 import { fieldValueValidators } from '../../widget/field-value-validators';
-import { CommandContext } from '../../../../../providers';
-import { CommanderStore } from '../../../../../../store';
-import type { Data } from '../../../../../../store';
-import { ROOT_SCOPE } from '../../../../../../consts/scopes';
-
-const isFiniteNumber = (value: unknown): boolean =>
-  typeof value === 'number' && Number.isFinite(value);
+import { useFields } from '../../../hooks/use-fields';
+import { EditorContext } from '../../../../../providers/editor-provider/editor-provider';
+import type { Editor } from '../../../../../../editor';
+import { createTestEditor } from '../../../../../../editor/tests/create-test-editor';
 
 const Harness: FC<{
-  store: CommanderStore;
+  editor: Editor;
   validate?: (value: unknown) => boolean;
-}> = ({ store, validate }) => {
-  const context = React.useMemo(
-    () => ({
-      store,
-      activeScope: ROOT_SCOPE,
-      setActiveScope: (): void => void 0,
-    }),
-    [store],
-  );
+}> = ({ editor, validate }) => (
+  <EditorContext.Provider value={editor}>
+    <Controls validate={validate} />
+  </EditorContext.Provider>
+);
 
-  return (
-    <CommandContext.Provider value={context}>
-      <InputField
-        path={['collider', 'radius']}
-        component={NumberInput}
-        validate={validate}
-      />
-    </CommandContext.Provider>
-  );
+const Controls: FC<{ validate?: (value: unknown) => boolean }> = ({
+  validate,
+}) => {
+  const fields = useFields({ kind: 'system', name: 'Collider' }, {});
+  return fields ? (
+    <InputField
+      field={fields.get('radius')}
+      component={NumberInput}
+      validate={validate}
+    />
+  ) : null;
 };
 
-const createStore = (): CommanderStore => {
-  const data: Data = {
-    collider: {
-      radius: 5,
-    },
-  };
-  return new CommanderStore(data);
-};
+const createEditor = (): Editor =>
+  createTestEditor({ systems: [{ name: 'Collider', options: { radius: 5 } }] });
 
 describe('InputField', () => {
   it('reverts to the committed value when input is cleared and blurred', () => {
-    const store = createStore();
-    const dispatchSpy = jest.spyOn(store, 'dispatch');
+    const editor = createEditor();
+    const before = editor.getSnapshot();
 
-    render(<Harness store={store} validate={isFiniteNumber} />);
+    render(<Harness editor={editor} validate={fieldValueValidators.number} />);
 
     const input = screen.getByRole('spinbutton') as HTMLInputElement;
     expect(input.value).toBe('5');
@@ -73,17 +53,13 @@ describe('InputField', () => {
     fireEvent.blur(input);
 
     expect(input.value).toBe('5');
-    expect(store.get(['collider', 'radius'])).toBe(5);
-    expect(dispatchSpy).not.toHaveBeenCalled();
-
-    store.undo({ scope: ROOT_SCOPE });
-    expect(store.get(['collider', 'radius'])).toBe(5);
+    expect(editor.getSnapshot()).toBe(before);
   });
 
   it('commits normally for a valid new value', () => {
-    const store = createStore();
+    const editor = createEditor();
 
-    render(<Harness store={store} validate={isFiniteNumber} />);
+    render(<Harness editor={editor} validate={fieldValueValidators.number} />);
 
     const input = screen.getByRole('spinbutton') as HTMLInputElement;
 
@@ -91,30 +67,20 @@ describe('InputField', () => {
     fireEvent.blur(input);
 
     expect(input.value).toBe('7');
-    expect(store.get(['collider', 'radius'])).toBe(7);
+    expect(editor.getSnapshot().systems.get('Collider').options.radius).toBe(7);
   });
 
-  it('commits null when no validator is wired, which is why call sites must pass one', () => {
-    const store = createStore();
+  it('accepts an explicit null for a nullable field', () => {
+    const editor = createEditor();
 
-    render(<Harness store={store} />);
+    render(<Harness editor={editor} />);
 
     const input = screen.getByRole('spinbutton') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.blur(input);
 
-    expect(store.get(['collider', 'radius'])).toBeNull();
-  });
-
-  it('reverts instead of committing null when wired with the shared fieldValueValidators', () => {
-    const store = createStore();
-
-    render(<Harness store={store} validate={fieldValueValidators.number} />);
-
-    const input = screen.getByRole('spinbutton') as HTMLInputElement;
-    fireEvent.change(input, { target: { value: '' } });
-    fireEvent.blur(input);
-
-    expect(store.get(['collider', 'radius'])).toBe(5);
+    expect(
+      editor.getSnapshot().systems.get('Collider').options.radius,
+    ).toBeNull();
   });
 });

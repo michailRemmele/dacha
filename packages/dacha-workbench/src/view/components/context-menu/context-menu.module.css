@@ -1,0 +1,5 @@
+/* Each submenu opens in a separate popup, above or below its trigger. */
+.menu [role='menu'] {
+  max-height: 48vh;
+  overflow-y: auto;
+}

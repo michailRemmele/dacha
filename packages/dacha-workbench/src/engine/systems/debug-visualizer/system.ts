@@ -7,7 +7,10 @@ import {
 } from 'dacha/events';
 
 import { Technical } from '../../components';
-import { persistentStorage } from '../../../persistent-storage';
+import {
+  isDebugLayerEnabled,
+  setDebugLayerEnabled,
+} from '../../../utils/debug-layers';
 
 import { DebugVisualizerAPI } from './api';
 import { modules } from './modules';
@@ -37,18 +40,13 @@ export class DebugVisualizer extends SceneSystem {
     this.debugActorMap = new Map();
 
     modules.forEach((module) => {
-      const isModuleEnabled = persistentStorage.get(
-        `canvas.debugVisualizer.layers.${module.id}`,
-        false,
-      );
-
-      if (isModuleEnabled) {
+      if (isDebugLayerEnabled(module.id)) {
         this.debugActorMap.set(module, new Map<Actor, Actor | null>());
       }
     });
 
     window.electron.onToggleDebugLayer((id, enabled) => {
-      persistentStorage.set(`canvas.debugVisualizer.layers.${id}`, enabled);
+      setDebugLayerEnabled(id, enabled);
 
       const module = modules.find((entry) => entry.id === id);
       if (!module) {

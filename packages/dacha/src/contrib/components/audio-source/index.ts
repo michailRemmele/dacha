@@ -7,18 +7,13 @@ import {
 import type { AudioGroup } from '../../systems/audio-system/types';
 
 const MASTER_GROUP = 'master';
-const AUDIO_GROUPS_PATH = [
-  'globalOptions',
-  'name:audioGroups',
-  'options',
-  'groups',
-];
 
-const groupOptions: GetFieldOptionsFn = (getState) => [
+const groupOptions: GetFieldOptionsFn = ({ globalOptions }) => [
   MASTER_GROUP,
-  ...((getState(AUDIO_GROUPS_PATH) as AudioGroup[] | undefined) ?? []).map(
-    (group) => group.name,
-  ),
+  ...(
+    (globalOptions.audioGroups?.groups as readonly AudioGroup[] | undefined) ??
+    []
+  ).map((group) => group.name),
 ];
 
 /**

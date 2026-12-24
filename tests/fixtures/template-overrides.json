@@ -1,0 +1,121 @@
+{
+  "startSceneId": "village",
+  "systems": [],
+  "assets": [],
+  "globalOptions": [],
+  "scenes": [
+    {
+      "id": "village",
+      "name": "Village",
+      "actors": [
+        {
+          "id": "house-1",
+          "name": "First house",
+          "templateId": "lit-house",
+          "overrides": {
+            "": { "components": { "Transform": { "offset": { "x": 12, "y": 34 } } } },
+            "n-torch/n-fire": {
+              "components": { "Sprite": { "color": "#00ff00" } },
+              "addedChildren": [
+                {
+                  "id": "scene-torch",
+                  "name": "Scene torch",
+                  "templateId": "torch",
+                  "overrides": {}
+                }
+              ]
+            },
+            "n-side-torch/n-fire": {
+              "components": { "Sprite": { "opacity": 0.5 } }
+            }
+          }
+        },
+        {
+          "id": "house-2",
+          "name": "Second house",
+          "templateId": "lit-house",
+          "overrides": {}
+        }
+      ]
+    }
+  ],
+  "templates": [
+    {
+      "id": "lit-house",
+      "name": "Lit house",
+      "templateId": "house",
+      "overrides": {
+        "n-torch/n-fire": {
+          "name": "Variant flame",
+          "components": { "Sprite": { "color": "#ff0000" } },
+          "removedComponents": ["AudioSource"],
+          "addedChildren": [
+            {
+              "id": "n-side-torch",
+              "name": "Side torch",
+              "templateId": "torch",
+              "overrides": {}
+            }
+          ]
+        },
+        "n-torch/n-smoke": { "removed": true }
+      }
+    },
+    {
+      "id": "house",
+      "name": "House",
+      "components": [],
+      "children": [
+        {
+          "id": "n-stand",
+          "name": "Stand",
+          "components": [],
+          "children": [
+            {
+              "id": "n-torch",
+              "name": "Main torch",
+              "templateId": "torch",
+              "overrides": {
+                "n-fire": {
+                  "components": { "Sprite": { "color": "#0000ff" } }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "torch",
+      "name": "Torch",
+      "components": [],
+      "children": [
+        {
+          "id": "n-burner",
+          "name": "Burner",
+          "components": [],
+          "children": [
+            {
+              "id": "n-fire",
+              "name": "Flame",
+              "components": [
+                {
+                  "name": "Sprite",
+                  "config": { "sortOffset": { "x": 0, "y": 0 } }
+                },
+                { "name": "AudioSource", "config": {} }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "n-smoke",
+          "name": "Smoke",
+          "components": [],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

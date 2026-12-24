@@ -1,8 +1,8 @@
-import type { AssetConfig } from 'dacha';
+import type { AssetDefinition } from 'dacha';
 
 import { AssetsWatcher } from '../assets-watcher';
 
-const texture = (id: string, src: string): AssetConfig => ({
+const texture = (id: string, src: string): AssetDefinition => ({
   id,
   name: id,
   kind: 'texture',
@@ -10,47 +10,29 @@ const texture = (id: string, src: string): AssetConfig => ({
 });
 
 type AssetsMock = Record<
-  'register' | 'unregister' | 'hasKind' | 'acquire',
+  'register' | 'unregister' | 'hasKind' | 'acquire' | 'release',
   jest.Mock
 >;
 
 const createAssets = (): AssetsMock => ({
+  release: jest.fn(),
   register: jest.fn(),
   unregister: jest.fn(),
   hasKind: jest.fn((kind: string) => kind === 'texture'),
   acquire: jest.fn(() => Promise.resolve()),
 });
 
-interface StoreMock {
-  get: jest.Mock;
-  put: (configs: AssetConfig[]) => void;
-}
-
-// Stands for the project store: `put` replaces the `assets` section.
-const createStore = (configs: AssetConfig[]): StoreMock => {
-  let current = configs;
-  return {
-    get: jest.fn(() => current),
-    put: (next: AssetConfig[]): void => {
-      current = next;
-    },
-  };
-};
-
 describe('AssetsWatcher', () => {
   it('registers known kinds on creation and skips unknown ones', () => {
     const assets = createAssets();
-    const tileset: AssetConfig = {
+    const tileset: AssetDefinition = {
       id: 'x',
       name: 'x',
       kind: 'tileset',
       data: {},
     };
 
-    new AssetsWatcher({
-      store: createStore([texture('a', 'a.png'), tileset]),
-      assets,
-    });
+    new AssetsWatcher(assets).sync([texture('a', 'a.png'), tileset]);
 
     expect(assets.register).toHaveBeenCalledTimes(1);
     expect(assets.register).toHaveBeenCalledWith(texture('a', 'a.png'));
@@ -58,11 +40,11 @@ describe('AssetsWatcher', () => {
 
   it('ignores changes outside the assets section', () => {
     const assets = createAssets();
-    const store = createStore([texture('a', 'a.png')]);
-    const watcher = new AssetsWatcher({ store, assets });
-    store.put([]);
-
-    watcher.handle(['scenes', 'id:s']);
+    const configs = [texture('a', 'a.png')];
+    const watcher = new AssetsWatcher(assets);
+    watcher.sync(configs);
+    watcher.sync(configs);
+    expect(assets.acquire).toHaveBeenCalledTimes(1);
 
     expect(assets.unregister).not.toHaveBeenCalled();
   });
@@ -70,13 +52,12 @@ describe('AssetsWatcher', () => {
   it('registers again only configs that changed by reference', () => {
     const assets = createAssets();
     const a = texture('a', 'a.png');
-    const store = createStore([a, texture('b', 'b.png')]);
-    const watcher = new AssetsWatcher({ store, assets });
+    const watcher = new AssetsWatcher(assets);
+    watcher.sync([a, texture('b', 'b.png')]);
     assets.register.mockClear();
 
     const changed = texture('b', 'c.png');
-    store.put([a, changed]);
-    watcher.handle(['assets', 'id:b', 'data', 'src']);
+    watcher.sync([a, changed]);
 
     expect(assets.register).toHaveBeenCalledTimes(1);
     expect(assets.register).toHaveBeenCalledWith(changed);
@@ -84,11 +65,10 @@ describe('AssetsWatcher', () => {
 
   it('unregisters removed assets it registered and nothing else', () => {
     const assets = createAssets();
-    const store = createStore([texture('a', 'a.png')]);
-    const watcher = new AssetsWatcher({ store, assets });
+    const watcher = new AssetsWatcher(assets);
+    watcher.sync([texture('a', 'a.png')]);
 
-    store.put([]);
-    watcher.handle(['assets']);
+    watcher.sync([]);
 
     expect(assets.unregister).toHaveBeenCalledTimes(1);
     expect(assets.unregister).toHaveBeenCalledWith('a');
@@ -96,14 +76,13 @@ describe('AssetsWatcher', () => {
 
   it('acquires the full set as one owner on every change', () => {
     const assets = createAssets();
-    const store = createStore([texture('a', 'a.png'), texture('b', 'b.png')]);
-    const watcher = new AssetsWatcher({ store, assets });
+    const watcher = new AssetsWatcher(assets);
+    watcher.sync([texture('a', 'a.png'), texture('b', 'b.png')]);
     expect(assets.acquire).toHaveBeenCalledWith(watcher, {
       assets: ['a', 'b'],
     });
 
-    store.put([texture('a', 'c.png')]);
-    watcher.handle(['assets']);
+    watcher.sync([texture('a', 'c.png')]);
 
     expect(assets.acquire).toHaveBeenCalledTimes(2);
     expect(assets.acquire).toHaveBeenLastCalledWith(watcher, { assets: ['a'] });

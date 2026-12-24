@@ -1,3 +1,16 @@
+import type {
+  GameDefinition,
+  Scene,
+  ComponentConfig,
+  BehaviorConfig,
+} from '../../index';
+import fixture from '../../../../../tests/fixtures/template-overrides.json';
+import {
+  Transform,
+  Sprite,
+  AudioSource,
+  Behaviors,
+} from '../../contrib/components';
 import { Engine } from '../engine';
 import { Asset, MediaAsset } from '../asset';
 import type { Assets } from '../asset';
@@ -5,7 +18,6 @@ import { WorldSystem } from '../system';
 import type { WorldSystemOptions } from '../system';
 import { DefineAsset, DefineBehavior, DefineField } from '../decorators';
 import { Texture } from '../../contrib/assets';
-import { Behaviors } from '../../contrib/components';
 import {
   Behavior,
   BehaviorSystem,
@@ -33,6 +45,7 @@ class Sound extends MediaAsset<string> {
 @DefineBehavior({ name: 'Shoot' })
 class Shoot extends Behavior {
   @DefineField({ type: 'asset', kind: 'sound' }) sound!: string;
+  @DefineField({ type: 'template' }) projectile!: string;
 }
 
 describe('Engine', () => {
@@ -54,9 +67,70 @@ describe('Engine', () => {
     global.cancelAnimationFrame = originalCancelAnimationFrame;
   });
 
+  it('builds and reopens a scene and spawns independent variants from its template registry', async () => {
+    let entered: Scene;
+    class Probe extends WorldSystem {
+      static systemName = 'Probe';
+      onSceneEnter(scene: Scene): void {
+        entered = scene;
+      }
+    }
+    const game: GameDefinition = {
+      ...fixture,
+      systems: [{ name: 'Probe', options: {} }],
+    };
+    const engine = new Engine({
+      game,
+      systems: [Probe],
+      components: [Sprite, AudioSource],
+      assets: [],
+    });
+    await engine.play();
+    try {
+      const first = entered!.findChildById('house-1/n-torch/n-fire')!;
+      expect(first.getComponent(Sprite).color).toBe('#00ff00');
+      expect(
+        entered!.findChildById('house-2/n-torch/n-fire')!.getComponent(Sprite)
+          .color,
+      ).toBe('#ff0000');
+      expect(
+        entered!.findChildById('house-1')!.getComponent(Transform).local
+          .position,
+      ).toMatchObject({ x: 12, y: 34 });
+      const { templates } = entered!;
+      expect(templates.has('n-fire')).toBe(false);
+      const a = templates.spawn('lit-house');
+      const b = templates.spawn('lit-house');
+      expect(a.id).not.toBe(b.id);
+      expect(a.parent).toBeNull();
+      expect(a.findChildById(`${a.id}/n-torch/n-fire`)).toBeDefined();
+      expect(b.findChildById(`${b.id}/n-torch/n-fire`)).toBeDefined();
+      engine.stop();
+      await engine.play();
+      const reopened = entered!.findChildById(first.id);
+      expect(reopened).toBeDefined();
+      expect(reopened).not.toBe(first);
+    } finally {
+      engine.stop();
+    }
+  });
+
+  it('rejects a game without a start scene', async () => {
+    const engine = new Engine({
+      game: { ...fixture, startSceneId: null },
+      systems: [],
+      components: [],
+      assets: [],
+    });
+
+    await expect(engine.play()).rejects.toThrow(
+      "Can't start the engine without starting scene. Please specify start scene id.",
+    );
+  });
+
   it('throws if an asset class is missing assetName', async () => {
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [],
         templates: [],
         systems: [],
@@ -74,9 +148,9 @@ describe('Engine', () => {
     );
   });
 
-  it('registers config asset records into the registry handed to systems', async () => {
+  it('registers game asset records into the registry handed to systems', async () => {
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [{ id: 'scene-1', name: 'Scene 1', actors: [] }],
         templates: [],
         systems: [{ name: 'assets-capturing-system', options: {} }],
@@ -120,7 +194,7 @@ describe('Engine', () => {
 
     const dependencies = { value: 1 };
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [{ id: 'scene-1', name: 'Scene 1', actors: [] }],
         templates: [],
         systems: [{ name: 'dependencies-capturing-system', options: {} }],
@@ -140,9 +214,92 @@ describe('Engine', () => {
     engine.stop();
   });
 
+  it('loads only effective sounds, including a template referenced by an overridden behavior', async () => {
+    const list = (sound: string, projectile = ''): BehaviorConfig[] => [
+      { id: 'shot', name: 'Shoot', options: { sound, projectile } },
+    ];
+    const sounds = (sound: string): ComponentConfig[] => [
+      { name: 'Behaviors', config: { list: list(sound) } },
+    ];
+    const engine = new Engine({
+      game: {
+        scenes: [
+          {
+            id: 'level',
+            name: 'Level',
+            actors: [
+              {
+                id: 'placed',
+                name: 'Turret',
+                templateId: 'turret',
+                overrides: {
+                  '': {
+                    components: {
+                      Behaviors: { list: list('replacement', 'bullet') },
+                    },
+                  },
+                  silenced: { removed: true },
+                },
+              },
+            ],
+          },
+        ],
+        templates: [
+          {
+            id: 'turret',
+            name: 'Turret',
+            components: sounds('original'),
+            children: [
+              {
+                id: 'silenced',
+                name: 'Silenced',
+                components: sounds('removed'),
+                children: [],
+              },
+            ],
+          },
+          {
+            id: 'bullet',
+            name: 'Bullet',
+            components: sounds('impact'),
+            children: [],
+          },
+        ],
+        systems: [{ name: AssetsCapturingSystem.systemName, options: {} }],
+        assets: ['original', 'replacement', 'impact', 'removed'].map((id) => ({
+          id,
+          name: id,
+          kind: 'sound',
+          data: {},
+        })),
+        startSceneId: 'level',
+        globalOptions: [],
+      },
+      systems: [
+        AssetsCapturingSystem,
+        BehaviorSystem.with({ behaviors: [Shoot] }),
+      ],
+      components: [Behaviors],
+      assets: [Sound],
+    });
+    await engine.play();
+    try {
+      expect(capturedAssets!.get(Sound, 'replacement')!.resource).toBe(
+        'buffer-replacement',
+      );
+      expect(capturedAssets!.get(Sound, 'impact')!.resource).toBe(
+        'buffer-impact',
+      );
+      expect(capturedAssets!.get(Sound, 'original')!.resource).toBeUndefined();
+      expect(capturedAssets!.get(Sound, 'removed')!.resource).toBeUndefined();
+    } finally {
+      engine.stop();
+    }
+  });
+
   it('loads assets referenced by scripts passed to a system with with()', async () => {
     const engine = new Engine({
-      config: {
+      game: {
         scenes: [
           {
             id: 'scene-1',
@@ -156,7 +313,9 @@ describe('Engine', () => {
                   {
                     name: 'Behaviors',
                     config: {
-                      list: [{ id: '1', name: 'Shoot', options: { sound: 's1' } }],
+                      list: [
+                        { id: '1', name: 'Shoot', options: { sound: 's1' } },
+                      ],
                     },
                   },
                 ],

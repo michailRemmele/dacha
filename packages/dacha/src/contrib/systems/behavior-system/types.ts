@@ -1,4 +1,5 @@
-import type { Actor, ActorSpawner } from '../../../engine/actor';
+import type { Templates } from '../../../engine/template';
+import type { Actor } from '../../../engine/actor';
 import type { World } from '../../../engine/world';
 import type { Scene } from '../../../engine/scene';
 import type { Time } from '../../../engine/time';
@@ -18,8 +19,8 @@ export interface BehaviorOptions {
   scene: Scene;
   /** Actor that the behavior is applied to */
   actor: Actor;
-  /** Utility class for creating new actors */
-  actorSpawner: ActorSpawner;
+  /** Project templates for looking up definitions and spawning actors */
+  templates: Templates;
   /** Registry of project assets */
   assets: Assets;
   /** Global game options */

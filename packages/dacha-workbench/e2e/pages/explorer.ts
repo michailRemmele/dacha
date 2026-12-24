@@ -29,11 +29,28 @@ export class Explorer {
       .filter({ has: this.window.getByText(title, { exact: true }) });
   }
 
+  /** The center of a deeply nested row can land on its indentation. */
+  nodeTitle(title: string): Locator {
+    return this.nodes(title).getByTestId('explorer-tree-node-title');
+  }
+
   /** The titles of the selected nodes. */
   selectedNodes(): Locator {
     return this.window.locator(
       '[data-testid="explorer-tree-node-title"][data-selected="true"]',
     );
+  }
+
+  async dragInto(source: Locator, parent: Locator): Promise<void> {
+    const row = await parent.boundingBox();
+    if (!row) {
+      throw new Error('Expected a visible destination row');
+    }
+    // Ant Tree interprets a rightward drag as nesting inside a collapsed row.
+    await source.dragTo(parent, {
+      sourcePosition: { x: 8, y: row.height / 2 },
+      targetPosition: { x: row.width - 8, y: row.height * 0.65 },
+    });
   }
 
   async expand(title: string): Promise<void> {
@@ -48,14 +65,25 @@ export class Explorer {
     title: string,
     { add = false }: SelectOptions = {},
   ): Promise<void> {
-    const node = this.nodes(title);
+    const node = this.nodeTitle(title);
     await node.click({ modifiers: add ? [MULTI_SELECT_MODIFIER] : [] });
 
     if (!add) {
-      await expect(
-        node.getByTestId('explorer-tree-node-title'),
-      ).toHaveAttribute('data-selected', 'true');
+      await expect(node).toHaveAttribute('data-selected', 'true');
     }
+  }
+
+  /** Opens each ancestor and selects the last node once the tree has expanded. */
+  async selectBranch(branch: string[]): Promise<void> {
+    for (const [index, ancestor] of branch.slice(0, -1).entries()) {
+      await expect(async () => {
+        await this.expand(ancestor);
+        await expect(this.nodes(branch[index + 1])).toBeVisible({
+          timeout: 800,
+        });
+      }).toPass({ timeout: 6000 });
+    }
+    await this.select(branch[branch.length - 1]);
   }
 
   /** Expands the node and selects it. */
@@ -67,7 +95,7 @@ export class Explorer {
   /** Adds an actor to the scene and waits for it in the tree. */
   async addActor(scene: string, name = 'Actor'): Promise<void> {
     await this.select(scene);
-    await this.window.getByTitle('Add New Actor').click();
+    await this.selectedAction('Add New Actor');
     await expect(this.nodes(name)).toHaveCount(1);
   }
 
@@ -84,20 +112,44 @@ export class Explorer {
     await this.window.getByRole('menuitem', { name: kind }).click();
   }
 
+  private async selectedAction(label: string): Promise<void> {
+    await this.selectedNodes().last().click({ button: 'right' });
+    await this.window
+      .getByRole('menuitem', { name: label, exact: true })
+      .click();
+  }
+
+  async pasteOnBackground(): Promise<void> {
+    const background = this.window
+      .getByRole('tabpanel')
+      .filter({ has: this.window.getByRole('tree') })
+      .getByRole('presentation')
+      .first();
+    const bounds = await background.boundingBox();
+    if (!bounds) {
+      throw new Error('Expected the Explorer background');
+    }
+    await background.click({
+      button: 'right',
+      position: { x: 8, y: bounds.height - 4 },
+    });
+    await this.window.getByRole('menuitem', { name: 'Paste' }).click();
+  }
+
   async copy(): Promise<void> {
-    await this.window.getByTitle('Copy', { exact: true }).click();
+    await this.selectedAction('Copy');
   }
 
   async cut(): Promise<void> {
-    await this.window.getByTitle('Cut').click();
+    await this.selectedAction('Cut');
   }
 
   async paste(): Promise<void> {
-    await this.window.getByTitle('Paste').click();
+    await this.selectedAction('Paste');
   }
 
   async delete(): Promise<void> {
-    await this.window.getByTitle('Delete').click();
+    await this.selectedAction('Delete');
   }
 
   private async setExpanded(title: string, expanded: boolean): Promise<void> {

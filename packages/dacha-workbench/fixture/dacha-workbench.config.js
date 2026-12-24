@@ -1,5 +1,5 @@
 module.exports = {
-  projectConfig: 'fixture/config.json',
+  gameFile: 'fixture/config.json',
   assetsRoot: 'fixture',
   contextRoot: './fixture/src',
   autoSave: true,

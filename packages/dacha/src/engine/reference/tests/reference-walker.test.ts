@@ -11,7 +11,12 @@ import {
 import { Behavior } from '../../../contrib/systems/behavior-system';
 import { ReferenceWalker } from '../reference-walker';
 import type { Reference } from '../reference-walker';
-import type { ActorConfig, SceneConfig, TemplateConfig } from '../../types';
+import type {
+  ActorDefinition,
+  InlineActorDefinition,
+  SceneDefinition,
+  TemplateDefinition,
+} from '../../types';
 
 @DefineComponent({ name: 'Picture' })
 class Picture extends Component {
@@ -61,10 +66,10 @@ class Item extends Asset {
 }
 
 const actor = (
-  components: ActorConfig['components'],
-  children: ActorConfig[] = [],
+  components: InlineActorDefinition['components'],
+  children: ActorDefinition[] = [],
   name = 'x',
-): ActorConfig => ({ id: name, name, components, children });
+): InlineActorDefinition => ({ id: name, name, components, children });
 
 describe('ReferenceWalker', () => {
   const walker = new ReferenceWalker([
@@ -88,7 +93,7 @@ describe('ReferenceWalker', () => {
   };
 
   it('collects asset fields of actors and their children by configuration key', () => {
-    const scene: SceneConfig = {
+    const scene: SceneDefinition = {
       id: 's',
       name: 's',
       actors: [
@@ -105,7 +110,7 @@ describe('ReferenceWalker', () => {
   });
 
   it('collects templates', () => {
-    const template: TemplateConfig = {
+    const template: TemplateDefinition = {
       id: 'tpl',
       name: 'tpl',
       components: [{ name: 'Picture', config: { texture: 't9' } }],
@@ -247,13 +252,24 @@ describe('ReferenceWalker', () => {
   it('finds the references of several types only, with the templateId of actors', () => {
     const actors = [
       {
-        ...actor(
-          [
-            { name: 'Picture', config: { texture: 'tex', back: '' } },
-            { name: 'Links', config: { next: 's1', prefab: 'loot' } },
-          ],
-          [{ ...actor([], [], 'child'), templateId: 'turret' }],
-        ),
+        id: 'tank-1',
+        name: 'Tank',
+        overrides: {
+          '': {
+            components: { Picture: { texture: 'tex', back: '' } },
+            addedComponents: [
+              { name: 'Links', config: { next: 's1', prefab: 'loot' } },
+            ],
+            addedChildren: [
+              {
+                id: 'child',
+                name: 'Child',
+                templateId: 'turret',
+                overrides: {},
+              },
+            ],
+          },
+        },
         templateId: 'tank',
       },
     ];
@@ -273,7 +289,12 @@ describe('ReferenceWalker', () => {
       next: 'other',
     };
     const actors = [
-      { ...actor([{ name: 'Links', config }]), templateId: 'old' },
+      {
+        id: 'a',
+        name: 'Actor',
+        templateId: 'old',
+        overrides: { '': { components: { Links: config } } },
+      },
     ];
 
     walker.visit({ actors }, ({ id }) => (id === 'old' ? 'new' : undefined));

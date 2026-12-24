@@ -1,9 +1,10 @@
+import { ActorCreator } from './actor';
 import { normalizeSystems } from './system';
 import type { SystemBinding, SystemConstructor } from './system';
 import type { ComponentConstructor } from './component';
-import type { Config } from './types';
+import type { GameDefinition } from './types';
 import { SceneManager } from './scene/scene-manager';
-import { TemplateCollection } from './template';
+import { Templates } from './template';
 import { Assets } from './asset';
 import { ReferenceWalker } from './reference';
 import type { AssetConstructor } from './asset';
@@ -18,7 +19,7 @@ import { Time } from './time';
  */
 export interface EngineOptions {
   /** The game configuration: scenes, templates, systems, assets and global options. */
-  config: Config;
+  game: GameDefinition;
   /**
    * The system classes the game can use. The configuration picks from them by
    * `systemName`. List a system as `MySystem.with(dependencies)` to give it
@@ -53,7 +54,7 @@ export class Engine {
    * Creates a new engine instance.
    *
    * @param options - Configuration, available systems, components, and asset kinds.
-   * @param options.config - Configuration for the engine. It describes the game world: scenes, actors and their components.
+   * @param options.game - The game definition to load when you call {@link Engine.play}.
    * @param options.systems - Available systems for the engine.
    * @param options.components - Available components for the engine.
    * @param options.assets - Available asset kinds for the engine.
@@ -68,7 +69,7 @@ export class Engine {
    * world, loads the start scene, creates the game loop, and begins execution.
    *
    * @returns A promise that resolves once the engine is fully started.
-   * @throws Error If `startSceneId` is not provided in the config.
+   * @throws Error If `startSceneId` is not provided in the game definition.
    * @throws Error If any component is missing `componentName`.
    * @throws Error If any system is missing `systemName`.
    * @throws Error If any asset class is missing `assetName`.
@@ -80,8 +81,8 @@ export class Engine {
     }
 
     const {
-      config: {
-        templates,
+      game: {
+        templates: templateConfigs,
         scenes,
         systems,
         assets: assetConfigs,
@@ -126,11 +127,8 @@ export class Engine {
       }
     }
 
-    const templateCollection = new TemplateCollection();
-
-    for (const template of templates) {
-      templateCollection.register(template);
-    }
+    const actorCreator = new ActorCreator(components);
+    const templates = new Templates(actorCreator, templateConfigs);
 
     const walker = new ReferenceWalker([
       ...components,
@@ -146,7 +144,7 @@ export class Engine {
     const assets = new Assets({
       assetClasses: availableAssets,
       configs: assetConfigs,
-      templates: templateCollection,
+      templates,
       walker,
     });
 
@@ -161,11 +159,11 @@ export class Engine {
     const time = new Time();
 
     this.sceneManager = new SceneManager({
+      actorCreator,
       sceneConfigs: scenes,
       systemConfigs: systems,
       systems: normalizedSystems,
-      components,
-      templateCollection,
+      templates,
       assets,
       globalOptions,
       time,

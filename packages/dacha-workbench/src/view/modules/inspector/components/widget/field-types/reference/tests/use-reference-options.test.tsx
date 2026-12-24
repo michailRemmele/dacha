@@ -1,87 +1,90 @@
-jest.mock('../../../../../../../hooks', () => {
-  const { useConfig } = jest.requireActual(
-    '../../../../../../../hooks/use-config',
-  );
-  return { useConfig };
-});
-jest.mock('../../../../../../../providers', () =>
-  jest.requireActual('../../../../../../../providers/command-provider'),
+jest.mock('../../../../../../../hooks', () =>
+  jest.requireActual('../../../../../../../hooks/use-project'),
 );
 
-import React, { FC, ReactNode } from 'react';
-import { renderHook } from '@testing-library/react';
+import type { FC, ReactNode } from 'react';
+import type { GameDefinition } from 'dacha';
+import { act, renderHook } from '@testing-library/react';
 
 import {
   useAssetOptions,
+  useSceneOptions,
   useTemplateOptions,
   useActorOptions,
 } from '../use-reference-options';
-import { CommandContext } from '../../../../../../../providers';
-import { CommanderStore } from '../../../../../../../../store';
-import type { Data } from '../../../../../../../../store';
-import { ROOT_SCOPE } from '../../../../../../../../consts/scopes';
+import { EditorContext } from '../../../../../../../providers/editor-provider/editor-provider';
+import type { Editor } from '../../../../../../../../editor';
+import { createTestEditor } from '../../../../../../../../editor/tests/create-test-editor';
 
-const data = (): Data =>
-  ({
-    scenes: [
-      {
-        id: 's1',
-        name: 'Level 1',
-        actors: [
-          {
-            id: 'turret',
-            name: 'Turret Block',
-            components: [],
-            children: [
-              { id: 'tower', name: 'Tower', components: [], children: [] },
-            ],
-          },
-        ],
-      },
-      { id: 's2', name: 'Menu', actors: [] },
-    ],
-    templates: [
-      {
-        id: 'hive',
-        name: 'Hive',
-        components: [],
-        children: [
-          { id: 'hive-core', name: 'Core', components: [], children: [] },
-        ],
-      },
-      { id: 'creature', name: 'Creature', components: [], children: [] },
-    ],
-    assets: [
-      { id: 'tex', name: 'Hero', kind: 'texture', data: {} },
-      { id: 'snd', name: 'Jump', kind: 'audio', data: {} },
-    ],
-  }) as unknown as Data;
+const data = (): Partial<GameDefinition> => ({
+  scenes: [
+    {
+      id: 's1',
+      name: 'Level 1',
+      actors: [
+        {
+          id: 'turret',
+          name: 'Turret Block',
+          components: [],
+          children: [
+            { id: 'tower', name: 'Tower', components: [], children: [] },
+          ],
+        },
+      ],
+    },
+    { id: 's2', name: 'Menu', actors: [] },
+  ],
+  templates: [
+    {
+      id: 'hive',
+      name: 'Hive',
+      components: [],
+      children: [
+        { id: 'hive-core', name: 'Core', components: [], children: [] },
+      ],
+    },
+    { id: 'creature', name: 'Creature', components: [], children: [] },
+  ],
+  assets: [
+    { id: 'tex', name: 'Hero', kind: 'texture', data: {} },
+    { id: 'snd', name: 'Jump', kind: 'audio', data: {} },
+  ],
+});
 
-const wrapper = (store: CommanderStore): FC<{ children: ReactNode }> =>
+const wrapper = (editor: Editor): FC<{ children: ReactNode }> =>
   function Wrapper({ children }) {
-    const context = React.useMemo(
-      () => ({
-        store,
-        activeScope: ROOT_SCOPE,
-        setActiveScope: (): void => void 0,
-      }),
-      [],
-    );
     return (
-      <CommandContext.Provider value={context}>
-        {children}
-      </CommandContext.Provider>
+      <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>
     );
   };
 
 const run = <T,>(hook: () => T): T =>
-  renderHook(hook, { wrapper: wrapper(new CommanderStore(data())) }).result
+  renderHook(hook, { wrapper: wrapper(createTestEditor(data())) }).result
     .current;
 
-const SCENE_PATH = ['scenes', 'id:s1', 'actors', 'id:turret', 'components'];
-const TEMPLATE_PATH = ['templates', 'id:hive', 'components'];
-
 describe('reference options', () => {
+  it('lists scenes by ID', () => {
+    expect(run(() => useSceneOptions()).options).toEqual([
+      { title: 'Level 1', value: 's1' },
+      { title: 'Menu', value: 's2' },
+    ]);
+  });
+
+  it('renaming a template updates its label and keeps the selected ID', () => {
+    const editor = createTestEditor(data());
+    const { result } = renderHook(useTemplateOptions, {
+      wrapper: wrapper(editor),
+    });
+    act(() =>
+      editor.execute((project) =>
+        project.actors({ kind: 'template', id: 'hive' }).rename('hive', 'Nest'),
+      ),
+    );
+    expect(result.current.options[0]).toEqual({ title: 'Nest', value: 'hive' });
+    act(() => editor.undo());
+    expect(result.current.options[0]).toEqual({ title: 'Hive', value: 'hive' });
+  });
+
   it('lists root templates only', () => {
     expect(run(() => useTemplateOptions()).options).toEqual([
       { title: 'Hive', value: 'hive' },
@@ -90,7 +93,7 @@ describe('reference options', () => {
   });
 
   it('lists the actors of the scene being edited with their parent path', () => {
-    expect(run(() => useActorOptions(SCENE_PATH))).toEqual({
+    expect(run(() => useActorOptions({ kind: 'scene', id: 's1' }))).toEqual({
       available: true,
       options: [
         { title: 'Turret Block', value: 'turret' },
@@ -100,7 +103,9 @@ describe('reference options', () => {
   });
 
   it('offers no actors outside a scene', () => {
-    expect(run(() => useActorOptions(TEMPLATE_PATH))).toEqual({
+    expect(
+      run(() => useActorOptions({ kind: 'template', id: 'hive' })),
+    ).toEqual({
       available: false,
       options: [],
     });

@@ -1,3 +1,4 @@
+import type { ResolvedActorDefinition } from '../template/resolve';
 import { getSchema } from '../decorators';
 import type {
   Field,
@@ -6,10 +7,11 @@ import type {
   Schema,
 } from '../decorators';
 import type {
-  ActorConfig,
-  AssetConfig,
+  ActorDefinition,
+  ComponentConfig,
+  AssetDefinition,
   SystemConfig,
-  TemplateConfig,
+  TemplateDefinition,
 } from '../types';
 
 const REFERENCE_TYPES = new Set<string>([
@@ -42,12 +44,12 @@ export interface Reference {
 export interface ReferenceSources {
   /** System configurations; their options are read. */
   systems?: SystemConfig[];
-  /** Actor configurations, with their children. */
-  actors?: ActorConfig[];
+  /** Saved or resolved actor configurations, including their children. */
+  actors?: (ActorDefinition | ResolvedActorDefinition)[];
   /** Template configurations, with their children. */
-  templates?: TemplateConfig[];
+  templates?: TemplateDefinition[];
   /** Asset configurations; their data is read. */
-  assets?: AssetConfig[];
+  assets?: AssetDefinition[];
 }
 
 /**
@@ -60,7 +62,7 @@ export type ReferenceVisitor = (reference: Reference) => string | undefined;
 type ConfigData = Record<string, unknown> | undefined;
 
 /**
- * Finds the references to project entities in raw configuration data, by the schemas of
+ * Finds the references to project entities in configuration data, by the schemas of
  * the classes the data belongs to, and can rewrite them.
  *
  * @internal
@@ -121,26 +123,40 @@ export class ReferenceWalker {
     return new Set(this.find(sources, [type]).map(({ id }) => id));
   }
 
-  private visitEntity(
-    entity: ActorConfig | TemplateConfig,
+  private visitComponents(
+    components: ComponentConfig[],
     visitor: ReferenceVisitor,
   ): void {
-    if ('templateId' in entity && entity.templateId) {
-      const next = visitor({ type: 'template', id: entity.templateId });
-      if (typeof next === 'string') {
-        entity.templateId = next;
-      }
+    for (const { name, config } of components) {
+      this.visitData(config, this.schemas.get(`component:${name}`), visitor);
     }
-    entity.components.forEach((component) =>
-      this.visitData(
-        component.config,
-        this.schemas.get(`component:${component.name}`),
-        visitor,
-      ),
-    );
-    (entity.children as (ActorConfig | TemplateConfig)[]).forEach((child) =>
-      this.visitEntity(child, visitor),
-    );
+  }
+
+  private visitEntity(
+    actor: ActorDefinition | ResolvedActorDefinition,
+    visitor: ReferenceVisitor,
+  ): void {
+    if (actor.components !== undefined) {
+      this.visitComponents(actor.components, visitor);
+      actor.children.forEach((child) => this.visitEntity(child, visitor));
+      return;
+    }
+    const next = visitor({ type: 'template', id: actor.templateId });
+    if (typeof next === 'string') {
+      actor.templateId = next;
+    }
+    for (const override of Object.values(actor.overrides)) {
+      if (!override) {
+        continue;
+      }
+      for (const [name, fields] of Object.entries(override.components ?? {})) {
+        this.visitData(fields, this.schemas.get(`component:${name}`), visitor);
+      }
+      this.visitComponents(override.addedComponents ?? [], visitor);
+      override.addedChildren?.forEach((child) =>
+        this.visitEntity(child, visitor),
+      );
+    }
   }
 
   private visitData(

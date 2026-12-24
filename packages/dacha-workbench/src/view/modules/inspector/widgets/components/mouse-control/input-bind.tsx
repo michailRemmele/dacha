@@ -6,13 +6,20 @@ import { LabelledTextInput } from '../../../components/text-input';
 import { MultiField } from '../../../components/multi-field';
 import { Field } from '../../../components/field';
 import { Section } from '../../../components/section';
-import { useCommander, useExtension } from '../../../../../hooks';
-import { deleteValue } from '../../../../../commands';
+import { useExtension } from '../../../../../hooks';
+import type { WidgetField } from '../../../../../../project/fields';
 
 import * as styles from './mouse-control.module.css';
 
+const dependentField = {
+  type: 'number',
+  name: 'button',
+  dependency: { name: 'event', value: 'mousedown|mouseup' },
+} as const;
+
 export interface InputBindProps {
-  path: string[];
+  bindings: WidgetField;
+  id: string;
   value: string;
   eventType: string;
   order: number;
@@ -21,7 +28,8 @@ export interface InputBindProps {
 }
 
 export const InputBind: FC<InputBindProps> = ({
-  path,
+  bindings,
+  id,
   value,
   eventType,
   order,
@@ -29,19 +37,14 @@ export const InputBind: FC<InputBindProps> = ({
   selectedOptions,
 }) => {
   const { t } = useTranslation();
-  const { dispatch } = useCommander();
+
   const { events } = useExtension();
 
-  const bindPath = useMemo(
-    () => path.concat('inputEventBindings', `event:${value}`),
-    [path, value],
-  );
-
+  const fields = bindings.item(id, { fields: [dependentField] });
   const title =
     value || eventType
       ? `${value || '—'} → ${eventType || '—'}`
       : t('components.mouseControl.bind.title', { index: order + 1 });
-  const attrsPath = useMemo(() => bindPath.concat('attrs'), [bindPath]);
 
   const inputEvents = useMemo(
     () =>
@@ -53,8 +56,8 @@ export const InputBind: FC<InputBindProps> = ({
   );
 
   const handleDeleteBind = useCallback(() => {
-    dispatch(deleteValue(bindPath));
-  }, [dispatch, bindPath]);
+    bindings.remove(id);
+  }, [bindings, id]);
 
   return (
     <Section title={title} onDelete={handleDeleteBind}>
@@ -62,25 +65,19 @@ export const InputBind: FC<InputBindProps> = ({
         name="event"
         component={LabelledSelect}
         options={inputEvents}
-        path={bindPath}
+        fields={fields}
       />
-      <Field
-        name="button"
-        type="number"
-        dependency={{ name: 'event', value: 'mousedown|mouseup' }}
-        initialValue={0}
-        path={bindPath}
-      />
+      <Field {...dependentField} fields={fields} />
       <Field
         name="eventType"
         component={events ? LabelledSelect : LabelledTextInput}
         options={events}
-        path={bindPath}
+        fields={fields}
       />
       <span className={styles.sectionHeader}>
         {t('components.mouseControl.bind.attributes.title')}
       </span>
-      <MultiField path={attrsPath} />
+      <MultiField field={fields.get('attrs')} />
     </Section>
   );
 };

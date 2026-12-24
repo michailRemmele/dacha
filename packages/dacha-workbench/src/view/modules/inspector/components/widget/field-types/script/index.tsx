@@ -8,7 +8,7 @@ import { ScriptListField } from './script-list-field';
 import type { ListEntry } from './sortable-entries';
 
 export interface ScriptFieldProps {
-  value?: SingleEntry | ListEntry[];
+  value?: SingleEntry | ListEntry[] | null;
   onChange: (value: unknown) => void;
   onAccept: () => void;
   label: string;
@@ -28,7 +28,7 @@ export const ScriptField: FC<ScriptFieldProps> = ({
   unique,
   sortable,
 }) => {
-  const { fieldPath, data } = useContext(WidgetFieldContext);
+  const { field, data } = useContext(WidgetFieldContext);
 
   const commit = useCallback(
     (next: unknown) => {
@@ -42,7 +42,7 @@ export const ScriptField: FC<ScriptFieldProps> = ({
     <ScriptListField
       entries={(value as ListEntry[] | undefined) ?? []}
       onCommit={commit}
-      path={fieldPath}
+      field={field}
       kind={kind}
       label={label}
       unique={unique}
@@ -51,9 +51,9 @@ export const ScriptField: FC<ScriptFieldProps> = ({
     />
   ) : (
     <SingleScriptField
-      value={value as SingleEntry | undefined}
+      value={value as SingleEntry | null | undefined}
       onCommit={commit}
-      path={fieldPath}
+      field={field}
       kind={kind}
       label={label}
       context={data}

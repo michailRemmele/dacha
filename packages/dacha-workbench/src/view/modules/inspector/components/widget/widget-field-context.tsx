@@ -1,43 +1,27 @@
-import { createContext, useMemo, ReactElement } from 'react';
-import type { FC } from 'react';
+import { createContext, useContext } from 'react';
 
-export interface WidgetFieldContextType {
-  path: string[];
-  fieldPath: string[];
-  data: Record<string, unknown>;
+import type { Fields, WidgetField } from '../../../../../project/fields';
+import { bindList, type ListActions } from '../../../../../project/fields/list';
+
+interface WidgetFieldContextType {
+  fields: Fields;
+  field: WidgetField;
+  name: string;
+  initialValue?: unknown;
+  list?: ListActions;
+  data?: Readonly<Record<string, unknown>>;
 }
 
-export const WidgetFieldContext = createContext<WidgetFieldContextType>({
-  path: [],
-  fieldPath: [],
-  data: {},
-});
+export const WidgetFieldContext = createContext<WidgetFieldContextType>(
+  {} as WidgetFieldContextType,
+);
+export const WidgetFieldProvider = WidgetFieldContext.Provider;
 
-interface WidgetFieldProviderProps {
-  path: string[];
-  fieldPath: string[];
-  data?: Record<string, unknown>;
-  children: ReactElement;
+/** Custom input callbacks own the commit when a widget supplies them. */
+export function useListActions<T>(
+  value: T[],
+  commit: (next: T[]) => void,
+): ListActions {
+  const { list } = useContext(WidgetFieldContext);
+  return list ?? bindList(value, (change) => commit(change(value) as T[]));
 }
-
-export const WidgetFieldProvider: FC<WidgetFieldProviderProps> = ({
-  path,
-  fieldPath,
-  data,
-  children,
-}) => {
-  const context = useMemo(
-    () => ({
-      path,
-      fieldPath,
-      data: { ...data },
-    }),
-    [path, fieldPath, data],
-  );
-
-  return (
-    <WidgetFieldContext.Provider value={context}>
-      {children}
-    </WidgetFieldContext.Provider>
-  );
-};

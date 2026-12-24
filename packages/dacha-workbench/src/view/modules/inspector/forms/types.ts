@@ -1,7 +1,7 @@
-import type { FC } from 'react'
+import type { FC } from 'react';
 
 export interface FormComponentProps {
-  path: string[]
+  id: string;
 }
 
-export type FormComponent = FC<FormComponentProps>
+export type FormComponent = FC<FormComponentProps>;

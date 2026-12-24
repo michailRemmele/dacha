@@ -6,16 +6,14 @@ One repository holding two npm packages:
 
 - **[packages/dacha/](packages/dacha/)** — **dacha**, a JavaScript/TypeScript game engine
   for browser games, published as `dacha`. Rendering is built on **pixi.js 8**. The engine
-  is data-driven: a game is described by a JSON-like `Config` (scenes, actors, templates,
+  is data-driven: a game is described by a JSON-like `GameDefinition` (scenes, actors, templates,
   systems, global options) which the engine bootstraps into a running world.
 - **[packages/dacha-workbench/](packages/dacha-workbench/)** — **dacha-workbench**, the
   GUI editor for that engine, published as `dacha-workbench`. An **Electron + React 18**
   desktop app with a `dacha-workbench` CLI bin. It depends on `dacha`.
 
-The editor ships in two forms: **an app** (the Electron editor a game developer runs
-against their project) and **a library** (the ESM exports `dacha-workbench` and
-`dacha-workbench/decorators`, which game projects import to describe their custom
-components and systems to the editor).
+The editor ships as an **Electron app** and an **ESM library**. Game projects
+import engine decorators from `dacha` and custom widget helpers from `dacha-workbench`.
 
 The two packages were separate repositories until 2026-08-16 and are now one, with both
 histories preserved. Versions are **lockstep** — `scripts/release.js` gives both packages
@@ -173,8 +171,8 @@ An **ECS-flavored** design:
 - **Entity** — shared base ([src/engine/entity/](packages/dacha/src/engine/entity/))
   providing the hierarchy and event-target behaviour Actor/Scene/World build on.
 - **Engine** — [src/engine/engine.ts](packages/dacha/src/engine/engine.ts). Constructed
-  with `{ config, systems, components, assets, resources? }`. Lifecycle `play()` /
-  `pause()` / `stop()`; `play()` requires `config.startSceneId` and validates that every
+  with `{ game, systems, components, assets, resources? }`. Lifecycle `play()` /
+  `pause()` / `stop()`; `play()` requires `game.startSceneId` and validates that every
   component and system has its static name.
 
 **Game loop** — [src/engine/game-loop.ts](packages/dacha/src/engine/game-loop.ts): a
@@ -279,34 +277,33 @@ watches the engine.
 
 ## Renderer architecture (src/)
 
-- **app.tsx** — bootstraps React, i18next (locales in `src/view/locales/`),
-  `reflect-metadata`, antd reset CSS, and mounts `<App/>` inside a deep stack of context
-  providers (theme, command, command-scope, hotkeys, engine, entity-explorer,
-  notification, needs-reload).
-- **Store / command pattern** — `src/store/`:
-  - `Store` (`store.ts`) holds the project `Data` tree and notifies listeners on
-    `set`/`delete` by path (`string[]`).
-  - `CommanderStore` (`commander-store.ts`) wraps it with **undo/redo history** (size 100)
-    and scoped commands. All mutations go through commands — `setValue`, `addValue`,
-    `deleteValue` in `src/store/commands/`. **Mutate project state through commands, never
-    by touching `Store` directly**, or undo/redo and effects break.
+- **app.tsx** — initializes React and i18next, loads the antd reset CSS and mounts
+  `<App/>` inside the theme, editor, hotkey, history, engine, entity explorer,
+  reload and schema providers.
+- **Document session** — `src/editor/` owns one `Editor` per open game. Read its
+  published `Project` with `getSnapshot()` or `useProject(selector)`. Use
+  `editor.execute(draft => ...)` for a synchronous, undoable edit. The animation
+  editor opens a separate history scope on the same document.
+- **Project model** — `src/project/` resolves actor references, hierarchy, selection,
+  collections and settings. Widgets read and edit schema fields through `props.fields`.
+  Keep physical addresses out of React and engine tools.
+- **Storage** — `src/store/` applies reversible changes, validates the result and
+  publishes one snapshot per transaction. Each scope keeps up to 100 undo steps.
 - **View** — `src/view/`: `modules/` holds the major panels (`explorer`, `inspector`,
   `toolbar`, `bottom-bar`, `settings-modal`); `providers/` the React contexts; `hooks/`
-  (`useExtension`, `useConfig`, `useCommander`, `useStore`, `useBehaviors`); plus
-  `components/`, `themes/`, `locales/`, `common-styles/`, `commands/`. Styling via
+  (`useExtension`, `useProject`, `useEditor`, `useSchemas`), plus
+  `components/`, `themes/`, `locales/`, `common-styles/`. Styling via
   **@emotion** (`*.style.ts`) and **antd**, drag and drop via **@dnd-kit**.
-- **Decorators** — `src/decorators/`: the library-facing API a game project uses to
-  register its engine extensions with the editor — `DefineComponent`, `DefineSystem`,
-  `DefineBehavior`, `DefineAsset`, `DefineField`, `DefineShader`, `DefineFilterEffect`.
-  They use `reflect-metadata` to attach names and schemas and register widgets in
-  `schemaRegistry` / `class-registry`, gated by `isEditor()`. Exported via the
-  `dacha-workbench/decorators` subpath.
-- **Engine integration** — `src/engine/`: builds the dacha `Config` the editor runs
-  (`config.ts` → `getEditorConfig`), plus editor-only components and systems layered on
+- **Extension schemas** — `ProjectLoader` loads the extension bundle.
+  `src/schema/collect-schemas.ts` calls `getSchema` from `dacha` on built-ins and
+  project exports. It pairs each schema with a built-in view or a custom view
+  registered through `defineWidget` in `src/hocs/`.
+- **Engine integration** — `src/engine/`: builds the dacha `GameDefinition` the editor runs
+  (`config.ts` → `createEditorGameDefinition`), plus editor-only components and systems layered on
   the real engine for the editing surface (pointer/hand/zoom/template tools, selection).
 - **Public API** — `src/index.ts` re-exports the inspector field widgets (`Field`,
-  `TextInput`, `NumberInput`, `Select`, `ColorInput`, `FileInput`, …), the `commands`
-  object, hooks, `defineWidget`, providers and widget-schema types.
+  `TextInput`, `NumberInput`, `Select`, `ColorInput`, `FileInput`, …), the read-only
+  `useProject` hook, `defineWidget`, engine and schema contexts and widget types.
 
 ## Conventions
 
@@ -318,6 +315,11 @@ watches the engine.
 - **Tests** colocated in `tests/` folders; jsdom environment, Testing Library, and a
   `FixJSDOMEnvironment.js` shim. Integration tests are separate: Playwright specs in
   `e2e/` that launch the real Electron app (see **Commands** for `.env.local` setup).
+  Choose the lowest level that exercises the behavior. Use Jest for model rules,
+  data combinations and transactions. Use React Testing Library for individual
+  hooks and components. Use Playwright for workflows that span panels or processes,
+  keyboard and focus behavior in Electron, and saving and reopening projects.
+  Repeat a scenario at another level only when it can catch a different failure.
 - Two build toolchains: **webpack** for the runnable app, **tsc** (`tsconfig.esm.json`)
   for the `esm/` library export. `webpack.extension.config.js` builds the project's own
   code as an extension bundle, and it externalises `dacha-workbench*` to
@@ -329,6 +331,35 @@ watches the engine.
 
 ## Working agreements
 
+- Separate functions, class methods, types and interfaces with a blank line.
+  Keep related constants together. In longer functions, use blank lines
+  so readers can see where validation, computation and writes begin. Keep closely
+  related statements together. Follow the surrounding import groups and apply
+  the same spacing to tests. Review the diff for readability after formatting.
+- Prefer readable, sequential code. Use braces and multiline bodies for every
+  control statement, including early returns. Name intermediate results when they
+  clarify a decision. Avoid nested ternaries and expressions with several effects.
+- Name ordinary functions and methods for the action they perform. Distinguish
+  lookup, resolution, construction and mutation. Keep conventional predicate and
+  hook names, and use nouns for types and values.
+- Use arrow functions by default for React components, hooks, event handlers,
+  helpers and test callbacks. Bind named functions with `const`. Keep ordinary
+  class methods as methods. Use `function` when its semantics are needed, for
+  example for generators, overload declarations or a callback that uses the
+  caller's `this`. Apply this convention to new and edited functions.
+- Use JSDoc for behavior callers cannot infer from TypeScript, such as ownership,
+  lifetime, side effects and transaction boundaries. Avoid repeating names,
+  return types, optionality or required fields.
+- When adding a feature, trace one real caller from reading data through editing it
+  and observing the result. Check which existing module owns the rules that change.
+- If callers repeat the same orchestration, pass the same context through several
+  modules, or branch on storage details and special cases, consider extending the
+  domain abstraction that owns those decisions. Introduce a new boundary when it
+  removes decisions from callers and gives reads and edits a consistent meaning.
+  Split code by independent responsibilities. Keep a sequential algorithm together
+  when extracting helpers would only forward arguments. After a substantial change,
+  revisit the existing boundaries and remove mechanisms the new model supersedes.
+  Keep the review proportional to the change.
 - Do **not** auto-commit. Implement and verify, then let the user review and commit —
   including merges, tags and pushes. This holds for every task, plan-driven or not.
 - Do not publish. `npm run release` is the user's command to run.

@@ -106,10 +106,10 @@ import {
   Texture,
 } from 'dacha';
 
-import config from '../data/data.json';
+import game from '../data/data.json';
 
 const engine = new Engine({
-  config,
+  game,
   systems: [Renderer, CameraSystem],
   components: [Transform, Sprite],
   assets: [Texture],
@@ -126,7 +126,7 @@ configuration decides which of them actually run, and in what order. The order o
 in this file does not matter. [Configuration](/concepts/configuration/#systems) covers that
 split.
 
-`config` is imported like any other module, so a save in the editor reaches the running game
+`game` is imported like any other module, so a save in the editor reaches the running game
 through your dev server.
 
 ## The editor reads the same project

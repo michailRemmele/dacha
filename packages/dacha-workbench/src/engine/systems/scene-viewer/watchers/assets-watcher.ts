@@ -1,42 +1,26 @@
-import type { Assets, AssetConfig } from 'dacha';
-
-import type { CommanderStore } from '../../../../store';
-import { includesArray } from '../../../../utils/includes-array';
-
-import type { Watcher } from './types';
+import type { Assets, AssetDefinition } from 'dacha';
 
 type AssetsLike = Pick<
   Assets,
-  'register' | 'unregister' | 'hasKind' | 'acquire'
+  'register' | 'unregister' | 'hasKind' | 'acquire' | 'release'
 >;
 
-interface AssetsWatcherOptions {
-  store: Pick<CommanderStore, 'get'>;
-  assets: AssetsLike;
-}
+export class AssetsWatcher {
+  private previous?: readonly AssetDefinition[];
+  private synced = new Map<string, AssetDefinition>();
 
-export class AssetsWatcher implements Watcher {
-  private store: Pick<CommanderStore, 'get'>;
-  private assets: AssetsLike;
-  private synced: Map<string, AssetConfig>;
+  constructor(private assets: AssetsLike) {}
 
-  constructor({ store, assets }: AssetsWatcherOptions) {
-    this.store = store;
-    this.assets = assets;
-    this.synced = new Map();
-
-    this.sync();
+  destroy(): void {
+    this.assets.release(this);
   }
 
-  handle(path: string[]): void {
-    if (includesArray(path, ['assets'])) {
-      this.sync();
+  sync(configs: readonly AssetDefinition[]): void {
+    if (configs === this.previous) {
+      return;
     }
-  }
-
-  private sync(): void {
-    const configs = this.store.get(['assets']) as AssetConfig[];
-    const next = new Map<string, AssetConfig>();
+    this.previous = configs;
+    const next = new Map<string, AssetDefinition>();
 
     configs.forEach((config) => {
       if (!this.assets.hasKind(config.kind)) {

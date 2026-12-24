@@ -1,29 +1,26 @@
 import type { ReactElement } from 'react';
-import type { AssetConfig } from 'dacha';
-import { FileCode, VolumeLow, Picture, Font } from '@gravity-ui/icons';
+import type { AssetDefinition } from 'dacha';
+import { FileCode } from '@gravity-ui/icons';
 
+import type { SchemaEntry } from '../../../../../schema/collect-schemas';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
-import { getIdByPath } from '../../../../../utils/get-id-by-path';
+import { getRefKey } from '../../../../../project/selection/references';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 import { Icon } from '../../../../components';
-
+import { resolveIcon } from '../../../../components/icon/resolve-icon';
 import { renderFolderIcon } from '../tree/render-folder-icon';
 
-export const getAssetIcon = (kind: string): ReactElement => {
-  switch (kind) {
-    case 'texture':
-      return <Icon icon={<Picture />} />;
-    case 'audio':
-      return <Icon icon={<VolumeLow />} />;
-    case 'bitmapFont':
-      return <Icon icon={<Font />} />;
-    default:
-      return <Icon icon={<FileCode />} />;
-  }
+export const getAssetIcon = (name?: string): ReactElement => {
+  const icon = name && resolveIcon(name);
+  return <Icon icon={icon || <FileCode />} />;
 };
 
-export const parseAssets = (assets: AssetConfig[]): ExplorerDataNode[] => {
-  const groups = new Map<string, AssetConfig[]>();
+export const parseAssets = (
+  assets: readonly AssetDefinition[],
+  schemas: readonly SchemaEntry[],
+): ExplorerDataNode[] => {
+  const icons = new Map(schemas.map(({ name, schema }) => [name, schema.icon]));
+  const groups = new Map<string, AssetDefinition[]>();
 
   assets.forEach((asset) => {
     const list = groups.get(asset.kind) ?? [];
@@ -31,32 +28,18 @@ export const parseAssets = (assets: AssetConfig[]): ExplorerDataNode[] => {
     groups.set(asset.kind, list);
   });
 
-  return Array.from(groups.entries()).map(
-    ([kind, list]): ExplorerDataNode => ({
-      key: `kind:${kind}`,
-      title: formatWidgetName(kind),
-      path: ['assets'],
-      selectable: false,
-      icon: renderFolderIcon,
-      children: list.map(
-        (asset): ExplorerDataNode => ({
-          key: asset.id,
-          title: asset.name,
-          path: ['assets', `id:${asset.id}`],
-          icon: getAssetIcon(asset.kind),
-          isLeaf: true,
-        }),
-      ),
-    }),
-  );
-};
+  return Array.from(groups.entries()).map(([kind, list]): ExplorerDataNode => ({
+    key: `kind:${kind}`,
+    title: formatWidgetName(kind),
 
-export const getInspectedKey = (path?: string[]): string | undefined => {
-  if (!path || path[0] !== 'assets') {
-    return undefined;
-  }
-  return getIdByPath(path);
+    selectable: false,
+    icon: renderFolderIcon,
+    children: list.map((asset): ExplorerDataNode => ({
+      key: getRefKey({ kind: 'asset', id: asset.id }),
+      title: asset.name,
+      value: { kind: 'asset', id: asset.id },
+      icon: getAssetIcon(icons.get(kind)),
+      isLeaf: true,
+    })),
+  }));
 };
-
-export const getSelectedPaths = (paths: string[][]): string[][] =>
-  paths.filter((path) => path[0] === 'assets');

@@ -5,10 +5,7 @@ import type { Field, SchemaSection } from 'dacha';
 export type IconName = keyof typeof GravityIcons;
 
 export interface WidgetProps {
-  path: string[];
-  fields?: Field[];
-  sections?: Record<string, SchemaSection>;
-  context?: Record<string, unknown>;
+  fields: import('../project/fields').Fields;
 }
 
 export interface WidgetSchema {

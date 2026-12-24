@@ -7,13 +7,10 @@ export {
 export { SchemasContext, SchemasProvider } from './schemas-provider'
 export type { SchemasDataEntry } from './schemas-provider'
 export { ThemeProvider } from './theme-provider'
-export { NotificationContext, NotificationProvider } from './notification-provider'
 export {
-  CommandContext,
-  CommandProvider,
-  CommandScopeProvider,
-  CommandScopeContext,
-} from './command-provider'
+  EditorProvider,
+  HistoryScopeProvider,
+} from './editor-provider'
 export { NeedsReloadContext, NeedsReloadProvider } from './needs-reload-provider'
 export {
   HotkeysProvider,

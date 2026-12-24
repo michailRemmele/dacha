@@ -1,0 +1,15 @@
+.childName {
+  display: block;
+  max-width: min(320px, 35vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.removalCounts {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+
+.removalCounts li + li {
+  margin-top: 4px;
+}

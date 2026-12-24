@@ -352,6 +352,21 @@ describe('data fields', () => {
 });
 
 describe('script fields', () => {
+  it('clears a single script even when the member has an initializer', () => {
+    class Holder extends Component<{
+      shader?: { name: string; options: Record<string, unknown> } | null;
+    }> {
+      @DefineField({ type: 'script', kind: 'shader' })
+      shader: { name: string; options: Record<string, unknown> } | null = {
+        name: 'Wave',
+        options: {},
+      };
+    }
+
+    expect(new Holder().shader?.name).toBe('Wave');
+    expect(new Holder({ shader: null }).shader).toBeNull();
+  });
+
   it('stores kind and list settings and no initial value', () => {
     @DefineComponent({ name: 'Holder' })
     class Holder extends Component {

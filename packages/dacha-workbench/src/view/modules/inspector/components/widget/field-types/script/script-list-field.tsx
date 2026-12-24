@@ -1,15 +1,18 @@
 import { useMemo, useCallback, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { arrayMove } from '@dnd-kit/sortable';
 import type { ScriptFieldKind } from 'dacha';
+
+import type { WidgetField } from '../../../../../../../project/fields';
 
 import { useSchemas } from '../../../../../../hooks';
 import { buildInitialState } from '../../../../../../../schema/initial-state';
 import { uuid } from '../../../../../../../utils/uuid';
 import { formatWidgetName } from '../../../../../../../utils/format-widget-name';
+import { WidgetFieldRow } from '../../widget-field-row';
 import { EntityMultiselect } from '../../../entity-picker';
 import { NewItemTracker } from '../../../new-item-tracker';
 
+import { useListActions } from '../../widget-field-context';
 import { ScriptEntryPanel } from './script-entry-panel';
 import { SortableEntries, type ListEntry } from './sortable-entries';
 import * as styles from './script-field.module.css';
@@ -17,7 +20,7 @@ import * as styles from './script-field.module.css';
 interface ScriptListFieldProps {
   entries: ListEntry[];
   onCommit: (entries: ListEntry[]) => void;
-  path: string[];
+  field: WidgetField;
   kind: ScriptFieldKind;
   label: string;
   unique?: boolean;
@@ -28,7 +31,7 @@ interface ScriptListFieldProps {
 export const ScriptListField: FC<ScriptListFieldProps> = ({
   entries,
   onCommit,
-  path,
+  field,
   kind,
   label,
   unique,
@@ -38,6 +41,7 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
   const { t } = useTranslation();
   const schemas = useSchemas(kind);
 
+  const list = useListActions(entries, onCommit);
   const available = useMemo(() => {
     const taken = new Set(unique ? entries.map((entry) => entry.name) : []);
     return Object.keys(schemas)
@@ -45,33 +49,19 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
       .map((name) => ({ label: name, value: name }));
   }, [schemas, entries, unique]);
 
-  const handleAdd = useCallback(
-    (name: string) => {
-      onCommit([
-        ...entries,
-        {
-          id: uuid(),
-          name,
-          options: buildInitialState(schemas[name].fields ?? []),
-        },
-      ]);
-    },
-    [onCommit, entries, schemas],
-  );
+  const handleAdd = (name: string): void => {
+    list.append({
+      id: uuid(),
+      name,
+      options: buildInitialState(schemas[name].fields ?? []),
+    });
+  };
 
-  const handleDelete = useCallback(
-    (id: string) => {
-      onCommit(entries.filter((entry) => entry.id !== id));
-    },
-    [onCommit, entries],
-  );
+  const handleDelete = (id: string): void => list.remove(id);
 
-  const handleMove = useCallback(
-    (from: number, to: number) => {
-      onCommit(arrayMove(entries, from, to));
-    },
-    [onCommit, entries],
-  );
+  const handleMove = (from: number, to: number): void => {
+    list.move(entries[from].id, entries[to].id);
+  };
 
   const handleCreate = useCallback(
     (name: string, filepath: string) => {
@@ -82,24 +72,24 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
 
   return (
     <div className={styles.list}>
-      <span className={styles.label}>{label}</span>
+      <WidgetFieldRow label={label} />
 
       {sortable ? (
         <SortableEntries
           entries={entries}
-          path={path}
+          field={field}
           schemas={schemas}
           context={context}
           onDelete={handleDelete}
           onMove={handleMove}
         />
       ) : (
-        <NewItemTracker resetKey={path.join('.')}>
+        <NewItemTracker resetKey={kind}>
           {entries.map((entry) => (
             <ScriptEntryPanel
               key={entry.id}
               entry={entry}
-              path={path}
+              field={field}
               schema={schemas[entry.name]}
               context={context}
               onDelete={handleDelete}

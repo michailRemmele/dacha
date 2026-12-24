@@ -15,22 +15,22 @@ export const HotkeysBar: FC = () => {
     <>
       <IconButton
         icon={<Icon icon={<Scissors />} />}
-        onClick={cut}
+        onClick={() => cut()}
         title={t('explorer.actionBar.cut.button.title')}
       />
       <IconButton
         icon={<Icon icon={<Copy />} />}
-        onClick={copy}
+        onClick={() => copy()}
         title={t('explorer.actionBar.copy.button.title')}
       />
       <IconButton
         icon={<Icon icon={<Files />} />}
-        onClick={paste}
+        onClick={() => paste()}
         title={t('explorer.actionBar.paste.button.title')}
       />
       <IconButton
         icon={<Icon icon={<TrashBin />} />}
-        onClick={remove}
+        onClick={() => remove()}
         title={t('explorer.actionBar.delete.button.title')}
       />
     </>

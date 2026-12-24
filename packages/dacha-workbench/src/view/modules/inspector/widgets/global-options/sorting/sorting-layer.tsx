@@ -1,43 +1,39 @@
-import { useMemo, useCallback, FC, ReactElement } from 'react';
+import { FC, ReactElement } from 'react';
 import { TrashBin } from '@gravity-ui/icons';
+
+import type { WidgetField } from '../../../../../../project/fields';
 import { Icon, IconButton } from '../../../../../components';
 
 import { Field } from '../../../components/field';
-import { useCommander } from '../../../../../hooks';
-import { deleteValue } from '../../../../../commands';
 
 import * as styles from './sorting.module.css';
-import { LAYERS_PATH } from './consts';
 
 export interface SortingLayerProps {
+  list: WidgetField;
   id: string;
   expandExtra: ReactElement;
 }
 
-export const SortingLayer: FC<SortingLayerProps> = ({ id, expandExtra }) => {
-  const { dispatch } = useCommander();
-
-  const layerPath = useMemo(
-    () => LAYERS_PATH.concat(`id:${id}`),
-    [LAYERS_PATH],
-  );
-
-  const handleDeleteBind = useCallback(() => {
-    dispatch(deleteValue(layerPath));
-  }, [dispatch, layerPath]);
+export const SortingLayer: FC<SortingLayerProps> = ({
+  list,
+  id,
+  expandExtra,
+}) => {
+  const fields = list.item(id);
+  const handleDeleteLayer = (): void => list.remove(id);
 
   return (
     <div className={styles.layer}>
       {expandExtra}
 
       <div className={styles.fieldWrapper}>
-        <Field name="name" type="string" path={layerPath} />
+        <Field name="name" type="string" fields={fields} />
       </div>
 
       <IconButton
         className={styles.removeButton}
         icon={<Icon icon={<TrashBin />} />}
-        onClick={handleDeleteBind}
+        onClick={handleDeleteLayer}
       />
     </div>
   );
