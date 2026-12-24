@@ -247,7 +247,7 @@ test('one removal hides an inherited child and deletes a local sibling with one 
   expect(editor.getSnapshot().game).toEqual(data);
 });
 
-test('cascade restores order and the latest independent edit to a surviving sibling', () => {
+test('undoing a sibling edit and a cascade restores the original order', () => {
   const sibling = plain('survivor');
   const initial = {
     templates: [torch, plain('other')],
@@ -274,20 +274,22 @@ test('cascade restores order and the latest independent edit to a surviving sibl
   editor.execute((draft) => draft.remove(refs, plan));
 
   expect(notify).toHaveBeenCalledTimes(1);
-  const modal = editor.openScope();
-  modal.execute((draft) => draft.actors(from).rename('survivor', 'Edited'));
-  modal.close();
+  const removed = editor.getSnapshot().game;
+  editor.execute((draft) => draft.actors(from).rename('survivor', 'Edited'));
 
   for (let i = 0; i < 2; i++) {
+    editor.undo();
+    expect(editor.getSnapshot().game).toEqual(removed);
     editor.undo();
     const tree = editor.getSnapshot().actors(from);
 
     expect(tree.roots.map((a) => a.id)).toEqual(['first', 'middle', 'last']);
-    expect(tree.get('survivor').actor.name).toBe('Edited');
+    expect(tree.get('survivor').actor.name).toBe(sibling.name);
     expect(tree.get('nested').parentId).toBe('middle');
 
     editor.redo();
-
+    expect(editor.getSnapshot().game).toEqual(removed);
+    editor.redo();
     expect(editor.getSnapshot().actors(from).get('survivor').actor.name).toBe(
       'Edited',
     );

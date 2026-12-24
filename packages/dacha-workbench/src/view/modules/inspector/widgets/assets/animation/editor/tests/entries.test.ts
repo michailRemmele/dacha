@@ -1,4 +1,3 @@
-import { Animation, getSchema } from 'dacha';
 import type { Editor } from '../../../../../../../../editor';
 import { createTestEditor } from '../../../../../../../../editor/tests/create-test-editor';
 import {
@@ -30,46 +29,51 @@ test.each(['frames', 'transitions'])(
       id: 'machine',
       assetKind: 'animation',
     } as const;
-    const modal = editor.openScope();
     const fields = createFields(
       editor.getSnapshot().findFields(owner)!,
       owner,
       {},
-      (action) => modal.execute(action),
+      (action) => editor.execute(action),
     );
     const notify = jest.fn();
     editor.subscribe(notify);
     const tail = kind === 'frames' ? ['timeline', 'frames'] : ['transitions'];
     const from = ['states', 'id:a', ...tail];
     const to = ['states', 'id:b', ...tail];
+
     editEntries(fields, [from.concat('id:one'), from.concat('id:two')], {
       kind: 'move',
       destination: to,
     });
     expect(notify).toHaveBeenCalledTimes(1);
+
     const current = editor.getSnapshot().findFields(owner)!.values
       .states as typeof states;
+
     const items = (index: number): typeof rows =>
       kind === 'frames'
         ? current[index].timeline.frames
         : current[index].transitions;
+
     expect(items(0)).toEqual([]);
     expect(items(1)).toEqual(rows);
-    modal.undo();
+
+    editor.undo();
     expect(editor.getSnapshot().findFields(owner)!.values.states).toEqual(
       states,
     );
+
     fields.get('states').remove('b');
     setInitialState(fields, ['states', 'id:b']);
     expect(editor.getSnapshot().findFields(owner)!.values.initialState).toBe(
       'a',
     );
-    modal.undo();
+
+    editor.undo();
     setInitialState(fields, ['states', 'id:b']);
     expect(editor.getSnapshot().findFields(owner)!.values.initialState).toBe(
       'b',
     );
-    modal.close();
   },
 );
 
@@ -106,100 +110,41 @@ const machine = {
 
 type Options = typeof options;
 
-function openMachine(
-  editor = createTestEditor({ assets: [machine] }),
-  id = machine.id,
-): {
-  fields: Fields;
-  modal: ReturnType<Editor['openScope']>;
-  read: () => Options;
-} {
+const setup = (): { fields: Fields; editor: Editor; read: () => Options } => {
+  const editor = createTestEditor({ assets: [machine] });
   const owner = {
     kind: 'asset',
-    id,
-    assetKind: 'animation',
+    id: machine.id,
+    assetKind: machine.kind,
   } as const;
-  const modal = editor.openScope();
 
-  function read(): Options {
-    return editor.getSnapshot().findFields(owner)!.values as typeof options;
-  }
+  const read = (): Options =>
+    editor.getSnapshot().findFields(owner)!.values as Options;
 
-  const fields = createFields({ values: read() }, owner, {}, modal.execute);
-
-  return { fields, modal, read };
-}
-
-test('redo of asset creation restores the edits made in the window', () => {
-  const editor = createTestEditor({});
-  editor.execute((project) => {
-    project.assets.create('animation', getSchema(Animation)!.fields);
-  });
-  const { id } = editor.getSnapshot().assets.all[0];
-  const { fields, modal, read } = openMachine(editor, id);
-  fields.get('states').append(states[0]);
-  setInitialState(fields, ['states', 'id:run']);
-  modal.close();
-
-  editor.undo();
-  expect(editor.getSnapshot().assets.find(id)).toBeUndefined();
-  editor.redo();
-  expect(read()).toEqual({ states: [states[0]], initialState: 'run' });
-});
-
-test('undo and redo of an actor reference preserve edits in the window', () => {
-  const editor = createTestEditor({
-    assets: [machine],
-    templates: [
-      {
-        id: 'hero',
-        name: 'Hero',
-        children: [],
-        components: [{ name: 'Animatable', config: { animation: machine.id } }],
-      },
-    ],
-  });
-  const owner = {
-    kind: 'component',
-    name: 'Animatable',
-    actor: { id: 'hero', context: { kind: 'template', id: 'hero' } },
-  } as const;
-  editor.execute((project) => project.fields(owner, []).set('animation', ''));
-  editor.undo();
-
-  const { fields, modal, read } = openMachine(editor);
-  setInitialState(fields, ['states', 'id:idle']);
-  modal.close();
-  expect(() => setInitialState(fields, ['states', 'id:run'])).toThrow(
-    /Inactive/,
+  const fields = createFields({ values: read() }, owner, {}, (action) =>
+    editor.execute(action),
   );
 
-  editor.redo();
-  expect(editor.getSnapshot().findFields(owner)?.values.animation).toBe('');
-  editor.undo();
-  expect(editor.getSnapshot().findFields(owner)?.values.animation).toBe(
-    machine.id,
-  );
-  expect(read().initialState).toBe('idle');
-});
+  return { fields, editor, read };
+};
 
 test('removing the initial state clears its ID in the same undo step', () => {
-  const { fields, modal, read } = openMachine();
+  const { fields, editor, read } = setup();
   const before = read();
 
   editEntries(fields, [['states', 'id:run']], { kind: 'remove' });
   expect(read().initialState).toBe('');
   expect(read().states.map((state) => state.id)).toEqual(['idle']);
 
-  modal.undo();
+  editor.undo();
   expect(read()).toEqual(before);
-  modal.redo();
+
+  editor.redo();
   expect(read().initialState).toBe('');
-  modal.close();
 });
 
 test('moving an original frame and transition into a copied state keeps each row addressable', () => {
-  const { fields, modal, read } = openMachine();
+  const { fields, editor, read } = setup();
   const source = ['states', 'id:run'];
 
   editEntries(fields, [source], { kind: 'copy', destination: ['states'] });
@@ -224,17 +169,17 @@ test('moving an original frame and transition into a copied state keeps each row
   ).toBe(2);
   expect(result.transitions[1].state).toBe('idle');
 
-  modal.undo();
-  modal.undo();
+  editor.undo();
+  editor.undo();
   expect(read().states[2]).toEqual(copy);
-  modal.redo();
-  modal.redo();
+
+  editor.redo();
+  editor.redo();
   expect(read().states[2]).toEqual(result);
-  modal.close();
 });
 
 test('copying a group gives its substates and their frames new IDs', () => {
-  const { fields, modal, read } = openMachine();
+  const { fields, read } = setup();
 
   editEntries(fields, [['states', 'id:idle']], {
     kind: 'copy',
@@ -243,5 +188,4 @@ test('copying a group gives its substates and their frames new IDs', () => {
   const substate = read().states[2].substates![0];
   expect(substate.id).not.toBe('left');
   expect(substate.timeline.frames[0].id).not.toBe('rest');
-  modal.close();
 });

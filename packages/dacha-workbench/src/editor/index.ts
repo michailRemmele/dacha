@@ -4,6 +4,14 @@ import type { ReconcileFix } from '../schema/reconcile-config';
 import type { Data, DataValue } from '../store/types';
 import { Project, ProjectDraft, validateGame } from '../project';
 
+/**
+ * Omit the context to record a project edit or replay any next step.
+ * An asset editor can only replay the next step for its own asset.
+ */
+export interface HistoryContext {
+  readonly assetId: string;
+}
+
 export class Editor {
   private readonly store: Store;
   private snapshot?: Project;
@@ -37,20 +45,14 @@ export class Editor {
    * Runs synchronous edits as one undoable transaction. The draft expires when
    * the callback returns.
    */
-  execute(action: (project: ProjectDraft) => void): void {
-    this.store.execute((draft) => action(new ProjectDraft(draft)));
-  }
-
-  /** A modal owns this history until close. Its callbacks cannot write to a later window. */
-  openScope(): Pick<Editor, 'execute' | 'undo' | 'redo'> & { close(): void } {
-    const scope = this.store.openScope();
-    return {
-      execute: (action: (project: ProjectDraft) => void): void =>
-        scope.execute((draft) => action(new ProjectDraft(draft))),
-      undo: scope.undo,
-      redo: scope.redo,
-      close: scope.close,
-    };
+  execute(
+    action: (project: ProjectDraft) => void,
+    context?: HistoryContext,
+  ): void {
+    this.store.execute(
+      (draft) => action(new ProjectDraft(draft)),
+      context?.assetId,
+    );
   }
 
   reconcile(fixes: readonly ReconcileFix[]): void {
@@ -64,11 +66,11 @@ export class Editor {
     });
   }
 
-  undo(): void {
-    this.store.undo();
+  undo(context?: HistoryContext): void {
+    this.store.undo(context?.assetId);
   }
 
-  redo(): void {
-    this.store.redo();
+  redo(context?: HistoryContext): void {
+    this.store.redo(context?.assetId);
   }
 }

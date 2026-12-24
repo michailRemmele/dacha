@@ -13,7 +13,6 @@ import {
   ThemeProvider,
   NeedsReloadProvider,
   EditorProvider,
-  HistoryScopeProvider,
   HotkeysProvider,
   HotkeysScopeProvider,
   SchemasProvider,
@@ -45,17 +44,15 @@ root.render(
     <EditorProvider>
       <HotkeysProvider>
         <HotkeysScopeProvider name={ROOT_SCOPE}>
-          <HistoryScopeProvider>
-            <EngineProvider>
-              <EntityExplorerProvider>
-                <NeedsReloadProvider>
-                  <SchemasProvider>
-                    <App />
-                  </SchemasProvider>
-                </NeedsReloadProvider>
-              </EntityExplorerProvider>
-            </EngineProvider>
-          </HistoryScopeProvider>
+          <EngineProvider>
+            <EntityExplorerProvider>
+              <NeedsReloadProvider>
+                <SchemasProvider>
+                  <App />
+                </SchemasProvider>
+              </NeedsReloadProvider>
+            </EntityExplorerProvider>
+          </EngineProvider>
         </HotkeysScopeProvider>
       </HotkeysProvider>
     </EditorProvider>

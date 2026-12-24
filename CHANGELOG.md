@@ -85,6 +85,9 @@ Releases made before this file existed are recorded in the
   for one value and `fields.edit` for one undoable group. Use `useProject` for
   read-only queries. The path hooks, `commands` and `Data` are gone.
   Dynamic select options receive `{ values, globalOptions }`.
+- Workbench keeps the last 100 edits in one project history. The main editor
+  can undo and redo edits from the Animation Editor. When you reopen an
+  animation, Undo and Redo stop at the first edit outside that animation.
 - Workbench applies field dependencies in the triggering edit. Set
   `deleteOnHide: false` to keep a local value when the field becomes hidden.
 

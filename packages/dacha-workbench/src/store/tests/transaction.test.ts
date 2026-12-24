@@ -134,69 +134,71 @@ test.each(Object.keys(failures))(
   },
 );
 
-test('failed undo and redo keep the mandatory step available for retry', () => {
-  const history = new Store({ items: [], flag: false });
-  history.execute((draft) => {
-    draft.insert(['items', 'id:a'], { id: 'a' }, 0);
-    draft.set(['flag'], true);
-  });
-  const toggle = (): void => {
-    const modal = history.openScope();
-    modal.execute((draft) => {
-      if (draft.find(['items', 'id:a'])) {
-        draft.remove(['items', 'id:a']);
-      } else {
-        draft.insert(['items', 'id:a'], { id: 'a' }, 0);
-      }
+test.each(['undo', 'redo'] as const)(
+  'failed %s validation keeps both steps available for retry',
+  (direction) => {
+    const validate = jest.fn();
+    const history = new Store({ value: 0 }, console.error, validate);
+    history.execute((draft) => draft.set(['value'], 1), 'A');
+    history.execute((draft) => draft.set(['value'], 2), 'B');
+    history.undo();
+
+    const before = history.getSnapshot();
+    const notify = jest.fn();
+    history.subscribe(notify);
+    validate.mockImplementationOnce(() => {
+      throw new Error('Rejected');
     });
-    modal.close();
-  };
-  toggle();
-  const before = history.getSnapshot();
-  expect(() => history.undo()).toThrow(/Remove.*id:a/);
-  expect(history.getSnapshot()).toBe(before);
-  expect(history.canRedo).toBe(false);
-  toggle();
-  history.undo();
-  toggle();
-  const undone = history.getSnapshot();
-  expect(() => history.redo()).toThrow(/Insert.*id:a/);
-  expect(history.getSnapshot()).toBe(undone);
-  expect(history.canUndo).toBe(false);
-  toggle();
-  history.redo();
-  expect(history.getSnapshot()).toEqual({ items: [{ id: 'a' }], flag: true });
-});
 
-test('modal scope blocks the root, keeps its redo and expires on close', () => {
-  const history = withRedo();
-  const modal = history.openScope();
-  expect(() => history.undo()).toThrow(/Inactive/);
-  expect(() => history.execute(() => {})).toThrow(/Inactive/);
-  modal.execute((draft) => draft.set(['modal'], true));
-  modal.undo();
-  expect(history.getSnapshot().modal).toBeUndefined();
-  modal.redo();
-  modal.close();
-  const next = history.openScope();
-  expect(() => modal.execute(() => {})).toThrow(/Inactive/);
-  next.undo();
-  next.close();
-  checkStacks(history);
-  expect(history.getSnapshot().modal).toBe(true);
-});
+    const label = direction === 'undo' ? 'A' : 'B';
+    expect(() => history[direction](label)).toThrow('Rejected');
+    expect(history.getSnapshot()).toBe(before);
+    expect(notify).not.toHaveBeenCalled();
+    expect(history.canUndo).toBe(true);
+    expect(history.canRedo).toBe(true);
 
-test('the last 100 actions are undoable per scope', () => {
+    history[direction](label);
+    expect(history.getSnapshot().value).toBe(direction === 'undo' ? 0 : 2);
+    expect(notify).toHaveBeenCalledTimes(1);
+
+    if (direction === 'undo') {
+      history.redo('A');
+      history.redo('B');
+      expect(history.getSnapshot().value).toBe(2);
+    } else {
+      history.undo('B');
+      history.undo('A');
+      expect(history.getSnapshot().value).toBe(0);
+    }
+  },
+);
+
+test('nested history operations abort the edit even with empty stacks', () => {
   const history = new Store({ value: 0 });
-  const modal = history.openScope();
+  const before = history.getSnapshot();
+
+  expect(() =>
+    history.execute((draft) => {
+      draft.set(['value'], 1);
+      expect(() => history.undo('A')).toThrow(/Nested/);
+      expect(() => history.redo('B')).toThrow(/Nested/);
+    }),
+  ).toThrow(/Nested/);
+  expect(history.getSnapshot()).toBe(before);
+});
+
+test('the last 100 actions share one limit across labels', () => {
+  const history = new Store({ value: 0 });
+  const labels = [undefined, 'A', 'B'];
+
   for (let i = 1; i <= 101; i++) {
-    modal.execute((draft) => draft.set(['value'], i));
+    history.execute((draft) => draft.set(['value'], i), labels[i % 3]);
   }
-  for (let i = 0; i < 101; i++) {
-    modal.undo();
+
+  for (let i = 101; i > 1; i--) {
+    history.undo(labels[i % 3]);
   }
   expect(history.getSnapshot().value).toBe(1);
-  modal.close();
   expect(history.canUndo).toBe(false);
 });
 
@@ -205,6 +207,7 @@ test('both listeners observe committed stacks, closed draft and blocked reentry'
   const history = new Store({ value: 0 }, report);
   const seen: unknown[] = [];
   let captured: Draft;
+
   const observe = (): void => {
     seen.push([history.getSnapshot().value, history.canUndo, history.canRedo]);
     expect(() => captured.get([])).toThrow(/closed/);
@@ -213,6 +216,7 @@ test('both listeners observe committed stacks, closed draft and blocked reentry'
     expect(() => history.undo()).toThrow(/publication/);
     expect(() => history.redo()).toThrow(/publication/);
   };
+
   const failure = new Error('reader');
   const unsubscribe = history.subscribe(() => {
     observe();
@@ -242,18 +246,35 @@ test('both listeners observe committed stacks, closed draft and blocked reentry'
   ]);
 });
 
-test('a successful edit clears redo only in the active scope', () => {
-  const history = withRedo();
-  const modal = history.openScope();
-  modal.execute((draft) => draft.set(['field'], 1));
-  modal.undo();
-  modal.execute((draft) => draft.set(['field'], 2));
-  modal.redo();
-  expect(history.getSnapshot().field).toBe(2);
-  modal.close();
-  expect(history.canRedo).toBe(true);
-  history.execute((draft) => draft.set(['value'], 3));
+test('only a new change clears redo across labels before publication', () => {
+  const history = new Store({ value: 0 });
+  history.execute((draft) => draft.set(['value'], 1));
+  history.execute((draft) => draft.set(['value'], 2), 'A');
+  history.undo('A');
+
+  const before = history.getSnapshot();
+  const seen: unknown[] = [];
+  history.subscribe(() => {
+    seen.push([history.getSnapshot().value, history.canUndo, history.canRedo]);
+  });
+
+  history.execute(() => {}, 'B');
+  history.execute((draft) => draft.set(['value'], 1), 'B');
+  expect(() =>
+    history.execute((draft) => draft.remove(['missing']), 'B'),
+  ).toThrow();
+  expect(history.getSnapshot()).toBe(before);
+  expect(seen).toEqual([]);
+
+  history.redo('A');
+  history.undo();
+  history.execute((draft) => draft.set(['value'], 3), 'B');
+  history.redo('A');
   history.redo();
+  expect(seen).toEqual([
+    [2, true, false],
+    [1, true, true],
+    [3, true, false],
+  ]);
   expect(history.getSnapshot().value).toBe(3);
-  expect(history.canRedo).toBe(false);
 });

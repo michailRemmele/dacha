@@ -2,13 +2,14 @@ import type { ReactElement } from 'react';
 import { App as DSApp } from 'antd';
 
 import { BottomBar, TitleBar, SettingsModal } from './modules';
-import { useUnsavedChanges, useEditorReady } from './hooks';
+import { useEditorReady, useHistoryHotkeys, useUnsavedChanges } from './hooks';
 import { EditorLayout } from './editor-layout';
 import * as styles from './app.module.css';
 
 export const App = (): ReactElement => {
-  const isEditorReady = useEditorReady();
+  useHistoryHotkeys();
 
+  const isEditorReady = useEditorReady();
   const unsavedChanges = useUnsavedChanges();
 
   return (

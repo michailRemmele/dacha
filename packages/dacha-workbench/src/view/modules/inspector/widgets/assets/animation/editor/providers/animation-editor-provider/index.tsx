@@ -10,6 +10,7 @@ import {
 
 import { Animation, type Field } from 'dacha';
 import type { Fields } from '../../../../../../../../../project/fields';
+import { useHistoryHotkeys } from '../../../../../../../../hooks/use-history-hotkeys';
 import { useFields } from '../../../../../../hooks/use-fields';
 import { getByPath } from '../../../../../../../../../utils/get-by-path';
 import {
@@ -45,11 +46,16 @@ export const AnimationEditorProvider: FC<AnimationEditorProviderProps> = ({
   schema,
   children,
 }): ReactElement | null => {
+  const history = useMemo(() => ({ assetId: id }), [id]);
+  useHistoryHotkeys(history);
+
   const widget = useMemo(() => ({ fields: schema }), [schema]);
   const fields = useFields(
     { kind: 'asset', id, assetKind: Animation.assetName },
     widget,
+    history,
   );
+
   const [inspectedEntity, setInspectedEntity] = useState<
     InspectedEntity | undefined
   >();

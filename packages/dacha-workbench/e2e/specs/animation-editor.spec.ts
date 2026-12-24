@@ -23,7 +23,7 @@ test.describe('empty project', () => {
     },
   });
 
-  test('redo restores a copied animation with its latest edits', async ({
+  test('copying an animation and renaming its state are separate history steps', async ({
     editor,
   }) => {
     const { explorer, window } = editor;
@@ -34,6 +34,9 @@ test.describe('empty project', () => {
     const dialog = window.getByRole('dialog', { name: 'Animation Editor' });
     const close = dialog.getByRole('button', { name: 'Close', exact: true });
     await open.click();
+    await expect(dialog).toBeVisible();
+    await editor.undo();
+    await expect(explorer.nodes('animation')).toBeVisible();
     await dialog.getByTitle('Add New State').click();
     await close.click();
 
@@ -47,9 +50,6 @@ test.describe('empty project', () => {
     await name.press('Enter');
     await close.click();
 
-    await editor.undo();
-    await expect(explorer.nodes('animation 2')).toHaveCount(0);
-    await editor.redo();
     await editor.save();
     await expect
       .poll(async () => (await editor.readProject()).assets)
@@ -57,10 +57,42 @@ test.describe('empty project', () => {
         { name: 'animation', data: { states: [{ name: 'State' }] } },
         { name: 'animation 2', data: { states: [{ name: 'Run' }] } },
       ]);
+    const { assets } = await editor.readProject();
+    expect(assets[1].id).not.toBe(assets[0].id);
+
+    await editor.undo();
+    await open.click();
+    await expect(
+      dialog.getByText('State', { exact: true }).first(),
+    ).toBeVisible();
+    await expect(dialog.getByText('Run', { exact: true })).toHaveCount(0);
+    await close.click();
+
+    await editor.undo();
+    await expect(explorer.nodes('animation 2')).toHaveCount(0);
+    await editor.save();
+    await expect
+      .poll(async () => (await editor.readProject()).assets)
+      .toEqual([assets[0]]);
+
+    await editor.redo();
+    await explorer.select('animation 2');
+    await open.click();
+    await expect(
+      dialog.getByText('State', { exact: true }).first(),
+    ).toBeVisible();
+    await editor.redo();
+    await expect(dialog.getByText('Run', { exact: true })).toBeVisible();
+    await close.click();
+
+    await editor.save();
+    await expect
+      .poll(async () => (await editor.readProject()).assets)
+      .toEqual(assets);
   });
 });
 
-test('animation edits use their own undo and redo while the editor is open', async ({
+test('adding a state in the animation editor takes one undo step', async ({
   editor,
 }) => {
   const errors = editor.collectErrors();
@@ -90,32 +122,43 @@ test('screenshot: animation editor open', async ({ editor }) => {
   await expect(dialog).toHaveScreenshot('animation-editor-open.png');
 });
 
-test('closing the animation editor keeps changes and discards its history', async ({
+test('reopening an animation keeps both undo and redo available', async ({
   editor,
 }) => {
   await openAnimationEditor(editor);
   const dialog = editor.window.getByRole('dialog', {
     name: 'Animation Editor',
   });
-  await dialog.getByTitle('Add New State').click();
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  const open = editor.window.getByRole('button', {
+    name: 'Open Animation Editor',
+  });
   const state = dialog.getByText('State', { exact: true }).first();
-  await state.click();
   const initial = dialog.getByTitle('Set as initial');
+  const marker = dialog
+    .getByText('(Initial State)', { exact: true })
+    .locator('..');
+
+  await dialog.getByTitle('Add New State').click();
+  await state.click();
   await initial.click();
+  await expect(marker).toHaveText('State(Initial State)');
+  await close.click();
   await editor.undo();
+
+  await open.click();
+  await expect(marker).toContainText('Idle');
   await editor.undo();
   await expect(state).toHaveCount(0);
   await expect(initial).toBeDisabled();
   await editor.redo();
+  await expect(state).toBeVisible();
+  await close.click();
+
+  await open.click();
+  await expect(marker).toContainText('Idle');
   await editor.redo();
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  await editor.window
-    .getByRole('button', { name: 'Open Animation Editor' })
-    .click();
-  await expect(state).toBeVisible();
-  await editor.undo();
-  await expect(state).toBeVisible();
+  await expect(marker).toHaveText('State(Initial State)');
 });
 
 test('deleting the initial state clears the saved selection and undo restores it', async ({

@@ -278,17 +278,20 @@ watches the engine.
 ## Renderer architecture (src/)
 
 - **app.tsx** — initializes React and i18next, loads the antd reset CSS and mounts
-  `<App/>` inside the theme, editor, hotkey, history, engine, entity explorer,
+  `<App/>` inside the theme, editor, hotkey, engine, entity explorer,
   reload and schema providers.
 - **Document session** — `src/editor/` owns one `Editor` per open game. Read its
   published `Project` with `getSnapshot()` or `useProject(selector)`. Use
-  `editor.execute(draft => ...)` for a synchronous, undoable edit. The animation
-  editor opens a separate history scope on the same document.
+  `editor.execute(draft => ...)` for a synchronous, undoable edit. The main editor
+  can undo or redo any step in order. The Animation Editor passes the same
+  `{ assetId }` to its fields and history hotkeys. It stops if the next step
+  belongs to the project or another asset.
 - **Project model** — `src/project/` resolves actor references, hierarchy, selection,
   collections and settings. Widgets read and edit schema fields through `props.fields`.
   Keep physical addresses out of React and engine tools.
 - **Storage** — `src/store/` applies reversible changes, validates the result and
-  publishes one snapshot per transaction. Each scope keeps up to 100 undo steps.
+  publishes one snapshot per transaction. The project keeps the last 100 edits
+  in one shared history.
 - **View** — `src/view/`: `modules/` holds the major panels (`explorer`, `inspector`,
   `toolbar`, `bottom-bar`, `settings-modal`); `providers/` the React contexts; `hooks/`
   (`useExtension`, `useProject`, `useEditor`, `useSchemas`), plus
@@ -310,6 +313,10 @@ watches the engine.
 - **Renderer (`src/`)**: TypeScript strict, React function components, emotion + antd,
   i18n via `react-i18next` — never hardcode user-facing strings, add them to
   `src/view/locales/`.
+- **Hooks** — give each new hook in a `hooks/` directory its own kebab-case
+  folder with an `index.ts` entry point, for example `hooks/use-history-hotkeys/index.ts`.
+  Put its tests in that folder's `tests/` directory. Follow the neighboring hooks
+  when adding exports to the local `hooks/index.ts`.
 - **Main and CLI (`electron/`, `bin/`)**: plain Node CommonJS, no TypeScript. Excluded
   from linting, like `scripts/` at the root.
 - **Tests** colocated in `tests/` folders; jsdom environment, Testing Library, and a

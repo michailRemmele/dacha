@@ -4,7 +4,6 @@ import { Button } from 'antd';
 
 import { InspectedEntityContext } from '../../../../../providers/entity-explorer-provider/inspected';
 
-import { HistoryScopeProvider } from '../../../../../providers';
 import { Modal } from '../../../../../components';
 import type { WidgetProps } from '../../../../../../types/widget-schema';
 
@@ -35,11 +34,9 @@ export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
           onCancel={handleEditorClose}
           width="90%"
         >
-          <HistoryScopeProvider>
-            <AnimationEditorProvider id={asset.id} schema={fields.schema}>
-              <Editor />
-            </AnimationEditorProvider>
-          </HistoryScopeProvider>
+          <AnimationEditorProvider id={asset.id} schema={fields.schema}>
+            <Editor />
+          </AnimationEditorProvider>
         </Modal>
       )}
     </div>

@@ -152,12 +152,19 @@ test('one copy allocates independent IDs for identical branches in two scenes', 
   for (const i of [0, 1, 2, 3]) {
     expect(copies[i].components[0].config.door).toBe(copies[i ^ 1].id);
   }
-  const modal = editor.openScope();
-  modal.execute((draft) => draft.actors(target).rename(copies[0].id, 'Edited'));
-  modal.close();
+
+  editor.execute((draft) =>
+    draft.actors(target).rename(copies[0].id, 'Edited'),
+  );
+
   for (let i = 0; i < 2; i++) {
     editor.undo();
+    expect(editor.getSnapshot().actors(target).roots).toEqual(copies);
+    editor.undo();
     expect(editor.getSnapshot().actors(target).roots).toEqual([]);
+
+    editor.redo();
+    expect(editor.getSnapshot().actors(target).roots).toEqual(copies);
     editor.redo();
     expect(
       editor.getSnapshot().actors(target).get(copies[0].id).actor.name,

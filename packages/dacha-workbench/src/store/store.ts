@@ -12,6 +12,7 @@ import {
 } from './changes';
 
 type Path = readonly string[];
+
 type Action = (draft: Draft) => void;
 
 export interface Draft {
@@ -25,11 +26,9 @@ export interface Draft {
   move(paths: readonly Path[], destination: Path, index: number): void;
 }
 
-interface Scope {
-  execute(action: Action): void;
-  undo(): void;
-  redo(): void;
-  close(): void;
+interface HistoryEntry {
+  readonly label?: string;
+  readonly changes: Change[];
 }
 
 class Transaction {
@@ -91,21 +90,35 @@ class Transaction {
   }
 }
 
+const peek = (
+  stack: readonly HistoryEntry[],
+  label?: string,
+): HistoryEntry | undefined => {
+  const entry = stack.at(-1);
+
+  if (label !== undefined && entry?.label !== label) {
+    return;
+  }
+
+  return entry;
+};
+
 class Stacks {
-  undo: Change[][] = [];
-  redo: Change[][] = [];
+  undo: HistoryEntry[] = [];
+  redo: HistoryEntry[] = [];
 
   clear(): void {
     this.undo.length = 0;
     this.redo.length = 0;
   }
 
-  record(operation: 'execute' | 'undo' | 'redo', inverse: Change[]): void {
+  record(operation: 'execute' | 'undo' | 'redo', entry: HistoryEntry): void {
     if (operation === 'execute') {
       this.redo.length = 0;
     }
+
     const target = operation === 'undo' ? this.redo : this.undo;
-    target.push(inverse);
+    target.push(entry);
     if (target.length > HISTORY_SIZE) {
       target.shift();
     }
@@ -116,8 +129,7 @@ const HISTORY_SIZE = 100;
 
 export class Store {
   private root: Data;
-  private main = new Stacks();
-  private active = this.main;
+  private readonly stacks = new Stacks();
   private transaction?: Transaction;
   private publishing = false;
   private listeners = new Set<() => void>();
@@ -142,71 +154,52 @@ export class Store {
   }
 
   get canUndo(): boolean {
-    return this.main.undo.length > 0;
+    return peek(this.stacks.undo) !== undefined;
   }
 
   get canRedo(): boolean {
-    return this.main.redo.length > 0;
+    return peek(this.stacks.redo) !== undefined;
   }
 
-  execute(action: Action): void {
-    this.run(this.main, 'execute', action);
+  execute(action: Action, label?: string): void {
+    this.run('execute', label, action);
   }
 
   reconcile(action: Action): void {
-    this.run(this.active, 'reconcile', action);
+    this.run('reconcile', undefined, action);
   }
 
-  undo(): void {
-    this.run(this.main, 'undo');
+  undo(label?: string): void {
+    this.run('undo', label);
   }
 
-  redo(): void {
-    this.run(this.main, 'redo');
+  redo(label?: string): void {
+    this.run('redo', label);
   }
 
-  openScope(): Scope {
-    this.checkActive(this.main);
-    const stacks = new Stacks();
-    this.active = stacks;
-    return {
-      execute: (action: Action) => this.run(stacks, 'execute', action),
-      undo: () => this.run(stacks, 'undo'),
-      redo: () => this.run(stacks, 'redo'),
-      close: (): void => {
-        this.checkActive(stacks);
-        stacks.clear();
-        this.active = this.main;
-      },
-    };
-  }
-
-  private checkActive(stacks: Stacks): void {
+  private run(
+    operation: 'execute' | 'undo' | 'redo' | 'reconcile',
+    label?: string,
+    action?: Action,
+  ): void {
     if (this.transaction) {
       this.transaction.execution.reject(new Error('Nested history operation'));
     }
     if (this.publishing) {
       throw new Error('Cannot write during publication');
     }
-    if (stacks !== this.active) {
-      throw new Error('Inactive history scope');
-    }
-  }
 
-  private run(
-    stacks: Stacks,
-    operation: 'execute' | 'undo' | 'redo' | 'reconcile',
-    action?: Action,
-  ): void {
-    this.checkActive(stacks);
     const source =
       operation === 'undo' || operation === 'redo'
-        ? stacks[operation]
+        ? this.stacks[operation]
         : undefined;
-    const work = action ?? source?.at(-1);
+    const entry = source && peek(source, label);
+    const work = action ?? entry?.changes;
+
     if (!work) {
       return;
     }
+
     this.transaction = new Transaction(this.root);
     try {
       const { root, inverse } = this.transaction.run(work);
@@ -215,16 +208,18 @@ export class Store {
         source?.pop();
         return;
       }
+
       this.validate?.(root, this.root);
+
       this.root = root;
       source?.pop();
       if (operation === 'reconcile') {
-        this.main.clear();
-        if (stacks !== this.main) {
-          stacks.clear();
-        }
+        this.stacks.clear();
       } else {
-        stacks.record(operation, inverse);
+        this.stacks.record(operation, {
+          label: entry ? entry.label : label,
+          changes: inverse,
+        });
       }
     } finally {
       this.transaction = undefined;

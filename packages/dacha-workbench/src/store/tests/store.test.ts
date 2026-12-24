@@ -1,4 +1,5 @@
 import { Store } from '../store';
+
 test('nested immutable edits preserve siblings, absent keys and IDs with delimiters', () => {
   const store = new Store({
     a: [{ id: 'a:b', nested: { x: 1 } }, { id: 'c' }],
@@ -18,16 +19,18 @@ test('nested immutable edits preserve siblings, absent keys and IDs with delimit
   expect(store.getSnapshot()).toEqual(old);
 });
 
-test('a conditional cleanup with no remaining changes cannot strand the previous undo', () => {
+test('a container and its contents have separate steps', () => {
   const store = new Store({ a: 0 });
   store.execute((d) => d.set(['a'], 1));
   store.execute((d) => d.ensure(['container'], {}));
-  const modal = store.openScope();
-  modal.execute((d) => d.set(['container', 'field'], 2));
-  modal.close();
+  store.execute((d) => d.set(['container', 'field'], 2), 'A');
+
+  store.undo('A');
+  expect(store.getSnapshot()).toEqual({ a: 1, container: {} });
   store.undo();
+  expect(store.getSnapshot()).toEqual({ a: 1 });
   store.undo();
-  expect(store.getSnapshot()).toEqual({ a: 0, container: { field: 2 } });
+  expect(store.getSnapshot()).toEqual({ a: 0 });
 });
 
 test('even a failing diagnostic cannot interrupt publication', () => {

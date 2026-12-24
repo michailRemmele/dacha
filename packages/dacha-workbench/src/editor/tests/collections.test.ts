@@ -213,20 +213,21 @@ test('assets, settings and systems use schema defaults and one history', () => {
   expect(editor.getSnapshot().game).toEqual(after.game);
 });
 
-test('moving a system preserves edits made in another scope through undo and redo', () => {
+test('moving a system and editing its options are separate steps', () => {
   const editor = new Editor(game);
   editor.execute((p) => p.systems.move('A', 1));
-  const modal = editor.openScope();
-  modal.execute((p) =>
+  editor.execute((p) =>
     p.fields({ kind: 'system', name: 'A' }, []).set('speed', 42),
   );
-  modal.close();
+
   for (let i = 0; i < 2; i++) {
     editor.undo();
-    expect(editor.getSnapshot().systems.all[0]).toEqual({
-      name: 'A',
-      options: { speed: 42 },
-    });
+    expect(editor.getSnapshot().systems.all[1]).toEqual(game.systems[0]);
+    editor.undo();
+    expect(editor.getSnapshot().systems.all).toEqual(game.systems);
+
+    editor.redo();
+    expect(editor.getSnapshot().systems.all[1]).toEqual(game.systems[0]);
     editor.redo();
     expect(editor.getSnapshot().systems.all[1]).toEqual({
       name: 'A',

@@ -1,11 +1,73 @@
 import { Store } from '../store';
 
-test('group move restores separate positions in multiple lists and keeps sibling edits', () => {
+test('each direction checks only its next step and preserves its label through project undo and redo', () => {
+  const history = new Store({ value: 0 });
+  const labels = [undefined, 'A', 'A', undefined, 'B'];
+
+  labels.forEach((label, index) => {
+    history.execute((draft) => draft.set(['value'], index + 1), label);
+  });
+
+  const notify = jest.fn();
+  history.subscribe(notify);
+
+  const expectBlocked = (operation: () => void): void => {
+    const before = history.getSnapshot();
+    notify.mockClear();
+
+    operation();
+
+    expect(history.getSnapshot()).toBe(before);
+    expect(notify).not.toHaveBeenCalled();
+  };
+
+  expectBlocked(() => history.undo('A'));
+  history.undo('B');
+  expect(history.getSnapshot().value).toBe(4);
+  expectBlocked(() => history.undo('A'));
+  expectBlocked(() => history.redo('A'));
+
+  history.undo();
+  expectBlocked(() => history.undo('B'));
+  expectBlocked(() => history.redo('B'));
+
+  history.undo('A');
+  expect(history.getSnapshot().value).toBe(2);
+  history.redo();
+  expect(history.getSnapshot().value).toBe(3);
+  history.undo('A');
+  history.undo();
+  expect(history.getSnapshot().value).toBe(1);
+  expectBlocked(() => history.undo('A'));
+  expectBlocked(() => history.redo('B'));
+
+  history.redo('A');
+  history.redo('A');
+  expect(history.getSnapshot().value).toBe(3);
+  expectBlocked(() => history.redo('A'));
+  history.redo();
+  history.redo('B');
+  expect(history.getSnapshot().value).toBe(5);
+
+  for (let value = 4; value >= 0; value--) {
+    history.undo();
+    expect(history.getSnapshot().value).toBe(value);
+  }
+
+  for (let value = 1; value <= 5; value++) {
+    history.redo();
+    expect(history.getSnapshot().value).toBe(value);
+  }
+});
+
+test('group move restores separate positions in multiple lists after undoing sibling edits', () => {
   const item = (id: string): { id: string } => ({ id });
   const history = new Store({
     left: ['a', 'b', 'c', 'd'].map(item),
     right: ['e', 'f'].map(item),
   });
+  const original = history.getSnapshot();
+
   history.execute((draft) =>
     draft.move(
       [
@@ -17,25 +79,24 @@ test('group move restores separate positions in multiple lists and keeps sibling
       1,
     ),
   );
-  const modal = history.openScope();
-  modal.execute((draft) => {
+  history.execute((draft) => {
     draft.set(['left', 'id:c', 'edit'], true);
     draft.set(['right', 'id:f', 'edit'], true);
   });
-  modal.close();
-  const c = { id: 'c', edit: true };
-  const f = { id: 'f', edit: true };
+  const edited = history.getSnapshot();
+
   for (let cycle = 0; cycle < 2; cycle++) {
     history.undo();
     expect(history.getSnapshot()).toEqual({
-      left: [item('a'), item('b'), c, item('d')],
-      right: [item('e'), f],
+      left: ['a', 'c'].map(item),
+      right: ['f', 'd', 'e', 'b'].map(item),
     });
+    history.undo();
+    expect(history.getSnapshot()).toEqual(original);
+
     history.redo();
-    expect(history.getSnapshot()).toEqual({
-      left: [item('a'), c],
-      right: [f, item('d'), item('e'), item('b')],
-    });
+    history.redo();
+    expect(history.getSnapshot()).toEqual(edited);
   }
 });
 
@@ -43,6 +104,7 @@ test('same-list move uses final positions and skips an unchanged order', () => {
   const rows = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
   const history = new Store({ rows });
   const original = history.getSnapshot();
+
   history.execute((draft) =>
     draft.move(
       [
@@ -88,24 +150,29 @@ test.each(['id', 'name'] as const)(
     };
     const path = ['list', key + ':' + copy[key]];
     const original = { ...copy };
+
     history.execute((draft) => draft.insert(path, copy, 0));
     copy.id = 'changed';
-    const modal = history.openScope();
-    modal.execute((draft) => {
+    history.execute((draft) => {
       draft.set([...path, 'states'], ['new']);
       draft.insert(['list', 'id:first'], { id: 'first' }, 0);
     });
-    modal.close();
     const neighbors = [{ id: 'first' }, { id: 'neighbor' }];
     const edited = [
       neighbors[0],
       { ...original, states: ['new'] },
       neighbors[1],
     ];
+
     history.undo();
-    expect(history.getSnapshot().list).toEqual(neighbors);
+    expect(history.getSnapshot().list).toEqual([original, neighbors[1]]);
+    history.undo();
+    expect(history.getSnapshot().list).toEqual([neighbors[1]]);
+    history.redo();
+    expect(history.getSnapshot().list).toEqual([original, neighbors[1]]);
     history.redo();
     expect(history.getSnapshot().list).toEqual(edited);
+
     history.execute((draft) => draft.remove(path));
     expect(history.getSnapshot().list).toEqual(neighbors);
     history.undo();
@@ -127,7 +194,7 @@ test('positional insert and removal restore a list without IDs', () => {
   expect(history.getSnapshot().list).toEqual(['d', 'a', 'c']);
 });
 
-test('ensure owns an immutable seed and leaves existing entries unowned on redo', () => {
+test('ensure isolates the seed and restores the entry on redo', () => {
   const history = new Store({ items: [] });
   const seed = { name: 'x', values: [1] };
   const path = ['items', 'name:x'];
@@ -138,15 +205,15 @@ test('ensure owns an immutable seed and leaves existing entries unowned on redo'
   seed.values.push(2);
   history.undo();
   expect(history.getSnapshot().items).toEqual([]);
-  const modal = history.openScope();
-  modal.execute((draft) => draft.insert(path, { name: 'x', values: [1] }, 0));
-  modal.close();
   history.redo();
+  expect(history.getSnapshot().items).toEqual([
+    { name: 'x', values: [1], flag: true },
+  ]);
   history.undo();
-  expect(history.getSnapshot().items).toEqual([{ name: 'x', values: [1] }]);
+  expect(history.getSnapshot().items).toEqual([]);
 });
 
-test('a group of keyed removals restores positions without reverting a neighbor', () => {
+test('a group of keyed removals restores positions after undoing a neighbor edit', () => {
   const history = new Store({
     rows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
   });
@@ -154,15 +221,16 @@ test('a group of keyed removals restores positions without reverting a neighbor'
     draft.remove(['rows', 'id:a']);
     draft.remove(['rows', 'id:c']);
   });
-  const modal = history.openScope();
-  modal.execute((draft) => draft.set(['rows', 'id:b', 'value'], 1));
-  modal.close();
+  history.execute((draft) => draft.set(['rows', 'id:b', 'value'], 1));
+  history.undo();
+  expect(history.getSnapshot().rows).toEqual([{ id: 'b' }]);
   history.undo();
   expect(history.getSnapshot().rows).toEqual([
     { id: 'a' },
-    { id: 'b', value: 1 },
+    { id: 'b' },
     { id: 'c' },
   ]);
+  history.redo();
   history.redo();
   expect(history.getSnapshot().rows).toEqual([{ id: 'b', value: 1 }]);
 });
