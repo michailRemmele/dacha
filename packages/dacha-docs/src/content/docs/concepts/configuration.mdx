@@ -54,27 +54,23 @@ surfaces as an unhandled rejection in the console.
 
 ## Identifiers
 
-Scenes, actors, templates and assets each carry a generated `id`. The id is what your code
-addresses them by. `LoadScene` takes one, and so does `actorSpawner.spawn`.
+Scenes, actors, templates and assets each have an ID. For example, `LoadScene` takes a scene ID.
 
-Select the thing in the editor, copy its id from the inspector, and keep it as a named constant
-in your source:
+You can [pick a scene, template or actor in Inspector](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors).
+If you need an ID in code, copy it from Inspector and give it a name.
 
 ```ts
 export const LEVEL_TWO_SCENE_ID = '690e…';
-export const BULLET_TEMPLATE_ID = '0f6a…';
 ```
 
-Names are for you and for the editor. Ids are what the engine matches on, and they survive a
-rename.
+You can rename a scene without changing its ID.
 
 ## `templates`
 
-Reusable actor blueprints. A template describes an actor and its components once, and a scene
-can then contain many instances of it.
-
-A template is not a copy. Instances keep their link to it, so editing the template updates
-every instance. See the [templates workflow](/editor/templates/).
+A [template](/editor/templates/) describes an actor you can reuse across scenes.
+For example, define a rock once and place it throughout a level. Give one rock
+a blue tint. If you change the texture on the template, all the rocks get the
+new texture. The blue rock keeps its tint.
 
 ## `assets`
 

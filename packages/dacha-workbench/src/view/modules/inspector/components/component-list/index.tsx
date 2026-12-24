@@ -43,7 +43,7 @@ export const ComponentList: FC = () => {
   return (
     <EntityList
       entities={availableComponents}
-      addedEntities={activeComponents}
+      activeNames={activeComponents}
       removedComponents={removed}
       target={{ kind: 'component', actor }}
       placeholder={t('inspector.componentList.addNew.button.title')}

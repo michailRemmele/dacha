@@ -46,12 +46,12 @@ function validateDependencies(schema: Field[]): void {
   }
 }
 
-/** Resolve again after each write. Removing a local value may reveal a base value. */
-export function createFieldDraft(
+/** Reads resolve the current draft. Removing a local value may reveal a base value. */
+export const createFieldDraft = (
   draft: Draft,
   owner: FieldOwner,
   schema: Field[],
-): FieldDraft {
+): FieldDraft => {
   return bindDraft(draft.guard, schema, () => {
     const source = resolveFields(draft.get([]) as GameDefinition, owner);
     if (!source) {
@@ -62,21 +62,21 @@ export function createFieldDraft(
       update: (name, value) => source.write(draft, name, value),
     };
   });
-}
+};
 
-export function bindDraft(
+export const bindDraft = (
   guard: Draft['guard'],
   schema: Field[],
   resolve: () => FieldSnapshot & {
     update: (name: string, value: unknown) => void;
   },
-): FieldDraft {
+): FieldDraft => {
   const get = (name: string): unknown =>
     guard(() => read(resolve().values, name));
 
   let validated = false;
 
-  function applyChange(name: string, value: unknown): void {
+  const applyChange = (name: string, value: unknown): void => {
     const source = resolve();
     const old = read(source.values, name);
     if (isEqual(old, value)) {
@@ -103,19 +103,11 @@ export function bindDraft(
         applyChange(field.name, resolveFieldInitialValue(field));
       }
     }
-  }
-
-  function revert(name: string): void {
-    guard(() => {
-      const source = resolve();
-      if (source.overrides && Object.hasOwn(source.overrides, name)) {
-        source.update(name, undefined);
-      }
-    });
-  }
+  };
 
   return {
     get,
+
     set(name, value): void {
       guard(() => {
         if (!validated) {
@@ -130,9 +122,24 @@ export function bindDraft(
         applyChange(name, value);
       });
     },
-    revert,
+
+    revert(name): void {
+      guard(() => {
+        const source = resolve();
+        if (source.overrides && Object.hasOwn(source.overrides, name)) {
+          source.update(name, undefined);
+        }
+      });
+    },
+
     revertAll(): void {
-      guard(() => Object.keys(resolve().overrides ?? {}).forEach(revert));
+      guard(() => {
+        // Revert skips dependencies. All keys belong to the same local record.
+        const source = resolve();
+        for (const name of Object.keys(source.overrides ?? {})) {
+          source.update(name, undefined);
+        }
+      });
     },
   };
-}
+};

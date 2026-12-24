@@ -1,6 +1,11 @@
 import { test, expect } from '../fixtures';
 import type { Editor } from '../pages/editor';
 
+// Keep the menu taller than the window even without a schema.
+const legacyKeys = Object.fromEntries(
+  Array.from({ length: 30 }, (_, index) => [`legacy${index}`, index]),
+);
+
 test.use({
   game: {
     startSceneId: 's',
@@ -18,7 +23,7 @@ test.use({
                 components: {
                   Collider: { type: 'circle', radius: 12 },
                   Health: { points: 150 },
-                  Legacy: { 'old.key': 1, remaining: 2 },
+                  Legacy: { 'old.key': 1, ...legacyKeys },
                 },
               },
             },
@@ -246,11 +251,17 @@ test('a restored component without a schema can revert a dotted key on its own',
   await inspector.restoreButton('Legacy').click();
 
   const menu = await inspector.openOverrides('Legacy');
-  await menu.getByRole('menuitem', { name: 'old.key' }).click();
+  const first = menu.getByRole('menuitem', { name: 'old.key' });
+  const last = menu.getByRole('menuitem', { name: 'Revert all' });
+  await expect(first).toBeFocused();
+  await first.press('End');
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await last.press('Home');
+  await expect(first).toBeFocused();
+  await first.press('Enter');
   await editor.save();
-  await expect
-    .poll(() => readOverrides(editor, 'Legacy'))
-    .toEqual({ remaining: 2 });
+  await expect.poll(() => readOverrides(editor, 'Legacy')).toEqual(legacyKeys);
 });
 
 test('an extension editing a script option offers Revert on the whole list', async ({

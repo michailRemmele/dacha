@@ -63,10 +63,6 @@ the actors to act on](/concepts/systems/#selecting-the-actors-to-act-on).
 The engine gives every actor a `Transform` when it creates it. It holds position, rotation and
 scale.
 
-You never add it. Do not remove it either. Nothing in the API stops you, but the renderer draws
-at its position, physics moves it, the camera follows it, and the hierarchy is measured through
-it.
-
 ### Local and world
 
 A transform holds the same three values twice, measured from two different places:
@@ -131,54 +127,44 @@ on](/concepts/systems/#selecting-the-actors-to-act-on).
 
 ## Creating and destroying actors
 
-Bullets, enemies and particles are not placed in the scene ahead of time. You spawn them from
-a [template](/editor/templates/) while the game runs. Systems and behaviors both receive an
-`actorSpawner` in their options. It takes the template's
-[id](/concepts/configuration/#identifiers). Keep the id in a
-[`template` field](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors) and
-pick the template in the inspector:
+Suppose you want a turret to fire bullets. Create a [template](/editor/templates/)
+for the bullet, then add a [template field](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors)
+to the turret's behavior.
 
 ```ts
 @DefineField({ type: 'template' })
-bulletTemplate!: string;
+projectile!: string;
 ```
 
-The engine then loads the template's assets before the scene starts. An id written in the code
-is not loaded in advance. See [loading assets from code](/concepts/assets/#loading-assets-from-code).
+Pick the bullet template in Inspector. The engine loads its assets before the scene starts.
+
+Use `spawn` to create a bullet. You can set its position before you add it to the scene.
+Both `templates` and `scene` come from the [behavior's constructor options](/game-code/behaviors/#what-a-behavior-receives).
 
 ```ts
-import { Transform } from 'dacha';
-
-const bullet = this.actorSpawner.spawn(this.bulletTemplate);
+const { scene, templates } = options;
+const bullet = templates.spawn(this.projectile);
 const transform = bullet.getComponent(Transform);
 
 transform.world.position.x = 100;
 transform.world.position.y = 40;
 
-this.scene.appendChild(bullet);
+scene.appendChild(bullet);
 ```
 
-`spawn` builds the actor but does not put it anywhere. Until you append it, the actor belongs
-to no hierarchy. No query matches it and no system touches it. That is the window in which to
-set it up. Append it to the scene for a free-standing actor, or to another actor to make it a
-child of that one.
-
-A spawned actor is built from the same template the editor shows you, children included. An
-actor placed in a scene by hand can carry per-instance changes on top of its template. A
-spawned one always starts with the template's own values. Either way the actor remembers where
-it came from, as `actor.templateId`.
+Each call to `spawn` creates a new actor with its own children. To attach it
+to another actor, call `appendChild` on that actor.
 
 ### Destroying one
 
-There is no `destroy` method on an actor. Detach it from its parent and it leaves the game,
-taking its own children with it:
+When the bullet hits a wall, remove it from the scene.
 
 ```ts
-actor.remove();
+bullet.remove();
 ```
 
-Appends and removals take effect at once, on the same tick. Queries drop the actor
-immediately, and `BehaviorSystem` destroys the behaviors attached to it.
+This also removes its children. Queries stop matching these actors immediately,
+and `BehaviorSystem` destroys their behaviors.
 
 ## Actors are event targets
 

@@ -26,3 +26,8 @@
 .overridden {
   box-shadow: inset 3px 0 var(--ant-color-override);
 }
+
+.overrideMenu {
+  max-height: calc(50vh - 24px);
+  overflow-y: auto;
+}

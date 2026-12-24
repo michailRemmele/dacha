@@ -27,7 +27,8 @@ export const EntityPanel = ({
 }: EntityPanelProps): ReactElement | null => {
   const editor = useEditor();
   const { t } = useTranslation();
-  const { name, schema, namespace } = entity.data;
+  const { id: name, data } = entity;
+  const schema = data?.schema;
 
   const fields = useFields({ ...target, name }, schema ?? emptySchema);
 
@@ -46,7 +47,7 @@ export const EntityPanel = ({
     });
 
   const getMenuItems = (): MenuProps['items'] =>
-    getOverrideItems(fields, t, namespace);
+    getOverrideItems(fields, t, data?.namespace);
 
   return (
     <CollapsePanel
@@ -61,7 +62,7 @@ export const EntityPanel = ({
       persistKey={`${target.kind}:${name}`}
       dataTestId={`entity-panel-${entity.label}`}
     >
-      <EntityForm data={entity.data} fields={fields} />
+      <EntityForm data={data} fields={fields} />
     </CollapsePanel>
   );
 };

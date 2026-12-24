@@ -1,4 +1,4 @@
-import { getSchema, Collider } from 'dacha';
+import { getSchema, Collider, TemplateResolver } from 'dacha';
 
 import type { Fields } from '../../project/fields';
 import type { FieldDraft } from '../../project/fields/draft';
@@ -30,6 +30,31 @@ test('a preset reads its own writes, publishes once and expires', () => {
   );
   editor.undo();
   expect(editor.getSnapshot().game).toEqual(before.game);
+});
+
+test('Revert all resolves the scene once for the whole component', () => {
+  const editor = setup();
+  bind(editor, 'Health').edit((draft) => {
+    draft.set('points', 100);
+    draft.set('armor', 5);
+    draft.set('legacy.key', null);
+  });
+  const before = editor.getSnapshot().game;
+  const fields = bind(editor, 'Health');
+  const resolve = jest.spyOn(TemplateResolver.prototype, 'resolveActors');
+
+  try {
+    fields.revertAll();
+    const restored = bind(editor, 'Health');
+    expect(restored.overridden).toEqual([]);
+    expect(restored.values).toEqual({ points: 50, armor: 1 });
+    expect(resolve).toHaveBeenCalledTimes(1);
+  } finally {
+    resolve.mockRestore();
+  }
+
+  editor.undo();
+  expect(editor.getSnapshot().game).toEqual(before);
 });
 
 test.each([true, false])(

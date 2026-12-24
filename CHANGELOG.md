@@ -14,16 +14,15 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Long Overrides menus scroll within the window.
 - The Workbench color picker shows the current color after Revert, Undo and
   Redo. Closing the picker immediately after a change keeps the last color.
 - You can edit one axis of a vector after Revert when the template has no
   value for that vector. Workbench uses the field default for the other axis.
 - Workbench clears the unsaved changes indicator after saving when the window loses focus.
-
 - The animation editor clears the initial state when you delete it. Frames
   and transitions stay individually selectable when moved into a copied state.
 - The starter project's TypeScript configuration supports TSX widgets.
-
 - Workbench keeps actor selection when you move a branch. Copy and move
   check the entire selection, including actors added under inherited parents.
   Template deletion skips dependencies inside branches it already removes.
@@ -35,31 +34,22 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
-- In Scenes and Templates, right-click a parent and choose Restore child.
-  Restore one inherited child or use Restore all to bring back all of that
-  parent's hidden children in one undo step. Local edits return with each
-  child. Descendants you removed separately stay hidden.
-- Explorer selects newly created child actors and expands the destination
-  after a paste or drop. Editing a selected actor in Inspector keeps manually
-  collapsed branches closed.
-
-- In the Workbench Explorer, green cubes mark local actors, blue cubes mark
-  actors linked to a template, and orange cubes mark linked actors with local
-  changes. Moving an instance in a scene keeps its cube blue if only its
-  position changed. You can still revert its position in Inspector.
-  Use Revert next to Name in Inspector to restore an inherited child's name.
-
-- The Workbench Inspector marks locally added components with a plus. Restore
-  a removed component to recover its field overrides, or use Add Component to
-  replace it with a fresh copy. Open a variant's immediate base from Base template.
-
-- Workbench highlights local template overrides in the Inspector. Revert one field
-  or all fields of a component, even when the component is collapsed.
-  The Overrides menu includes hidden fields. For lists of scripts or references,
-  use Revert next to the list name to restore the entire list.
-
+- In Scenes and Templates, green cubes mark local actors. Blue cubes mark
+  linked actors. Orange cubes mark local changes on a linked actor. Placing
+  an instance anywhere in a scene keeps its cube blue if only its offset changes.
+- Inspector highlights local field overrides, including the position of a
+  placed instance. Revert a field or an inherited child's name beside its
+  label. The component menu lists hidden fields too. Revert all resets only
+  that component's fields in one undo step.
+- Inspector marks added components with a plus. Restore a removed component
+  to recover its overrides, or add a replacement with fresh defaults.
+  Follow Base template to open a variant's immediate base.
+- Right-click a parent in Explorer and choose Restore child. Restore all
+  brings back its hidden direct children in one undo step. Local edits return
+  with each child. Descendants removed separately stay hidden.
+- Explorer selects new children and expands the destination after paste or
+  drop. Editing an actor in Inspector keeps manually collapsed branches closed.
 - Set `icon` in `@DefineAsset` to show a Gravity UI icon in the Assets tree and the Add New Asset menu.
-
 - Workbench now records a canvas drag as one transaction, even for multiple
   actors. The Inspector and canvas share undo and redo. The preview rebuilds
   the active scene once per edit.
@@ -108,6 +98,7 @@ Releases made before this file existed are recorded in the
 - Engine template instances store a root ID, name, template ID and field overrides.
   Templates can nest other templates and derive variants. Inherited actors have stable
   instance-qualified IDs. Only instance roots carry `Actor.templateId`.
+- Trees in Explorer and the Animation Editor indent each level by 10 px.
 - The Workbench Explorer offers copy, cut, paste and delete in the context menus of scenes,
   actors, templates and assets where applicable. Paste on empty space targets the collection
   root or the open scene for actors. Template menus also create children and variants.
@@ -119,16 +110,13 @@ Releases made before this file existed are recorded in the
   edits to surviving actors.
 - Copying a scene or actor in Workbench remaps references to inherited descendants
   and locally added actors within the copy.
-- Workbench shows inherited children and effective component values in the scene preview, Explorer
-  and inspector. Actor reference fields can select inherited children by runtime ID.
-  Removing a selected inherited child clears its selection and canvas frame.
-- Dragging a root template onto another template nests an instance. The canvas places
-  variants and nested templates using the same overrides as the inspector. Instances can add
-  and remove components locally. Undo restores the previous hierarchy or component values.
-- Editing an inherited component field in the Workbench inspector saves a local override.
-  Custom widgets and dynamic field options read the effective values. Undoing a field edit
-  preserves edits to other fields made in the animation editor. Clearing a single script
-  field saves an explicit `null` so it stays empty when the project reopens.
+- The preview, Explorer and Inspector show inherited children. Actor reference
+  fields can select them by runtime ID. Removing a selected child clears its
+  selection and canvas frame.
+- Drag a root template onto another template to nest an instance. Changes
+  from the canvas and Inspector apply to the same instance. Custom widgets
+  and dynamic field options read the effective values. Clearing a single script
+  field saves an explicit `null` so it stays empty after reopening.
 - Each actor keeps its original `Transform`. Removing or replacing it throws.
   Change position, rotation and scale on the existing component.
 - Systems and behaviors spawn detached actors with `options.templates.spawn(id)`.

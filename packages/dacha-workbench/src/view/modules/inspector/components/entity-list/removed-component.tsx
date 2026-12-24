@@ -35,7 +35,7 @@ export const RemovedComponent: FC<RemovedComponentProps> = ({
       <Icon icon={<Minus />} />
       <PanelHeader
         title={entity.label}
-        icon={entity.data.schema?.icon}
+        icon={entity.data?.schema.icon}
         status="removed"
       />
       <IconButton

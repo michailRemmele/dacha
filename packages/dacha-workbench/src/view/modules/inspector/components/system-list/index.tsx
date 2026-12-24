@@ -33,7 +33,7 @@ export const SystemList: FC = () => {
   return (
     <EntityList
       entities={availableSystems}
-      addedEntities={addedSystems}
+      activeNames={addedSystems}
       target={{ kind: 'system' }}
       placeholder={t('inspector.systemList.addNew.button.title')}
       onDragEntity={handleDragEntity}

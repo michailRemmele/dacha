@@ -1,4 +1,8 @@
 .tree:global(.ant-tree.ant-tree-directory) {
+  :global(.ant-tree-indent-unit) {
+    width: 10px;
+  }
+
   :global(.ant-tree-icon__customize) {
     color: var(--ant-color-primary);
   }

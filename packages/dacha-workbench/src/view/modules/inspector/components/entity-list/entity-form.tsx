@@ -15,9 +15,7 @@ interface EntityFormProps {
 export const EntityForm: FC<EntityFormProps> = ({ data, fields }) => {
   const { t } = useTranslation();
 
-  const { schema, namespace } = data;
-
-  if (!schema || !namespace) {
+  if (!data) {
     return (
       <div className={styles.entityForm}>
         {t('inspector.entityList.content.noSchema.title')}
@@ -25,6 +23,7 @@ export const EntityForm: FC<EntityFormProps> = ({ data, fields }) => {
     );
   }
 
+  const { schema, namespace } = data;
   if (!schema.view && !schema.fields?.length) {
     return (
       <div className={styles.entityForm}>

@@ -1,19 +1,20 @@
-import { useMemo, ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useEditor } from '../../../../hooks';
 import type { SchemasDataEntry } from '../../../../providers';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
-import * as styles from './entity-list.module.css';
-import { EntityPicker } from './entity-picker';
+import { EntityMultiselect } from '../entity-picker';
 import { ComponentPanels } from './component-panels';
 import { DraggablePanels } from './draggable-panels';
-
 import type { EntityTarget } from './types';
+
+import * as styles from './entity-list.module.css';
 
 interface EntityListProps {
   entities: SchemasDataEntry[];
-  addedEntities: Set<string>;
+  activeNames: Set<string>;
   removedComponents?: string[];
   placeholder: string;
   target: EntityTarget;
@@ -23,36 +24,45 @@ interface EntityListProps {
 
 export const EntityList = ({
   entities,
-  addedEntities,
+  activeNames,
   removedComponents,
   placeholder,
   target,
   onDragEntity,
   onCreate,
 }: EntityListProps): ReactElement => {
+  const editor = useEditor();
   const { t } = useTranslation();
 
-  const panels = useMemo(() => {
-    const entitiesByName = new Map(
-      entities.map((entity) => [entity.name, entity]),
-    );
-    const names = new Set(addedEntities);
+  const { panels, options, byName } = useMemo(() => {
+    const byName = new Map(entities.map((entry) => [entry.name, entry]));
+
+    const getLabel = (name: string): string => {
+      const entry = byName.get(name);
+      return entry?.schema.title
+        ? t(entry.schema.title, { ns: entry.namespace })
+        : formatWidgetName(name);
+    };
+
+    // Removed components have a Restore row but are still available to add.
+    const options = entities
+      .filter(({ name }) => !activeNames.has(name))
+      .map(({ name, schema }) => ({
+        value: name,
+        label: getLabel(name),
+        icon: schema.icon,
+      }));
+
+    const names = new Set(activeNames);
     removedComponents?.forEach((name) => names.add(name));
-
-    const widgets = Array.from(names, (name) => {
-      const entity = entitiesByName.get(name);
-
-      return {
-        id: name,
-        label: entity?.schema.title
-          ? t(entity.schema.title, { ns: entity.namespace })
-          : formatWidgetName(name),
-        data: entity ?? { name },
-      };
-    });
+    const panels = Array.from(names, (name) => ({
+      id: name,
+      label: getLabel(name),
+      data: byName.get(name),
+    }));
 
     if (target.kind === 'component') {
-      widgets.sort((a, b) => {
+      panels.sort((a, b) => {
         const labelA = a.label.toLowerCase();
         const labelB = b.label.toLowerCase();
 
@@ -66,8 +76,25 @@ export const EntityList = ({
       });
     }
 
-    return widgets;
-  }, [entities, addedEntities, removedComponents, target.kind, t]);
+    return { panels, options, byName };
+  }, [entities, activeNames, removedComponents, target.kind, t]);
+
+  const handleAdd = (name: string): void => {
+    const entry = byName.get(name);
+    if (!entry) {
+      return;
+    }
+
+    const fields = entry.schema.fields ?? [];
+    editor.execute((project) => {
+      if (target.kind === 'system') {
+        project.systems.add(name, fields);
+      } else {
+        const { actor } = target;
+        project.actors(actor.context).components(actor.id).add(name, fields);
+      }
+    });
+  };
 
   return (
     <div className={styles.entityList}>
@@ -78,18 +105,15 @@ export const EntityList = ({
           onDragEntity={onDragEntity}
         />
       ) : (
-        <ComponentPanels
-          panels={panels}
-          target={target}
-          active={addedEntities}
-        />
+        <ComponentPanels panels={panels} target={target} active={activeNames} />
       )}
 
-      <EntityPicker
-        entities={entities}
-        addedEntities={addedEntities}
+      <EntityMultiselect
+        className={styles.entityPicker}
+        options={options}
+        onAdd={handleAdd}
         placeholder={placeholder}
-        target={target}
+        type={target.kind}
         onCreate={onCreate}
       />
     </div>

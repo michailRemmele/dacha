@@ -63,7 +63,7 @@ volume: number;
 | `vector` | Paired X and Y inputs | |
 | `file` | A picker over the project's assets folder | `extensions` |
 | `asset` | A dropdown of the project's assets of one kind | `kind`, `multiple`, `unique`, `sortable` |
-| `template` | A dropdown of the project's root templates | `multiple`, `unique`, `sortable` |
+| `template` | A dropdown of templates and variants | `multiple`, `unique`, `sortable` |
 | `scene` | A dropdown of the project's scenes | `multiple`, `unique`, `sortable` |
 | `actor` | A dropdown of the actors of the scene you edit | `multiple`, `unique`, `sortable` |
 | `data` | Nothing at all | |
@@ -234,34 +234,33 @@ the settings for that behavior.
 
 ## Referring to scenes, templates and actors
 
-Code often needs one specific template, scene or actor. For example, a behavior spawns a
-projectile, or a lever opens a door. Declare a reference field, and pick the entity
-in the inspector:
+What should a turret fire? Which actor should it aim at? Add two fields to
+the behavior so you can choose both in Inspector.
 
 ```ts
 @DefineBehavior({ name: 'Turret' })
 export default class Turret extends Behavior {
   @DefineField({ type: 'template' })
-  projectile: string;
+  projectile!: string;
 
   @DefineField({ type: 'actor' })
-  target: string;
+  target!: string;
 }
 ```
 
-The field stores the id of the entity. Your code finds the entity by that id, with the
-`actorSpawner` and the `scene` from the options:
+Now you can give each turret a different projectile and target. Use the
+selected values to [create a projectile](/concepts/actors/#creating-and-destroying-actors)
+and [find its target](/concepts/actors/#finding-actors).
 
 ```ts
-const shot = actorSpawner.spawn(this.projectile);
-const target = scene.findChildById(this.target);
+const shot = options.templates.spawn(this.projectile);
+const target = options.scene.findChildById(this.target);
 ```
 
 ### Lists of references
 
-`multiple: true` makes the field a list of ids. You add an entry with the select
-below the list. `unique` lets each entity appear in the list only
-once. `sortable` lets you reorder the rows by dragging.
+Use `multiple: true` to pick several scenes, templates or actors. Set `unique`
+to prevent duplicates and `sortable` to let you drag entries into order.
 
 ```ts
 @DefineField({ type: 'scene', multiple: true, sortable: true })

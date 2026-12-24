@@ -44,6 +44,7 @@ export const PanelMenuButton: FC<PanelMenuButtonProps> = ({
         placement="bottomRight"
         onOpenChange={setOpen}
         menu={{
+          className: styles.overrideMenu,
           items: open ? getItems() : [],
           onKeyDown: handleKeyDown,
           onClick: handleClick,
