@@ -3,7 +3,7 @@ import { Animation, getSchema } from 'dacha';
 import { createFields, type Fields } from '../../project/fields';
 import { createTestEditor } from './create-test-editor';
 
-test('asset history stops at actor edits in both directions', () => {
+test('asset history stops at project edits, including edits to the same field', () => {
   const editor = createTestEditor({
     templates: [
       {
@@ -101,4 +101,30 @@ test('asset history stops at actor edits in both directions', () => {
   bind().get('states').item(run.id).get('speed').set(2);
   editor.redo();
   expect(bind().values.states).toEqual([{ ...run, speed: 2 }]);
+
+  const source = editor.getSnapshot().findFields(owner)!;
+  const inspector = createFields(source, owner, {}, (action) =>
+    editor.execute(action),
+  );
+  const animation = bind();
+
+  inspector.get('states').item(run.id).get('speed').set(3);
+  animation.get('states').item(run.id).get('speed').set(4);
+  expect(bind().values.states).toEqual([{ ...run, speed: 4 }]);
+
+  editor.undo(context);
+  expect(bind().values.states).toEqual([{ ...run, speed: 3 }]);
+
+  const projectEdit = editor.getSnapshot();
+  editor.undo(context);
+  expect(editor.getSnapshot()).toBe(projectEdit);
+
+  editor.undo();
+  expect(bind().values.states).toEqual([{ ...run, speed: 2 }]);
+  editor.redo(context);
+  expect(bind().values.states).toEqual([{ ...run, speed: 2 }]);
+
+  editor.redo();
+  editor.redo(context);
+  expect(bind().values.states).toEqual([{ ...run, speed: 4 }]);
 });

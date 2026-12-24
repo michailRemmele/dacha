@@ -4,6 +4,7 @@ import type { Data, DataValue } from './types';
 import { deleteByKey, copyBranch, setByKey } from './utils';
 
 type Path = readonly string[];
+
 export type Change = (state: WritableState) => Change | undefined;
 
 export function freezeTree<T>(value: T): T {
@@ -68,32 +69,6 @@ export function set(path: Path, value: DataValue): Change {
       }
     });
     return previous === undefined ? remove(path) : set(path, previous);
-  };
-}
-
-export function ensure(path: Path, seed: DataValue): Change {
-  return (state) => {
-    if (state.find(path) !== undefined) {
-      return;
-    }
-    const parent = state.find(path.slice(0, -1));
-    const value = structuredClone(seed);
-    if (Array.isArray(parent)) {
-      insert(path, value, parent.length)(state);
-    } else {
-      set(path, value)(state);
-    }
-    return removeIfUnchanged(path, seed);
-  };
-}
-
-function removeIfUnchanged(path: Path, seed: DataValue): Change {
-  return (state) => {
-    if (!isEqual(state.find(path), seed)) {
-      return;
-    }
-    remove(path)(state);
-    return ensure(path, seed);
   };
 }
 

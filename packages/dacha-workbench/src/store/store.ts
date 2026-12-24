@@ -4,7 +4,6 @@ import {
   type Change,
   WritableState,
   freezeTree,
-  ensure,
   insert,
   move,
   remove,
@@ -20,7 +19,7 @@ export interface Draft {
   find(path: Path): unknown;
   get(path: Path): unknown;
   set(path: Path, value: DataValue): void;
-  ensure(path: Path, seed: DataValue): void;
+  ensure(path: Path, value: DataValue): void;
   insert(path: Path, value: DataValue, index: number): void;
   remove(path: Path): void;
   move(paths: readonly Path[], destination: Path, index: number): void;
@@ -40,15 +39,17 @@ class Transaction {
     this.state = new WritableState(root);
   }
 
-  private apply(change: Change): void {
+  private apply(change: Change, mode: 'edit' | 'replay' = 'edit'): void {
     const inverse = change(this.state);
     if (inverse) {
       this.inverse.push(inverse);
+    } else if (mode === 'replay') {
+      throw new Error('Cannot skip a change during history replay');
     }
   }
 
   private createDraft(): Draft {
-    return {
+    const draft: Draft = {
       guard: this.execution.guard,
       find: (path) => this.execution.guard(() => this.state.find(path)),
       get: (path) =>
@@ -63,10 +64,19 @@ class Transaction {
         this.execution.guard(() =>
           this.apply(set([...path], structuredClone(value))),
         ),
-      ensure: (path, seed) =>
-        this.execution.guard(() =>
-          this.apply(ensure([...path], freezeTree(structuredClone(seed)))),
-        ),
+      ensure: (path, value) =>
+        this.execution.guard(() => {
+          if (this.state.find(path) !== undefined) {
+            return;
+          }
+
+          const parent = this.state.find(path.slice(0, -1));
+          if (Array.isArray(parent)) {
+            draft.insert(path, value, parent.length);
+          } else {
+            draft.set(path, value);
+          }
+        }),
       insert: (path, value, index) =>
         this.execution.guard(() =>
           this.apply(insert([...path], structuredClone(value), index)),
@@ -76,16 +86,19 @@ class Transaction {
       move: (paths, destination, index) =>
         this.execution.guard(() => this.apply(move(paths, destination, index))),
     };
+
+    return draft;
   }
 
   run(action: Action | Change[]): { root: Data; inverse: Change[] } {
     if (Array.isArray(action)) {
       for (const change of action) {
-        this.apply(change);
+        this.apply(change, 'replay');
       }
     } else {
       this.execution.run(() => action(this.createDraft()));
     }
+
     return { root: this.state.root, inverse: this.inverse.reverse() };
   }
 }
@@ -204,8 +217,6 @@ export class Store {
     try {
       const { root, inverse } = this.transaction.run(work);
       if (!inverse.length) {
-        // A conditional cleanup that lost ownership must not block older actions.
-        source?.pop();
         return;
       }
 

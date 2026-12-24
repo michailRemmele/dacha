@@ -1,6 +1,7 @@
 import type { ExplorerRef } from '../../project';
 
 import { createTestEditor } from './create-test-editor';
+import { expectHistoryRoundTrip } from './expect-history';
 import {
   actor,
   data,
@@ -265,33 +266,23 @@ test('undoing a sibling edit and a cascade restores the original order', () => {
     ],
   };
   const editor = createTestEditor(initial);
+  const before = editor.getSnapshot();
   const refs = [template('torch')];
-
-  const plan = editor.getSnapshot().planRemoval(refs);
+  const plan = before.planRemoval(refs);
   const notify = jest.fn();
   editor.subscribe(notify);
 
   editor.execute((draft) => draft.remove(refs, plan));
-
   expect(notify).toHaveBeenCalledTimes(1);
-  const removed = editor.getSnapshot().game;
+  const removed = editor.getSnapshot();
+  expect(removed.actors(from).roots.map((actor) => actor.id)).toEqual([
+    'middle',
+  ]);
+  expect(removed.actors(from).find('nested')).toBeUndefined();
+
   editor.execute((draft) => draft.actors(from).rename('survivor', 'Edited'));
+  const edited = editor.getSnapshot();
+  expect(edited.actors(from).get('survivor').actor.name).toBe('Edited');
 
-  for (let i = 0; i < 2; i++) {
-    editor.undo();
-    expect(editor.getSnapshot().game).toEqual(removed);
-    editor.undo();
-    const tree = editor.getSnapshot().actors(from);
-
-    expect(tree.roots.map((a) => a.id)).toEqual(['first', 'middle', 'last']);
-    expect(tree.get('survivor').actor.name).toBe(sibling.name);
-    expect(tree.get('nested').parentId).toBe('middle');
-
-    editor.redo();
-    expect(editor.getSnapshot().game).toEqual(removed);
-    editor.redo();
-    expect(editor.getSnapshot().actors(from).get('survivor').actor.name).toBe(
-      'Edited',
-    );
-  }
+  expectHistoryRoundTrip(editor, [before, removed, edited]);
 });

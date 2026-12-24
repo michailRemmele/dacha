@@ -2,8 +2,10 @@ import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { ActorDefinition, SceneDefinition } from 'dacha';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
+import type { ProjectDraft } from '../../project';
 import type { Published } from '../../project/types';
 import { createTestEditor } from './create-test-editor';
+import { expectHistoryRoundTrip } from './expect-history';
 
 @DefineComponent({
   name: 'Wire',
@@ -86,7 +88,8 @@ describe('scenes copy', () => {
       templates: fixture.templates,
     });
     const village = { kind: 'scene', id: scene.id } as const;
-    editor.execute((draft) =>
+    const before = editor.getSnapshot();
+    const copyHouse = jest.fn((draft: ProjectDraft) =>
       draft.transfer(
         'copy',
         [{ kind: 'actor', ref: { context: village, id: 'house-1' } }],
@@ -95,8 +98,9 @@ describe('scenes copy', () => {
       ),
     );
 
-    const actors = editor.getSnapshot().scenes.get(scene.id).actors;
-    const copy = actors[2];
+    editor.execute(copyHouse);
+    const copied = editor.getSnapshot();
+    const copy = copied.scenes.get(scene.id).actors[2];
     const edit = copy.overrides![target]!;
     const added = edit.addedChildren![0];
     expect(copy.templateId).toBe('lit-house');
@@ -107,13 +111,15 @@ describe('scenes copy', () => {
       added.id + '/n-fire',
       doors[2],
     ]);
-    const expected = structuredClone(actors);
-    editor.undo();
-    expect(editor.getSnapshot().scenes.get(scene.id).actors).toEqual(
-      scene.actors,
-    );
-    editor.redo();
-    expect(editor.getSnapshot().scenes.get(scene.id).actors).toEqual(expected);
+
+    const generateId = jest.spyOn(crypto, 'randomUUID');
+    try {
+      expectHistoryRoundTrip(editor, [before, copied]);
+      expect(copyHouse).toHaveBeenCalledTimes(1);
+      expect(generateId).not.toHaveBeenCalled();
+    } finally {
+      generateId.mockRestore();
+    }
   });
 
   it('keeps a reference to an actor that was not copied', () => {

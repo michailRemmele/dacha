@@ -1,3 +1,4 @@
+import { WritableState } from '../changes';
 import { Store, type Draft } from '../store';
 
 test('copies only edited branches and isolates input, snapshots and captured paths', () => {
@@ -33,7 +34,9 @@ test('copies only edited branches and isolates input, snapshots and captured pat
 test('absence, null, empty key and constructor survive round trips', () => {
   const history = new Store({ '': { value: null } });
   history.execute((draft) => {
-    draft.set(['', 'constructor'], null);
+    draft.ensure(['', 'constructor'], null);
+    draft.ensure(['', 'value'], {});
+    expect(draft.get(['', 'value'])).toBeNull();
     draft.set(['', 'value'], 1);
   });
   history.undo();
@@ -47,40 +50,29 @@ test('absence, null, empty key and constructor survive round trips', () => {
   });
 });
 
-function withRedo(): Store {
-  const history = new Store({ value: 0, list: [1] });
-  history.execute((draft) => draft.set(['value'], 1));
-  history.execute((draft) => draft.set(['value'], 2));
-  history.undo();
-  return history;
-}
+const createHistoryWithRedo = (validate?: () => void): Store => {
+  const history = new Store({ value: 0, list: [] }, console.error, validate);
+  history.execute((draft) => {
+    draft.set(['list'], [1]);
+    draft.set(['value'], 1);
+  }, 'A');
+  history.execute((draft) => draft.set(['value'], 2), 'B');
+  history.undo('B');
 
-function checkStacks(history: Store): void {
-  history.redo();
+  return history;
+};
+
+const checkStacks = (history: Store): void => {
+  history.redo('B');
   expect(history.getSnapshot().value).toBe(2);
   expect(history.canRedo).toBe(false);
-  history.undo();
-  expect(history.getSnapshot().value).toBe(1);
-  history.undo();
-  expect(history.getSnapshot().value).toBe(0);
-  expect(history.canUndo).toBe(false);
-}
 
-test('empty groups and equal writes retain snapshot and redo', () => {
-  const history = withRedo();
-  const snapshot = history.getSnapshot();
-  const listener = jest.fn();
-  history.subscribe(listener);
-  history.execute(() => {});
-  history.execute((draft) => {
-    draft.move([], ['list'], 0);
-    draft.set(['list'], [1]);
-    draft.ensure(['value'], {});
-  });
-  expect(listener).not.toHaveBeenCalled();
-  expect(history.getSnapshot()).toBe(snapshot);
-  checkStacks(history);
-});
+  history.undo('B');
+  expect(history.getSnapshot()).toStrictEqual({ value: 1, list: [1] });
+  history.undo('A');
+  expect(history.getSnapshot()).toStrictEqual({ value: 0, list: [] });
+  expect(history.canUndo).toBe(false);
+};
 
 const failures: Record<string, (draft: Draft, history: Store) => unknown> = {
   missing: (draft) => draft.set(['missing', 'field'], true),
@@ -115,7 +107,7 @@ const failures: Record<string, (draft: Draft, history: Store) => unknown> = {
 test.each(Object.keys(failures))(
   'rejects %s without changing either stack',
   (kind) => {
-    const history = withRedo();
+    const history = createHistoryWithRedo();
     const before = history.getSnapshot();
     const listener = jest.fn();
     history.subscribe(listener);
@@ -134,18 +126,36 @@ test.each(Object.keys(failures))(
   },
 );
 
+test('undo cannot skip one change in a group', () => {
+  const history = createHistoryWithRedo();
+  const before = history.getSnapshot();
+  const notify = jest.fn();
+  history.subscribe(notify);
+
+  // Simulate the first inverse finding its value already restored.
+  const find = jest
+    .spyOn(WritableState.prototype, 'find')
+    .mockReturnValueOnce(0);
+  try {
+    expect(() => history.undo('A')).toThrow(/history/i);
+  } finally {
+    find.mockRestore();
+  }
+
+  expect(history.getSnapshot()).toBe(before);
+  expect(notify).not.toHaveBeenCalled();
+  checkStacks(history);
+});
+
 test.each(['undo', 'redo'] as const)(
   'failed %s validation keeps both steps available for retry',
   (direction) => {
     const validate = jest.fn();
-    const history = new Store({ value: 0 }, console.error, validate);
-    history.execute((draft) => draft.set(['value'], 1), 'A');
-    history.execute((draft) => draft.set(['value'], 2), 'B');
-    history.undo();
-
+    const history = createHistoryWithRedo(validate);
     const before = history.getSnapshot();
     const notify = jest.fn();
     history.subscribe(notify);
+
     validate.mockImplementationOnce(() => {
       throw new Error('Rejected');
     });
@@ -154,22 +164,7 @@ test.each(['undo', 'redo'] as const)(
     expect(() => history[direction](label)).toThrow('Rejected');
     expect(history.getSnapshot()).toBe(before);
     expect(notify).not.toHaveBeenCalled();
-    expect(history.canUndo).toBe(true);
-    expect(history.canRedo).toBe(true);
-
-    history[direction](label);
-    expect(history.getSnapshot().value).toBe(direction === 'undo' ? 0 : 2);
-    expect(notify).toHaveBeenCalledTimes(1);
-
-    if (direction === 'undo') {
-      history.redo('A');
-      history.redo('B');
-      expect(history.getSnapshot().value).toBe(2);
-    } else {
-      history.undo('B');
-      history.undo('A');
-      expect(history.getSnapshot().value).toBe(0);
-    }
+    checkStacks(history);
   },
 );
 
@@ -247,29 +242,29 @@ test('both listeners observe committed stacks, closed draft and blocked reentry'
 });
 
 test('only a new change clears redo across labels before publication', () => {
-  const history = new Store({ value: 0 });
-  history.execute((draft) => draft.set(['value'], 1));
-  history.execute((draft) => draft.set(['value'], 2), 'A');
-  history.undo('A');
-
+  const history = createHistoryWithRedo();
   const before = history.getSnapshot();
   const seen: unknown[] = [];
   history.subscribe(() => {
     seen.push([history.getSnapshot().value, history.canUndo, history.canRedo]);
   });
 
-  history.execute(() => {}, 'B');
-  history.execute((draft) => draft.set(['value'], 1), 'B');
+  history.execute(() => {}, 'A');
+  history.execute((draft) => {
+    draft.move([], ['list'], 0);
+    draft.set(['list'], [1]);
+    draft.ensure(['value'], {});
+  }, 'A');
   expect(() =>
-    history.execute((draft) => draft.remove(['missing']), 'B'),
+    history.execute((draft) => draft.remove(['missing']), 'A'),
   ).toThrow();
   expect(history.getSnapshot()).toBe(before);
   expect(seen).toEqual([]);
 
-  history.redo('A');
+  history.redo('B');
   history.undo();
-  history.execute((draft) => draft.set(['value'], 3), 'B');
-  history.redo('A');
+  history.execute((draft) => draft.set(['value'], 3), 'A');
+  history.redo('B');
   history.redo();
   expect(seen).toEqual([
     [2, true, false],

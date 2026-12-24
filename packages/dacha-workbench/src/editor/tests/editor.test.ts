@@ -43,9 +43,9 @@ test('an inherited Transform survives JSON and a fresh engine, independently of 
     'n-torch/n-fire': { components: { Transform: { offset } } },
   });
   editor.undo();
-  expect(editor.getSnapshot().game).toEqual(fixture);
+  expect(editor.getSnapshot().game).toStrictEqual(fixture);
   editor.redo();
-  expect(editor.getSnapshot().game).toEqual(after.game);
+  expect(editor.getSnapshot().game).toStrictEqual(after.game);
   editor.execute((project) =>
     project.fields(transform(flame), []).set('offset', offset),
   );
@@ -179,8 +179,12 @@ test('an unchanged default creates no local containers and a failed validation p
   );
   editor.undo();
   const current = editor.getSnapshot();
+  const notify = jest.fn();
+  editor.subscribe(notify);
+
   expect(() =>
     editor.reconcile([
+      { path: ['scenes', 'id:village', 'name'], value: 'Renamed' },
       {
         path: ['scenes', 'id:village', 'actors'],
         value: [fixture.scenes[0].actors[0], fixture.scenes[0].actors[0]],
@@ -188,6 +192,8 @@ test('an unchanged default creates no local containers and a failed validation p
     ]),
   ).toThrow(/Duplicate/);
   expect(editor.getSnapshot()).toBe(current);
+  expect(notify).not.toHaveBeenCalled();
+
   editor.redo();
   expect(
     editor.getSnapshot().findFields(transform(flame))!.values.offset,
