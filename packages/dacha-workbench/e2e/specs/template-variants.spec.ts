@@ -211,15 +211,34 @@ test('template tool shows the preview on hover and clears it on leave', async ({
   const { canvas, explorer } = editor;
   await explorer.open('Empty scene');
   await canvas.selectTool('template');
-  await canvas.chooseTemplate('Marker');
-  await explorer.nodes('Empty scene').hover();
-  const before = await canvas.sampleCenter();
-  await canvas.root.hover();
-  await expect
-    .poll(async () => before.equals(await canvas.sampleCenter()))
-    .toBe(false);
-  await explorer.nodes('Empty scene').hover();
-  await expect
-    .poll(async () => before.equals(await canvas.sampleCenter()))
-    .toBe(true);
+  const select = await canvas.chooseTemplate('Marker');
+  await expect(select).toContainText('Marker');
+
+  const scene = explorer.nodes('Empty scene');
+  await scene.hover();
+  const background = await canvas.sampleCenter();
+  const marker = [255, 255, 255, 255];
+
+  try {
+    expect(background).not.toEqual(marker);
+    await canvas.surface.hover();
+    await expect
+      .poll(() => canvas.sampleCenter(), {
+        message: 'Marker preview should appear under the cursor',
+      })
+      .toEqual(marker);
+
+    await scene.hover();
+    await expect
+      .poll(() => canvas.sampleCenter(), {
+        message: 'Leaving the canvas should clear the preview',
+      })
+      .toEqual(background);
+  } catch (error) {
+    await test.info().attach('Template preview', {
+      body: await editor.window.screenshot(),
+      contentType: 'image/png',
+    });
+    throw error;
+  }
 });
