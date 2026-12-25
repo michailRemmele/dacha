@@ -1,37 +1,32 @@
-import { useCallback, FC, ChangeEvent } from 'react'
-import { Input } from 'antd'
+import type { FC } from 'react';
+import { Input } from 'antd';
 
-import { Labelled, LabelledProps } from '../labelled'
-import type { InputProps } from '../../../../../types/inputs'
+import type { InputProps } from '../../../../../types/inputs';
+import { useInputEditing } from '../../hooks/use-input-editing';
+import { Labelled, type LabelledProps } from '../labelled';
 
 export const TextInput: FC<InputProps> = ({
-  onChange = (): void => void 0,
-  onAccept = (): void => void 0,
-  onBlur = (): void => void 0,
+  onChange,
+  onAccept,
+  onBlur,
+  onKeyDown,
   ...props
 }) => {
-  const handleChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
-    [onChange],
-  )
-
-  const handleBlur = useCallback((event: React.FocusEvent<HTMLInputElement>) => {
-    onAccept()
-    onBlur(event)
-  }, [onAccept, onBlur])
+  const editing = useInputEditing({ onAccept, onBlur, onKeyDown });
 
   return (
     <Input
-      onChange={handleChange}
-      onBlur={handleBlur}
-      onPressEnter={onAccept}
+      onChange={(event) => onChange?.(event.target.value)}
+      {...editing}
       {...props}
     />
-  )
-}
+  );
+};
 
-export const LabelledTextInput: FC<InputProps & Omit<LabelledProps, 'children'>> = ({ label, ...props }) => (
+export const LabelledTextInput: FC<
+  InputProps & Omit<LabelledProps, 'children'>
+> = ({ label, ...props }) => (
   <Labelled label={label}>
     <TextInput {...props} />
   </Labelled>
-)
+);

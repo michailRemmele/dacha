@@ -35,7 +35,10 @@ test.describe('empty project', () => {
     const close = dialog.getByRole('button', { name: 'Close', exact: true });
     await open.click();
     await expect(dialog).toBeVisible();
-    await editor.undo();
+    const settings = await editor.openSettings('grid');
+    await settings.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(settings).toBeHidden();
+    await editor.clickMenuItem('Edit', 'Undo');
     await expect(explorer.nodes('animation')).toBeVisible();
     await dialog.getByTitle('Add New State').click();
     await close.click();
@@ -92,7 +95,7 @@ test.describe('empty project', () => {
   });
 });
 
-test('adding a state in the animation editor takes one undo step', async ({
+test('Settings blocks history and returns it to the animation editor', async ({
   editor,
 }) => {
   const errors = editor.collectErrors();
@@ -105,11 +108,57 @@ test('adding a state in the animation editor takes one undo step', async ({
   await expect(state).toHaveCount(0);
   await dialog.getByTitle('Add New State').click();
   await expect(state).toBeVisible();
-  await editor.undo();
+
+  const settings = await editor.openSettings('grid');
+  await expect(settings).toBeVisible();
+  await editor.clickMenuItem('Edit', 'Undo');
+  await settings.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(settings).toBeHidden();
+  await expect(state).toBeVisible();
+
+  await editor.clickMenuItem('Edit', 'Undo');
   await expect(state).toHaveCount(0);
   await editor.redo();
   await expect(state).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Escape cancels the animation field draft before closing the editor', async ({
+  editor,
+}) => {
+  const { window } = editor;
+  await openAnimationEditor(editor);
+  const dialog = window.getByRole('dialog', { name: 'Animation Editor' });
+  await dialog.getByText('Run', { exact: true }).click();
+  const looped = dialog.getByRole('checkbox');
+  await looped.click();
+  await expect(looped).toBeFocused();
+  await editor.clickMenuItem('Edit', 'Undo');
+  await expect(looped).not.toBeChecked();
+  await editor.redo();
+  await expect(looped).toBeChecked();
+
+  const speed = dialog.getByRole('spinbutton').first();
+  await speed.selectText();
+  await speed.pressSequentially('25');
+  await speed.press('ControlOrMeta+z');
+  await expect(speed).toHaveValue('1');
+  await editor.clickMenuItem('Edit', 'Redo');
+  await expect(speed).toHaveValue('25');
+  await speed.press('Enter');
+
+  await speed.fill('30');
+  await speed.press('Escape');
+  await expect(speed).toHaveValue('25');
+  await expect(speed).toBeFocused();
+  await editor.pressHistoryShortcut('undo');
+  await expect(speed).toHaveValue('1');
+  await expect(looped).toBeChecked();
+
+  await window.keyboard.press('Escape');
+  await expect(
+    window.getByRole('button', { name: 'Open Animation Editor' }),
+  ).toBeFocused();
 });
 
 test('screenshot: animation editor open', async ({ editor }) => {
@@ -214,14 +263,24 @@ test('a frame moved into a copied animation can be deleted separately', async ({
   await first.click();
   await timeline.getByTitle('Cut').click();
   await dialog.getByText('Run 2', { exact: true }).click();
-  await timeline.getByTitle('Paste').click();
+  await first.click();
+  await editor.clickMenuItem('Edit', 'Paste');
+  await expect(last).toBeVisible();
+  await expect(dialog.getByText('Run 3', { exact: true })).toHaveCount(0);
 
   await last.click();
   await expect(last).toHaveAttribute('aria-pressed', 'true');
   await expect(first).toHaveAttribute('aria-pressed', 'false');
-  await timeline.getByTitle('Delete').click();
+  await editor.clickMenuItem('Edit', 'Delete');
   await expect(last).toHaveCount(0);
   await expect(first).toBeVisible();
   await editor.undo();
   await expect(last).toBeVisible();
+  await expect(last).toHaveAttribute('aria-pressed', 'false');
+  await first.click({ modifiers: ['Shift'] });
+  await expect(dialog.locator('[aria-pressed="true"]')).toHaveCount(1);
+
+  await editor.undo();
+  await expect(last).toHaveCount(0);
+  await expect(editor.explorer.nodes('Player animation')).toBeVisible();
 });

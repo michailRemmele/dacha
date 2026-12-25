@@ -18,7 +18,6 @@ import {
   SchemasProvider,
 } from './view/providers';
 import { APP_ROOT } from './consts/root-nodes';
-import { ROOT_SCOPE } from './consts/scopes';
 
 import en from './view/locales/en.json';
 import './export';
@@ -43,7 +42,7 @@ root.render(
   <ThemeProvider>
     <EditorProvider>
       <HotkeysProvider>
-        <HotkeysScopeProvider name={ROOT_SCOPE}>
+        <HotkeysScopeProvider history="project">
           <EngineProvider>
             <EntityExplorerProvider>
               <NeedsReloadProvider>

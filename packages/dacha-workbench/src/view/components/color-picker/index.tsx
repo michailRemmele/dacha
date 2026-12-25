@@ -3,6 +3,8 @@ import type { FC } from 'react';
 import { ColorPicker as ColorPickerAntd } from 'antd';
 import type { ColorPickerProps as ColorPickerAntdProps } from 'antd';
 
+import { useBlockUndoRedo } from '../../hooks/use-block-undo-redo';
+
 const CLOSE_CODES = ['Escape', 'Enter'];
 
 interface ColorPickerProps extends Omit<
@@ -20,6 +22,7 @@ export const ColorPicker: FC<ColorPickerProps> = ({
   ...props
 }) => {
   const [open, setOpen] = useState(false);
+  useBlockUndoRedo(open);
 
   const handleChange = useCallback<Required<ColorPickerAntdProps>['onChange']>(
     (_color, css) => {

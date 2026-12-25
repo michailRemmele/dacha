@@ -1,22 +1,14 @@
-import { useState, useCallback, useMemo, type FC, type ReactNode } from 'react';
-import {
-  DndContext,
-  DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
+import { useMemo, type FC, type ReactNode } from 'react';
+import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Grip } from '@gravity-ui/icons';
 
+import { useListDrag } from '../../hooks/use-list-drag';
 import { Icon } from '../../../../components/icon';
 import { NewItemTracker } from '../new-item-tracker';
 
@@ -75,42 +67,12 @@ export const SortableList = <T,>({
   resetKey,
   handleTestId = 'sortable-handle',
 }: SortableListProps<T>): ReactNode => {
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
   const keys = useMemo(
     () => items.map((item, index) => getKey(item, index)),
     [items, getKey],
   );
 
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
-      const index = keys.indexOf(String(event.active.id));
-      setActiveIndex(index === -1 ? null : index);
-    },
-    [keys],
-  );
-
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const { active, over } = event;
-      setActiveIndex(null);
-      if (!over || active.id === over.id) {
-        return;
-      }
-      const from = keys.indexOf(String(active.id));
-      const to = keys.indexOf(String(over.id));
-      if (from >= 0 && to >= 0) {
-        onMove(from, to);
-      }
-    },
-    [keys, onMove],
-  );
+  const { activeIndex, dragProps } = useListDrag(keys, onMove);
 
   if (!sortable) {
     return (
@@ -122,14 +84,10 @@ export const SortableList = <T,>({
     );
   }
 
-  const activeItem = activeIndex === null ? undefined : items[activeIndex];
+  const activeItem = items[activeIndex];
 
   return (
-    <DndContext
-      sensors={sensors}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
+    <DndContext {...dragProps}>
       <SortableContext items={keys} strategy={verticalListSortingStrategy}>
         <NewItemTracker resetKey={resetKey}>
           {items.map((item, index) => (
@@ -145,7 +103,7 @@ export const SortableList = <T,>({
       <DragOverlay>
         {activeItem !== undefined ? (
           <div className={styles.dragOverlay}>
-            {renderItem(activeItem, activeIndex as number, <Handle />)}
+            {renderItem(activeItem, activeIndex, <Handle />)}
           </div>
         ) : null}
       </DragOverlay>

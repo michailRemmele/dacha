@@ -1,4 +1,4 @@
-import { useMemo, FC } from 'react';
+import { useMemo, type MouseEvent, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dropdown } from 'antd';
 import type { MenuProps } from 'antd';
@@ -21,9 +21,10 @@ import * as styles from './app-menu.module.css';
 interface MenuButtonProps {
   label: string;
   items: MenuProps['items'];
+  onMouseDown?: (event: MouseEvent) => void;
 }
 
-const MenuButton: FC<MenuButtonProps> = ({ label, items }) => (
+const MenuButton: FC<MenuButtonProps> = ({ label, items, onMouseDown }) => (
   <Dropdown
     styles={{
       item: {
@@ -33,10 +34,14 @@ const MenuButton: FC<MenuButtonProps> = ({ label, items }) => (
         marginInlineEnd: '10px',
       },
     }}
-    menu={{ items }}
+    menu={{ items, onMouseDown }}
     trigger={['click']}
   >
-    <button type="button" className={styles.menuButton}>
+    <button
+      type="button"
+      className={styles.menuButton}
+      onMouseDown={onMouseDown}
+    >
       {label}
     </button>
   </Dropdown>
@@ -122,7 +127,12 @@ export const AppMenu: FC = () => {
   return (
     <div className={styles.appMenu}>
       <MenuButton label={t('titleBar.menu.file.title')} items={fileItems} />
-      <MenuButton label={t('titleBar.menu.edit.title')} items={editItems} />
+      <MenuButton
+        label={t('titleBar.menu.edit.title')}
+        items={editItems}
+        // Keep the draft and selection in the input until the Edit command runs.
+        onMouseDown={(event) => event.preventDefault()}
+      />
       <MenuButton label={t('titleBar.menu.view.title')} items={viewItems} />
     </div>
   );

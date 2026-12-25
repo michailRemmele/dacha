@@ -22,6 +22,10 @@ export type SelectFn<T extends DataNode = DataNode> = Required<
   TreeProps<T>
 >['onSelect'];
 
+export type DragStartFn<T extends DataNode = DataNode> = Required<
+  TreeProps<T>
+>['onDragStart'];
+
 export type DropFn<T extends DataNode = DataNode> = Required<
   TreeProps<T>
 >['onDrop'];

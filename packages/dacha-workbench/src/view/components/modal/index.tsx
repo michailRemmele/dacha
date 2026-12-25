@@ -2,7 +2,7 @@ import type { FC, ReactElement } from 'react';
 import { Modal as AntdModal, ModalProps as AntdModalProps } from 'antd';
 
 import { HotkeysScopeProvider } from '../../providers';
-import { MODAL_SCOPE } from '../../../consts/scopes';
+import type { HistoryContext } from '../../../editor';
 
 const defaultStyles: AntdModalProps['styles'] = {
   container: {
@@ -25,6 +25,7 @@ const defaultStyles: AntdModalProps['styles'] = {
 };
 
 interface ModalProps {
+  history?: HistoryContext;
   title: string;
   open: boolean;
   onCancel: () => void;
@@ -33,6 +34,7 @@ interface ModalProps {
 }
 
 export const Modal: FC<ModalProps> = ({
+  history,
   title,
   open,
   onCancel,
@@ -50,6 +52,8 @@ export const Modal: FC<ModalProps> = ({
     centered
     destroyOnHidden
   >
-    <HotkeysScopeProvider name={MODAL_SCOPE}>{children}</HotkeysScopeProvider>
+    <HotkeysScopeProvider history={history ?? 'blocked'}>
+      {children}
+    </HotkeysScopeProvider>
   </AntdModal>
 );

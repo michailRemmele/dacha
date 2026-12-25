@@ -9,7 +9,7 @@ import { useProject } from '../../../../hooks/use-project';
 
 /**
  * Bind a widget's schema to the owner's current values and undoable edits.
- * Edits belong to the project unless an asset editor supplies its history context.
+ * Edits belong to the project unless a widget editor supplies its history context.
  * Callbacks expire when the binding changes or the widget unmounts.
  */
 export const useFields = (

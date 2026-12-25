@@ -314,7 +314,7 @@ watches the engine.
   i18n via `react-i18next` — never hardcode user-facing strings, add them to
   `src/view/locales/`.
 - **Hooks** — give each new hook in a `hooks/` directory its own kebab-case
-  folder with an `index.ts` entry point, for example `hooks/use-history-hotkeys/index.ts`.
+  folder with an `index.ts` entry point, for example `hooks/use-clipboard-commands/index.ts`.
   Put its tests in that folder's `tests/` directory. Follow the neighboring hooks
   when adding exports to the local `hooks/index.ts`.
 - **Main and CLI (`electron/`, `bin/`)**: plain Node CommonJS, no TypeScript. Excluded
@@ -354,9 +354,10 @@ watches the engine.
   class methods as methods. Use `function` when its semantics are needed, for
   example for generators, overload declarations or a callback that uses the
   caller's `this`. Apply this convention to new and edited functions.
-- Use JSDoc for behavior callers cannot infer from TypeScript, such as ownership,
-  lifetime, side effects and transaction boundaries. Avoid repeating names,
-  return types, optionality or required fields.
+- When writing JSDoc, start with a short explanation of what the function does
+  and why a caller would use it. Mention ownership, lifetime, side effects or
+  transaction boundaries when they matter to the caller. Avoid repeating the
+  TypeScript signature. Explain implementation details next to the relevant code.
 - When adding a feature, trace one real caller from reading data through editing it
   and observing the result. Check which existing module owns the rules that change.
 - If callers repeat the same orchestration, pass the same context through several

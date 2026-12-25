@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('electron', {
   triggerSave: () => ipcRenderer.send(MESSAGES.SAVE),
   triggerUndo: () => ipcRenderer.send(MESSAGES.UNDO),
   triggerRedo: () => ipcRenderer.send(MESSAGES.REDO),
+  undoText: () => ipcRenderer.send(MESSAGES.UNDO_TEXT),
+  redoText: () => ipcRenderer.send(MESSAGES.REDO_TEXT),
   triggerCut: () => ipcRenderer.send(MESSAGES.CUT),
   triggerCopy: () => ipcRenderer.send(MESSAGES.COPY),
   triggerPaste: () => ipcRenderer.send(MESSAGES.PASTE),

@@ -1,37 +1,33 @@
-import { useCallback, FC } from 'react'
+import type { FC } from 'react';
 
-import { Labelled, LabelledProps } from '../labelled'
-import { AssetsPicker } from '../../../../components'
-import type { FileInputProps } from '../../../../../types/inputs'
+import type { FileInputProps } from '../../../../../types/inputs';
+import { FilePicker } from '../../../../components/file-picker';
+import { useInputEditing } from '../../hooks/use-input-editing';
+import { Labelled, type LabelledProps } from '../labelled';
 
 export const FileInput: FC<FileInputProps> = ({
-  onAccept = (): void => void 0,
-  onBlur = (): void => void 0,
+  extensions,
+  onAccept,
+  onBlur,
+  onKeyDown,
   ...props
 }) => {
-  const handleOpenChange = useCallback((state: boolean) => {
-    if (state === false) {
-      onAccept()
-    }
-  }, [onAccept])
-
-  const handleBlur = useCallback((event: React.FocusEvent<HTMLInputElement>) => {
-    onAccept()
-    onBlur(event)
-  }, [onAccept, onBlur])
+  const editing = useInputEditing({ onAccept, onBlur, onKeyDown });
 
   return (
-    <AssetsPicker
-      onOpenChange={handleOpenChange}
-      onBlur={handleBlur}
-      onPressEnter={onAccept}
+    <FilePicker
+      openDialog={() => window.electron.openAssetsDialog(extensions)}
+      onAccept={onAccept}
+      {...editing}
       {...props}
     />
-  )
-}
+  );
+};
 
-export const LabelledFileInput: FC<FileInputProps & Omit<LabelledProps, 'children'>> = ({ label, ...props }) => (
+export const LabelledFileInput: FC<
+  FileInputProps & Omit<LabelledProps, 'children'>
+> = ({ label, ...props }) => (
   <Labelled label={label}>
     <FileInput {...props} />
   </Labelled>
-)
+);

@@ -32,19 +32,34 @@ test('an actor rename updates Explorer and survives blur and reload with fresh h
   await expect(editor.explorer.nodes('renamed_background')).toHaveCount(1);
 });
 
-test('editing a Transform field supports undo/redo', async ({ editor }) => {
-  await editor.inspector.header('Transform').click();
+test('multiline text and font size steps undo separately', async ({
+  editor,
+}) => {
+  const { inspector } = editor;
+  await inspector.pick(
+    inspector.root.getByRole('combobox').last(),
+    'BitmapText',
+  );
+  const panel = inspector.panel('Bitmap Text');
+  const text = panel.getByRole('textbox', { name: 'Text' });
+  const size = panel.getByRole('spinbutton', { name: /^Font Size/ });
+  const original = await text.inputValue();
 
-  const rotationInput = editor.window.getByRole('spinbutton', {
-    name: 'Rotation',
-  });
-  await rotationInput.fill('45');
-  await rotationInput.blur();
-  await expect(rotationInput).toHaveValue('45');
+  await text.fill('One');
+  await text.press('Enter');
+  await text.pressSequentially('Two');
+  await size.hover();
+  await panel.getByRole('button', { name: 'Increase Value' }).click();
+  await expect(size).toHaveValue('11');
+  await size.press('ArrowUp');
+  await expect(size).toHaveValue('12');
 
-  await editor.undo();
-  await expect(rotationInput).not.toHaveValue('45');
-
-  await editor.redo();
-  await expect(rotationInput).toHaveValue('45');
+  await editor.pressHistoryShortcut('undo');
+  await expect(size).toHaveValue('11');
+  await editor.pressHistoryShortcut('undo');
+  await expect(size).toHaveValue('10');
+  await editor.pressHistoryShortcut('undo');
+  await expect(text).toHaveValue(original);
+  await editor.pressHistoryShortcut('redo');
+  await expect(text).toHaveValue('One\nTwo');
 });

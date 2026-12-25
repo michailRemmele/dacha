@@ -131,17 +131,32 @@ test('a reverted vector missing from the base can be edited one axis at a time',
     });
   await editor.undo();
   await expect(y).toHaveValue('');
+
+  await y.fill('8');
+  await y.press('Escape');
+  await expect(y).toHaveValue('');
+  await expect(coordinates.first()).toHaveValue('');
+  await editor.redo();
+  await expect(y).toHaveValue('6');
 });
 
-test('the color picker accepts the last edit on Enter and follows Revert and Undo', async ({
+test('the color picker blocks project Undo until it accepts the color on Enter', async ({
   editor,
 }) => {
   const panel = await editor.inspector.expand('Collider');
+  const radius = panel.getByRole('spinbutton', { name: /^Radius/ });
+  await radius.fill('14');
+  await radius.press('Enter');
+
   const swatch = panel.locator('.ant-color-picker-color-block-inner');
   const original = await swatch.evaluate(
     (node) => getComputedStyle(node).backgroundColor,
   );
   await swatch.click();
+  await editor.window.locator('.ant-color-picker-palette').first().click();
+  await editor.undo();
+  await expect(radius).toHaveValue('14');
+
   const hex = editor.window.locator('.ant-popover').getByRole('textbox');
   await hex.fill('112233');
   await hex.press('Enter');

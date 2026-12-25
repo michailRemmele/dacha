@@ -1,33 +1,42 @@
-import React, { useLayoutEffect, useContext, FC, ReactElement } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  type FC,
+  type PropsWithChildren,
+} from 'react';
 
-import { ROOT_SCOPE } from '../../../consts/scopes'
+import type { HistoryContext } from '../../../editor';
+import { HotkeysContext } from './hotkeys-provider';
 
-import { HotkeysContext } from './hotkeys-provider'
-
-interface HotkeysScopeProps {
-  name?: string
-  children: ReactElement | ReactElement[]
+export interface ClipboardCommands {
+  cut(): void;
+  copy(): void;
+  paste(): void;
+  delete(): void;
 }
 
-export const HotkeysScopeContext = React.createContext<string>(ROOT_SCOPE)
+export interface HotkeysScope {
+  readonly history: 'project' | 'blocked' | HistoryContext;
+  commands?: ClipboardCommands;
+}
 
-export const HotkeysScopeProvider: FC<HotkeysScopeProps> = ({
-  name = ROOT_SCOPE,
-  children,
-}): ReactElement => {
-  const { setActiveScope } = useContext(HotkeysContext)
+export const HotkeysScopeContext = createContext<HotkeysScope>({
+  history: 'project',
+});
 
-  useLayoutEffect(() => {
-    setActiveScope(name)
+export const HotkeysScopeProvider: FC<
+  PropsWithChildren<Pick<HotkeysScope, 'history'>>
+> = ({ history, children }) => {
+  const { register } = useContext(HotkeysContext);
+  const scope = useMemo<HotkeysScope>(() => ({ history }), [history]);
 
-    return (): void => {
-      setActiveScope(ROOT_SCOPE)
-    }
-  }, [name, setActiveScope])
+  useLayoutEffect(() => register(scope), [scope, register]);
 
   return (
-    <HotkeysScopeContext.Provider value={name}>
+    <HotkeysScopeContext.Provider value={scope}>
       {children}
     </HotkeysScopeContext.Provider>
-  )
-}
+  );
+};

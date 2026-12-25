@@ -46,12 +46,20 @@ export class Canvas {
     }
   }
 
-  async drag(from: CanvasPoint, to: CanvasPoint, steps = 10): Promise<void> {
+  async beginDrag(
+    from: CanvasPoint,
+    to: CanvasPoint,
+    steps = 10,
+  ): Promise<void> {
     const [fromX, fromY] = await this.toPage(from);
     const [toX, toY] = await this.toPage(to);
     await this.window.mouse.move(fromX, fromY);
     await this.window.mouse.down();
     await this.window.mouse.move(toX, toY, { steps });
+  }
+
+  async drag(from: CanvasPoint, to: CanvasPoint, steps = 10): Promise<void> {
+    await this.beginDrag(from, to, steps);
     await this.window.mouse.up();
   }
 

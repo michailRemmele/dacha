@@ -1,31 +1,24 @@
-import {
-  useCallback,
-  useState,
-  FC,
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import { Button, Typography } from 'antd'
-import { File } from '@gravity-ui/icons'
+import { useCallback, useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Typography } from 'antd';
+import { File } from '@gravity-ui/icons';
 
-import { LabelledTextInput } from '../text-input'
-import { LabelledDirectoryInput } from '../directory-input'
-import { LabelledCheckbox } from '../checkbox'
-import { Icon, Modal } from '../../../../components'
-import { toKebabCase } from '../../../../../utils/to-kebab-case'
-import { persistentStorage } from '../../../../../persistent-storage'
+import { LabelledTextInput } from '../text-input';
+import { Labelled } from '../labelled';
+import { LabelledCheckbox } from '../checkbox';
+import { Icon, Modal } from '../../../../components';
+import { FilePicker } from '../../../../components/file-picker';
+import { toKebabCase } from '../../../../../utils/to-kebab-case';
+import { persistentStorage } from '../../../../../persistent-storage';
 
-import {
-  getFileName,
-  getFilePath,
-  getDefaultDirectory,
-} from './utils'
-import * as styles from './entity-picker.module.css'
+import { getFileName, getFilePath, getDefaultDirectory } from './utils';
+import * as styles from './entity-picker.module.css';
 
 interface CreateNewModalProps {
-  open: boolean
-  type: string
-  onClose: () => void
-  onCreate: (name: string, path: string) => void
+  open: boolean;
+  type: string;
+  onClose: () => void;
+  onCreate: (name: string, path: string) => void;
 }
 
 export const CreateNewModal: FC<CreateNewModalProps> = ({
@@ -34,47 +27,53 @@ export const CreateNewModal: FC<CreateNewModalProps> = ({
   onClose,
   onCreate,
 }) => {
-  const { t } = useTranslation()
+  const { t } = useTranslation();
 
-  const [baseDirectory, setBaseDirectory] = useState(
-    () => persistentStorage.get(`inspector.createNewModal.baseDirectory.${type}`, getDefaultDirectory(type)),
-  )
-  const [subdirectory, setSubdirectory] = useState('')
-  const [filename, setFilename] = useState('')
-  const [name, setName] = useState('')
-  const [customizePath, setCustomizePath] = useState(false)
+  const [baseDirectory, setBaseDirectory] = useState(() =>
+    persistentStorage.get(
+      `inspector.createNewModal.baseDirectory.${type}`,
+      getDefaultDirectory(type),
+    ),
+  );
+  const [subdirectory, setSubdirectory] = useState('');
+  const [filename, setFilename] = useState('');
+  const [name, setName] = useState('');
+  const [customizePath, setCustomizePath] = useState(false);
 
   const handleCreate = useCallback(() => {
-    onCreate(name, getFilePath(baseDirectory, subdirectory, filename))
+    onCreate(name, getFilePath(baseDirectory, subdirectory, filename));
 
-    persistentStorage.set(`inspector.createNewModal.baseDirectory.${type}`, baseDirectory)
+    persistentStorage.set(
+      `inspector.createNewModal.baseDirectory.${type}`,
+      baseDirectory,
+    );
 
-    onClose()
-  }, [onCreate, onClose, baseDirectory, subdirectory, filename, name])
+    onClose();
+  }, [onCreate, onClose, baseDirectory, subdirectory, filename, name]);
 
-  const handleChangeBaseDirectory = useCallback((value: string) => {
-    setBaseDirectory(value)
-  }, [])
+  const handleChangeName = useCallback(
+    (value: string) => {
+      setName(value);
 
-  const handleChangeName = useCallback((value: string) => {
-    setName(value)
+      if (!customizePath) {
+        setFilename(getFileName(value, type));
+        setSubdirectory(toKebabCase(value));
+      }
+    },
+    [customizePath, type],
+  );
 
-    if (!customizePath) {
-      setFilename(getFileName(value, type))
-      setSubdirectory(toKebabCase(value))
-    }
-  }, [customizePath, type])
+  const handleChangeCustomizePath = useCallback(
+    (value: boolean) => {
+      setCustomizePath(value);
 
-  const handleChangeCustomizePath = useCallback((value: boolean) => {
-    setCustomizePath(value)
-
-    if (!value) {
-      setFilename(getFileName(name, type))
-      setSubdirectory(toKebabCase(name))
-    }
-  }, [name, type])
-  const handleChangeSubdirectory = useCallback((value: string) => setSubdirectory(value), [])
-  const handleChangeFilename = useCallback((value: string) => setFilename(value), [])
+      if (!value) {
+        setFilename(getFileName(name, type));
+        setSubdirectory(toKebabCase(name));
+      }
+    },
+    [name, type],
+  );
 
   return (
     <Modal
@@ -89,31 +88,43 @@ export const CreateNewModal: FC<CreateNewModalProps> = ({
       </Typography.Text>
 
       <div className={styles.modalContent}>
-        <LabelledDirectoryInput
-          label={t('inspector.entityPicker.createNew.modal.field.baseDirectory.label')}
-          value={baseDirectory}
-          onChange={handleChangeBaseDirectory}
-        />
+        <Labelled
+          label={t(
+            'inspector.entityPicker.createNew.modal.field.baseDirectory.label',
+          )}
+        >
+          <FilePicker
+            value={baseDirectory}
+            onChange={setBaseDirectory}
+            openDialog={window.electron.openPathSelectionDialog}
+          />
+        </Labelled>
         <LabelledTextInput
           label={t('inspector.entityPicker.createNew.modal.field.name.label')}
           value={name}
           onChange={handleChangeName}
         />
         <LabelledCheckbox
-          label={t('inspector.entityPicker.createNew.modal.field.customizePath.label')}
+          label={t(
+            'inspector.entityPicker.createNew.modal.field.customizePath.label',
+          )}
           value={customizePath}
           onChange={handleChangeCustomizePath}
         />
         <LabelledTextInput
-          label={t('inspector.entityPicker.createNew.modal.field.subdirectory.label')}
+          label={t(
+            'inspector.entityPicker.createNew.modal.field.subdirectory.label',
+          )}
           value={subdirectory}
-          onChange={handleChangeSubdirectory}
+          onChange={setSubdirectory}
           disabled={!customizePath}
         />
         <LabelledTextInput
-          label={t('inspector.entityPicker.createNew.modal.field.filename.label')}
+          label={t(
+            'inspector.entityPicker.createNew.modal.field.filename.label',
+          )}
           value={filename}
-          onChange={handleChangeFilename}
+          onChange={setFilename}
           disabled={!customizePath}
         />
       </div>
@@ -127,5 +138,5 @@ export const CreateNewModal: FC<CreateNewModalProps> = ({
         </Button>
       </div>
     </Modal>
-  )
-}
+  );
+};

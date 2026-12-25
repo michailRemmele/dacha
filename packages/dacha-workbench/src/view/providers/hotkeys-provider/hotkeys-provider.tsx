@@ -1,145 +1,159 @@
 import {
+  createContext,
   useEffect,
   useMemo,
-  useState,
   useRef,
-  useCallback,
-  createContext,
-  ReactElement,
+  type FC,
+  type PropsWithChildren,
 } from 'react';
 
-import { ROOT_SCOPE } from '../../../consts/scopes';
+import { useEditor } from '../../hooks/use-editor';
+import type { ClipboardCommands, HotkeysScope } from './hotkeys-scope';
 
-type HotkeyType = 'cut' | 'copy' | 'paste' | 'delete' | 'undo' | 'redo';
+type Hotkey = keyof ClipboardCommands | 'undo' | 'redo';
 
-type HotkeyListeners = Record<string, Record<HotkeyType, (() => void)[]>>;
+interface Hotkeys {
+  register(scope: HotkeysScope): () => void;
 
-interface HotkeysProviderProps {
-  children: ReactElement | ReactElement[];
+  /** Block project Undo and Redo. Call the returned function to release this lock. */
+  blockUndoRedo(): () => void;
 }
 
-interface HotkeysContextProps {
-  activeScope: string;
-  setActiveScope: (context: string) => void;
-  addHotkeyListener: (
-    scope: string,
-    hotkey: HotkeyType,
-    callback: () => void,
-  ) => void;
-  removeHotkeyListener: (
-    scope: string,
-    hotkey: HotkeyType,
-    callback: () => void,
-  ) => void;
-}
-
-export const HotkeysContext = createContext<HotkeysContextProps>({
-  activeScope: ROOT_SCOPE,
-  setActiveScope: () => {},
-  addHotkeyListener: () => {},
-  removeHotkeyListener: () => {},
+export const HotkeysContext = createContext<Hotkeys>({
+  register: () => (): void => {},
+  blockUndoRedo: () => (): void => {},
 });
 
-export const HotkeysProvider = ({
-  children,
-}: HotkeysProviderProps): ReactElement => {
-  const listenersRef = useRef<HotkeyListeners>({});
+const isEditingText = (element: Element | null): boolean => {
+  if (element instanceof HTMLInputElement) {
+    const editing =
+      element.closest<HTMLElement>('[data-editing]')?.dataset.editing;
+    if (editing !== undefined) {
+      return editing === 'true' && !element.readOnly;
+    }
 
-  const [activeScope, setActiveScope] = useState(ROOT_SCOPE);
+    // A closed Select keeps focus on its empty search input.
+    if (
+      element.matches('[role="combobox"][aria-expanded="false"]') &&
+      !element.value
+    ) {
+      return false;
+    }
 
-  const handleAddHotkeyListener = useCallback(
-    (scope: string, hotkey: HotkeyType, callback: () => void) => {
-      const hotkeyListeners = listenersRef.current;
-      hotkeyListeners[scope] ??= {
-        cut: [],
-        copy: [],
-        paste: [],
-        delete: [],
-        undo: [],
-        redo: [],
-      };
+    return (
+      !element.readOnly &&
+      ['text', 'number', 'search', 'email', 'tel', 'url', 'password'].includes(
+        element.type,
+      )
+    );
+  }
 
-      hotkeyListeners[scope][hotkey].push(callback);
-    },
-    [],
-  );
-  const handleRemoveHotkeyListener = useCallback(
-    (scope: string, hotkey: HotkeyType, callback: () => void) => {
-      const hotkeyListeners = listenersRef.current;
-      if (!hotkeyListeners[scope]) {
-        return;
-      }
+  if (element instanceof HTMLTextAreaElement) {
+    return !element.readOnly;
+  }
 
-      hotkeyListeners[scope][hotkey] = hotkeyListeners[scope][hotkey].filter(
-        (fn) => fn !== callback,
-      );
-    },
+  return element instanceof HTMLElement && element.isContentEditable;
+};
+
+export const HotkeysProvider: FC<PropsWithChildren> = ({ children }) => {
+  const editor = useEditor();
+  const scopes = useRef<HotkeysScope[]>([]);
+  const historyLocks = useRef(0);
+
+  const hotkeys = useMemo<Hotkeys>(
+    () => ({
+      register(scope) {
+        if (scope.history === 'project') {
+          scopes.current.unshift(scope);
+        } else {
+          scopes.current.push(scope);
+        }
+
+        return (): void => {
+          scopes.current = scopes.current.filter((item) => item !== scope);
+        };
+      },
+
+      blockUndoRedo() {
+        historyLocks.current += 1;
+
+        return (): void => {
+          historyLocks.current -= 1;
+        };
+      },
+    }),
     [],
   );
 
   useEffect(() => {
-    const handleHotkeyEvent =
-      (hotkey: HotkeyType) =>
+    // Chromium shares one text history across the document. Unlike execCommand,
+    // webContents.undo/redo lets us cancel an edit targeting a previous field.
+    const handleBeforeInput = (event: InputEvent): void => {
+      if (
+        (event.inputType === 'historyUndo' ||
+          event.inputType === 'historyRedo') &&
+        event.target !== document.activeElement
+      ) {
+        event.preventDefault();
+      }
+    };
+
+    const handle =
+      (key: Hotkey) =>
       (value?: string): void => {
-        const { activeElement } = document;
+        const element = document.activeElement;
+        const isHistory = key === 'undo' || key === 'redo';
         if (
-          activeElement?.tagName === 'INPUT' ||
-          activeElement?.tagName === 'TEXTAREA'
+          isEditingText(element) ||
+          (!isHistory && element?.matches('input, textarea'))
         ) {
-          if (hotkey === 'paste') {
-            document.execCommand('insertText', undefined, value);
+          if (key === 'undo') {
+            window.electron.undoText();
+          } else if (key === 'redo') {
+            window.electron.redoText();
+          } else if (key === 'paste') {
+            document.execCommand('insertText', false, value);
           } else {
-            document.execCommand(hotkey);
+            document.execCommand(key);
           }
           return;
         }
 
-        const hotkeyListeners = listenersRef.current;
-        if (!hotkeyListeners[activeScope]) {
+        const scope = scopes.current.at(-1);
+        if (!scope) {
           return;
         }
 
-        hotkeyListeners[activeScope][hotkey].forEach((callback) => callback());
+        if (isHistory) {
+          if (historyLocks.current === 0 && scope.history !== 'blocked') {
+            editor[key](
+              scope.history === 'project' ? undefined : scope.history,
+            );
+          }
+          return;
+        }
+
+        scope.commands?.[key]();
       };
 
-    const undoUnsubscribe = window.electron.onUndo(handleHotkeyEvent('undo'));
-    const redoUnsubscribe = window.electron.onRedo(handleHotkeyEvent('redo'));
-    const cutUnsubscribe = window.electron.onCut(handleHotkeyEvent('cut'));
-    const copyUnsubscribe = window.electron.onCopy(handleHotkeyEvent('copy'));
-    const pasteUnsubscribe = window.electron.onPaste(
-      handleHotkeyEvent('paste'),
-    );
-    const deleteUnsubscribe = window.electron.onDelete(
-      handleHotkeyEvent('delete'),
-    );
+    document.addEventListener('beforeinput', handleBeforeInput);
+    const unsubscribe = [
+      window.electron.onUndo(handle('undo')),
+      window.electron.onRedo(handle('redo')),
+      window.electron.onCut(handle('cut')),
+      window.electron.onCopy(handle('copy')),
+      window.electron.onPaste(handle('paste')),
+      window.electron.onDelete(handle('delete')),
+    ];
 
     return (): void => {
-      undoUnsubscribe();
-      redoUnsubscribe();
-      cutUnsubscribe();
-      copyUnsubscribe();
-      pasteUnsubscribe();
-      deleteUnsubscribe();
+      document.removeEventListener('beforeinput', handleBeforeInput);
+      unsubscribe.forEach((remove) => remove());
     };
-  }, [activeScope]);
-
-  const currentContext = useMemo(
-    () => ({
-      activeScope,
-      setActiveScope,
-      addHotkeyListener: handleAddHotkeyListener,
-      removeHotkeyListener: handleRemoveHotkeyListener,
-    }),
-    [
-      activeScope,
-      setActiveScope,
-      handleAddHotkeyListener,
-      handleRemoveHotkeyListener,
-    ],
-  );
+  }, [editor]);
 
   return (
-    <HotkeysContext.Provider value={currentContext}>
+    <HotkeysContext.Provider value={hotkeys}>
       {children}
     </HotkeysContext.Provider>
   );

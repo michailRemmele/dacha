@@ -11,7 +11,7 @@ const getWorkbenchConfig = require('./electron/get-workbench-config');
 const applyExtension = require('./electron/apply-extension');
 const watchGameFile = require('./electron/watch-game-file');
 const normalizePath = require('./electron/utils/normilize-path');
-const registerClipboardShortcuts = require('./electron/register-clipboard-shortcuts');
+const registerEditShortcuts = require('./electron/register-edit-shortcuts');
 
 const menuActions = require('./electron/menu-actions');
 
@@ -87,6 +87,8 @@ const createWindow = () => {
   ipcMain.on(MESSAGES.SAVE, () => menuActions.save(win));
   ipcMain.on(MESSAGES.UNDO, () => menuActions.undo(win));
   ipcMain.on(MESSAGES.REDO, () => menuActions.redo(win));
+  ipcMain.on(MESSAGES.UNDO_TEXT, (event) => event.sender.undo());
+  ipcMain.on(MESSAGES.REDO_TEXT, (event) => event.sender.redo());
   ipcMain.on(MESSAGES.CUT, () => menuActions.cut(win));
   ipcMain.on(MESSAGES.COPY, () => menuActions.copy(win));
   ipcMain.on(MESSAGES.PASTE, () => menuActions.paste(win));
@@ -118,9 +120,7 @@ const createWindow = () => {
   win.on('unmaximize', sendWindowState);
   win.once('ready-to-show', sendWindowState);
 
-  if (process.platform !== 'darwin') {
-    registerClipboardShortcuts(win);
-  }
+  registerEditShortcuts(win);
 
   win.loadURL(`http://localhost:${server.address().port}`);
 

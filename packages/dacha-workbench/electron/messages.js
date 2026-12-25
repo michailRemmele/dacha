@@ -7,6 +7,8 @@ module.exports = {
   PATH_DIALOG: 'PATH_DIALOG',
   UNDO: 'UNDO',
   REDO: 'REDO',
+  UNDO_TEXT: 'UNDO_TEXT',
+  REDO_TEXT: 'REDO_TEXT',
   COPY: 'COPY',
   CUT: 'CUT',
   PASTE: 'PASTE',

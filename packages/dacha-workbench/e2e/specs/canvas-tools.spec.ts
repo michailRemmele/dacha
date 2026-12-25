@@ -1,3 +1,4 @@
+import type { GameDefinition } from 'dacha';
 import { test, expect } from '../fixtures';
 
 test.beforeEach(async ({ editor }) => {
@@ -32,6 +33,53 @@ test('pointer tool rubber-band selects every enclosed actor', async ({
     'terrain_1',
     'player_1',
   ]);
+});
+
+test('a group drag suspends history until Escape or release', async ({
+  editor,
+}) => {
+  const { canvas, explorer, window } = editor;
+  await canvas.selectTool('pointer');
+  await explorer.select('player_1');
+  const name = window.getByRole('textbox', { name: 'Name' });
+  await name.fill('Hero');
+  await name.blur();
+
+  await explorer.select('background_1');
+  await explorer.select('terrain_1', { add: true });
+  const x = (await editor.inspector.expand('Transform'))
+    .getByRole('spinbutton')
+    .first();
+  const start = await x.inputValue();
+  const readActors = async (): Promise<
+    GameDefinition['scenes'][number]['actors']
+  > =>
+    (await editor.readProject()).scenes.find(
+      (scene) => scene.name === 'space-level',
+    )!.actors;
+  await editor.save();
+  await expect.poll(async () => (await readActors())[2].name).toBe('Hero');
+  const before = await readActors();
+
+  await canvas.beginDrag([0.5, 0.5], [0.55, 0.5]);
+  await editor.undo();
+  await window.keyboard.press('Escape');
+  await window.mouse.up();
+  await expect(explorer.nodes('Hero')).toBeVisible();
+
+  await canvas.drag([0.5, 0.5], [0.55, 0.5]);
+  await expect(x).not.toHaveValue(start);
+  await editor.save();
+  await expect.poll(readActors).not.toEqual(before);
+  const moved = await readActors();
+  expect(moved[0]).not.toEqual(before[0]);
+  expect(moved[1]).not.toEqual(before[1]);
+
+  await editor.undo();
+  await editor.save();
+  await expect.poll(readActors).toEqual(before);
+  await editor.undo();
+  await expect(explorer.nodes('player_1')).toBeVisible();
 });
 
 test('zoom tool zooms the camera in, then back out', async ({ editor }) => {

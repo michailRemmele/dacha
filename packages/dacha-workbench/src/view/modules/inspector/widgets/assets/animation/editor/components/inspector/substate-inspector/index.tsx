@@ -1,7 +1,7 @@
 import { useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAnimationFields, useAnimationValue } from '../../../animation';
+import { useAnimationFields, useAnimationValue } from '../../../hooks';
 
 import * as styles from '../inspector.module.css';
 import {

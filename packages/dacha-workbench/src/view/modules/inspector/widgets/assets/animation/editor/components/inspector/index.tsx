@@ -2,8 +2,6 @@ import { useContext, FC } from 'react';
 import { Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 
-import { useAnimationValue } from '../../animation';
-
 import { AnimationEditorContext } from '../../providers';
 
 import { StateInspector } from './state-inspector';
@@ -17,25 +15,23 @@ export const Inspector: FC = () => {
   const { t } = useTranslation();
   const { inspectedEntity } = useContext(AnimationEditorContext);
 
-  const entity = useAnimationValue(inspectedEntity?.path);
-
   return (
     <div className={styles.inspector}>
       <header className={styles.header}>
-        {!!entity && (
+        {inspectedEntity && (
           <Typography.Text strong>
             {t(
-              `assets.animation.editor.inspector.${inspectedEntity?.type as string}.title`,
+              `assets.animation.editor.inspector.${inspectedEntity.type}.title`,
             )}
           </Typography.Text>
         )}
       </header>
-      {!!entity && (
+      {inspectedEntity && (
         <div className={styles.inspectorContent}>
-          {inspectedEntity?.type === 'state' && <StateInspector />}
-          {inspectedEntity?.type === 'transition' && <TransitionInspector />}
-          {inspectedEntity?.type === 'frame' && <FrameInspector />}
-          {inspectedEntity?.type === 'substate' && <SubstateInspector />}
+          {inspectedEntity.type === 'state' && <StateInspector />}
+          {inspectedEntity.type === 'transition' && <TransitionInspector />}
+          {inspectedEntity.type === 'frame' && <FrameInspector />}
+          {inspectedEntity.type === 'substate' && <SubstateInspector />}
         </div>
       )}
     </div>

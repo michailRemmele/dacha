@@ -55,8 +55,27 @@ test('start scene selection and adding a system share project history', async ({
     .poll(async () => (await editor.readProject()).startSceneId)
     .toBe(level.id);
   await inspector.openTab('Systems');
-  await inspector.pick(inspector.root.getByRole('combobox').last(), 'Animator');
+  const picker = inspector.root.getByRole('combobox').last();
+  await picker.fill('Animator');
+  await picker.press('Enter');
   await expect(inspector.header('Animator')).toBeVisible();
+  await expect(picker).toHaveAttribute('aria-expanded', 'false');
+  await expect(picker).toHaveValue('');
+  await expect(picker).toBeFocused();
+  await editor.pressHistoryShortcut('undo');
+  await expect(inspector.header('Animator')).toHaveCount(0);
+  await editor.pressHistoryShortcut('redo');
+  await expect(inspector.header('Animator')).toBeVisible();
+
+  const grip = inspector
+    .panel('Animator')
+    .locator('[aria-roledescription="sortable"]');
+  await grip.press('Space');
+  await expect(grip).toHaveAttribute('aria-pressed', 'true');
+  await editor.window.keyboard.press('ArrowUp');
+  await editor.undo();
+  await editor.window.keyboard.press('Escape');
+  await expect(inspector.header('Animator')).toHaveCount(1);
   await editor.undo();
   await expect(inspector.header('Animator')).toHaveCount(0);
   await editor.undo();
@@ -86,7 +105,6 @@ test('collision settings undo the matrix edit and the new layer separately', asy
   const checkbox = pair.getByRole('checkbox');
   await expect(checkbox).toBeChecked();
   await checkbox.uncheck();
-  await checkbox.blur();
   await expect(checkbox).not.toBeChecked();
   await editor.undo();
   await expect(checkbox).toBeChecked();

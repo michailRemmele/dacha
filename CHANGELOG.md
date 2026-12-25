@@ -14,6 +14,16 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Workbench keeps Undo and Redo in the active window. After pressing Enter
+  in an inspector field or choosing an option, you can undo the edit without
+  clicking elsewhere. Each change to a list of tags or selected options is a
+  separate undo step. Text keeps its own history while you type.
+- Stepping a number with the arrow keys or buttons creates an undo step.
+  Multiline text is saved as one edit when you leave the field.
+- Undo and Redo leave previous project edits untouched while the color picker is open.
+- The Animation Editor uses one clipboard for states, transitions and frames.
+- Escape cancels an unconfirmed edit in a single-line inspector field.
+  Press Escape again to close the Animation Editor.
 - Long Overrides menus scroll within the window.
 - The Workbench color picker shows the current color after Revert, Undo and
   Redo. Closing the picker immediately after a change keeps the last color.

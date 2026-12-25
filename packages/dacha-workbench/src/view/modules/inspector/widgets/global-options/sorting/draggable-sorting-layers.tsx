@@ -1,20 +1,12 @@
-import { useMemo, useCallback, useState, FC } from 'react';
-import {
-  DndContext,
-  DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
+import { useMemo, FC } from 'react';
+import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { type SortingLayer } from 'dacha/renderer';
 
+import { useListDrag } from '../../../hooks/use-list-drag';
 import { DraggableSortingLayer } from './draggable-sorting-layer';
 import { DragOverlayView } from './drag-overlay-view';
 
@@ -27,62 +19,24 @@ export const DraggableSortingLayers: FC<DraggablePanelsProps> = ({
   sortingLayers,
   layers,
 }) => {
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  const [activeSortingLayer, setActiveSortingLayer] =
-    useState<SortingLayer | null>();
-
-  const panelsIds = useMemo(
-    () => sortingLayers.map((panel) => panel.id),
+  const keys = useMemo(
+    () => sortingLayers.map((layer) => layer.id),
     [sortingLayers],
   );
-
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
-      setActiveSortingLayer(
-        sortingLayers.find((panel) => panel.id === event.active.id),
-      );
-    },
-    [sortingLayers],
+  const { activeIndex, dragProps } = useListDrag(keys, (from, to) =>
+    layers.move(keys[from], keys[to]),
   );
-
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const { active, over } = event;
-
-      setActiveSortingLayer(null);
-
-      if (!over || active.id === over?.id) {
-        return;
-      }
-
-      const from = String(active.id);
-      const to = String(over.id);
-      if (panelsIds.includes(from) && panelsIds.includes(to)) {
-        layers.move(from, to);
-      }
-    },
-    [panelsIds, layers],
-  );
+  const activeSortingLayer = sortingLayers[activeIndex];
 
   return (
-    <DndContext
-      sensors={sensors}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
-      <SortableContext items={panelsIds} strategy={verticalListSortingStrategy}>
+    <DndContext {...dragProps}>
+      <SortableContext items={keys} strategy={verticalListSortingStrategy}>
         {sortingLayers.map((panel) => (
           <DraggableSortingLayer list={layers} key={panel.id} id={panel.id} />
         ))}
       </SortableContext>
       <DragOverlay>
-        {activeSortingLayer && panelsIds.includes(activeSortingLayer.id) ? (
+        {activeSortingLayer ? (
           <DragOverlayView list={layers} id={activeSortingLayer.id} />
         ) : null}
       </DragOverlay>

@@ -1,9 +1,9 @@
-import { useCallback, useContext, useState, FC } from 'react';
+import { useContext, useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 
+import type { HistoryContext } from '../../../../../../editor';
 import { InspectedEntityContext } from '../../../../../providers/entity-explorer-provider/inspected';
-
 import { Modal } from '../../../../../components';
 import type { WidgetProps } from '../../../../../../types/widget-schema';
 
@@ -13,28 +13,46 @@ import { AnimationEditorProvider } from './editor/providers';
 export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
   const asset = useContext(InspectedEntityContext);
   const { t } = useTranslation();
+  const [history, setHistory] = useState<HistoryContext>();
+  const trigger = useRef<HTMLButtonElement>(null);
 
-  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!history) {
+      return;
+    }
 
-  const handleEditorOpen = useCallback(() => setOpen(true), []);
-  const handleEditorClose = useCallback(() => setOpen(false), []);
+    return (): void => {
+      if (document.activeElement === document.body) {
+        const target =
+          trigger.current ??
+          document.querySelector<HTMLElement>('[role="tree"]');
+        target?.focus();
+      }
+    };
+  }, [history]);
 
   if (asset?.kind !== 'asset') {
     return null;
   }
+
   return (
     <div>
-      <Button onClick={handleEditorOpen} block>
+      <Button
+        ref={trigger}
+        onClick={() => setHistory({ assetId: asset.id })}
+        block
+      >
         {t('assets.animation.openEditorButton.title')}
       </Button>
-      {open && (
+      {history && (
         <Modal
+          history={history}
           title={t('assets.animation.editor.title')}
-          open={open}
-          onCancel={handleEditorClose}
+          open
+          onCancel={() => setHistory(undefined)}
           width="90%"
         >
-          <AnimationEditorProvider id={asset.id} schema={fields.schema}>
+          <AnimationEditorProvider schema={fields.schema}>
             <Editor />
           </AnimationEditorProvider>
         </Modal>

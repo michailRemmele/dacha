@@ -1,129 +1,117 @@
 import { RendererAPI, Transform } from 'dacha';
-import type { World, ActorCollection } from 'dacha';
-import type { MouseControlEvent } from 'dacha/events';
+import type { Actor, ActorCollection, Point, World } from 'dacha';
 
-import { Frame } from '../../../components';
-import { EventType } from '../../../../events';
 import type { Editor } from '../../../../editor';
+import type { ExplorerRef } from '../../../../project';
 import { getTool } from '../../../../utils/get-tool';
 import { getGridValue, getGridStep } from '../../../../utils/grid';
-import type { SelectedActors } from '../types';
+import { selectedActorId } from '../utils';
 
 const isFloatEqual = (a: number, b: number): boolean => Math.abs(a - b) < 0.01;
 
-export interface Position {
-  x: number;
-  y: number;
+interface Drag {
+  sceneId: string;
+  pointerStart: Point;
+  actors: { actor: Actor; start: Point }[];
+  unblockUndoRedo?: () => void;
 }
 
-interface SelectionMovementSubsystemOptions {
+interface SelectionMovementOptions {
   world: World;
-  selectedActors: SelectedActors;
+  editor: Editor;
   actorCollection: ActorCollection;
+  blockUndoRedo?: () => () => void;
 }
 
-export class SelectionMovementSubsystem {
-  private world: World;
-  private actorCollection: ActorCollection;
-  private editor: Editor;
-  private sceneId?: string;
+/** Preview a drag in the running scene and save the final local offsets as one project edit. */
+export class SelectionMovement {
+  private drag?: Drag;
 
-  private isMoving: boolean;
-  private selectionStart = new Map<string, Position>();
-  private pointerStart: Position;
+  constructor(private readonly options: SelectionMovementOptions) {}
 
-  private selectedActors: SelectedActors;
+  start(sceneId: string, selection: ExplorerRef[], pointerStart: Point): void {
+    const actors: Drag['actors'] = [];
+    for (const entity of selection) {
+      const id = selectedActorId(entity, sceneId);
+      if (!id) {
+        continue;
+      }
 
-  constructor({
-    world,
-    selectedActors,
-    actorCollection,
-  }: SelectionMovementSubsystemOptions) {
-    this.world = world;
-    this.actorCollection = actorCollection;
-    this.editor = world.data.editor as Editor;
-    this.selectedActors = selectedActors;
+      const actor = this.options.actorCollection.getById(id);
+      if (!actor) {
+        return;
+      }
 
-    this.isMoving = false;
-    this.pointerStart = { x: 0, y: 0 };
+      const { x, y } = actor.getComponent(Transform).world.position;
+      actors.push({ actor, start: { x, y } });
+    }
 
-    this.world.addEventListener(
-      EventType.SelectionMoveStart,
-      this.handleSelectionMoveStart,
-    );
-    this.world.addEventListener(
-      EventType.SelectionMoveEnd,
-      this.handleSelectionMoveEnd,
-    );
-    this.world.addEventListener(
-      EventType.SelectionMove,
-      this.handleSelectionMove,
-    );
-  }
-
-  destroy(): void {
-    this.world.removeEventListener(
-      EventType.SelectionMoveStart,
-      this.handleSelectionMoveStart,
-    );
-    this.world.removeEventListener(
-      EventType.SelectionMoveEnd,
-      this.handleSelectionMoveEnd,
-    );
-    this.world.removeEventListener(
-      EventType.SelectionMove,
-      this.handleSelectionMove,
-    );
-  }
-
-  private handleSelectionMoveStart = (event: MouseControlEvent): void => {
-    const { x, y, nativeEvent } = event;
-    const shiftPick = nativeEvent.shiftKey;
-
-    if (!this.selectedActors.frames.length || shiftPick) {
+    if (!actors.length) {
       return;
     }
 
-    const starts = new Map<string, Position>();
-    for (const frame of this.selectedActors.frames) {
-      const { selectedActorId } = frame.getComponent(Frame);
-      if (!selectedActorId) {
-        return;
-      }
-      const actor = this.actorCollection.getById(selectedActorId);
-      const transform = actor?.getComponent(Transform);
+    this.drag = {
+      sceneId,
+      pointerStart,
+      actors,
+      unblockUndoRedo: this.options.blockUndoRedo?.(),
+    };
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('blur', this.cancel);
+  }
+
+  move(pointer: Point): void {
+    if (!this.drag) {
+      return;
+    }
+
+    const { world } = this.options;
+    const { actors, pointerStart } = this.drag;
+    const dx = pointer.x - pointerStart.x;
+    const dy = pointer.y - pointerStart.y;
+    const gridStep = getTool(world).features.grid.value
+      ? getGridStep(world)
+      : undefined;
+
+    for (const { actor, start } of actors) {
+      const transform = this.getTransform(actor);
       if (!transform) {
+        this.cancel();
         return;
       }
-      const { x, y } = transform.world.position;
-      starts.set(selectedActorId, { x, y });
-    }
-    this.sceneId = this.selectedActors.sceneId;
-    this.selectionStart = starts;
-    this.isMoving = true;
-    this.pointerStart = { x, y };
-  };
 
-  private handleSelectionMoveEnd = (): void => {
-    const sceneId = this.sceneId;
-    const starts = this.selectionStart;
-    this.selectionStart = new Map();
-    this.isMoving = false;
-    this.sceneId = undefined;
-    if (!sceneId || sceneId !== this.selectedActors.sceneId) {
+      const position = transform.world.position;
+      if (gridStep === undefined) {
+        position.x = Math.round(start.x + dx);
+        position.y = Math.round(start.y + dy);
+        continue;
+      }
+
+      const bounds = world.systemApi.get(RendererAPI).getBounds(actor);
+      if (bounds) {
+        position.x = getGridValue(start.x + dx, bounds.width, gridStep);
+        position.y = getGridValue(start.y + dy, bounds.height, gridStep);
+      }
+    }
+  }
+
+  commit(): void {
+    if (!this.drag) {
       return;
     }
 
-    const moved: { id: string; offset: Position }[] = [];
-    const hierarchy = this.editor
-      .getSnapshot()
-      .findActors({ kind: 'scene', id: sceneId });
-    for (const [id, start] of starts) {
-      const actor = this.actorCollection.getById(id);
-      const transform = actor?.getComponent(Transform);
-      if (!transform || !hierarchy?.find(id)) {
+    const { editor } = this.options;
+    const scene = { kind: 'scene', id: this.drag.sceneId } as const;
+    const hierarchy = editor.getSnapshot().findActors(scene);
+    const moved: { id: string; offset: Point }[] = [];
+
+    for (const { actor, start } of this.drag.actors) {
+      const transform = this.getTransform(actor);
+      if (!transform || !hierarchy?.find(actor.id)) {
+        this.cancel();
         return;
       }
+
       const position = transform.world.position;
       if (
         isFloatEqual(position.x, start.x) &&
@@ -131,71 +119,49 @@ export class SelectionMovementSubsystem {
       ) {
         continue;
       }
-      const { x, y } = transform.local.position;
-      moved.push({ id, offset: { x, y } });
-    }
-    if (moved.length) {
-      this.editor.execute((project) =>
-        project.actors({ kind: 'scene', id: sceneId }).setOffsets(moved),
-      );
-    }
-  };
 
-  private handleSelectionMove = (event: MouseControlEvent): void => {
-    if (!this.isMoving || this.selectedActors.frames.length === 0) {
+      const { x, y } = transform.local.position;
+      moved.push({ id: actor.id, offset: { x, y } });
+    }
+
+    this.clearDrag();
+    if (moved.length) {
+      editor.execute((project) => project.actors(scene).setOffsets(moved));
+    }
+  }
+
+  cancel = (): void => {
+    if (!this.drag) {
       return;
     }
 
-    const { x, y } = event;
-
-    const tool = getTool(this.world);
-    const snapToGrid = tool.features.grid.value as boolean;
-
-    const rendererApi = this.world.systemApi.get(RendererAPI);
-
-    this.selectedActors.frames.forEach((frame) => {
-      const { selectedActorId } = frame.getComponent(Frame);
-      const actor = selectedActorId
-        ? this.actorCollection.getById(selectedActorId)
-        : undefined;
-      const selectionStart = actor
-        ? this.selectionStart.get(actor.id)
-        : undefined;
-
-      if (actor === undefined || selectionStart === undefined) {
-        return;
+    for (const { actor, start } of this.drag.actors) {
+      const transform = this.getTransform(actor);
+      if (transform) {
+        transform.world.position.x = start.x;
+        transform.world.position.y = start.y;
       }
+    }
 
-      const transform = actor.getComponent(Transform);
-      if (transform === undefined) {
-        return;
-      }
+    this.clearDrag();
+  };
 
-      const offsetX = selectionStart.x - this.pointerStart.x + x;
-      const offsetY = selectionStart.y - this.pointerStart.y + y;
+  private getTransform(actor: Actor): Transform | undefined {
+    if (this.options.actorCollection.getById(actor.id) === actor) {
+      return actor.getComponent(Transform);
+    }
+  }
 
-      if (snapToGrid) {
-        const gridStep = getGridStep(this.world);
+  private clearDrag(): void {
+    this.drag?.unblockUndoRedo?.();
+    this.drag = undefined;
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('blur', this.cancel);
+  }
 
-        const bounds = rendererApi.getBounds(actor);
-        if (!bounds) {
-          return;
-        }
-
-        transform.world.position.x = getGridValue(
-          offsetX,
-          bounds.width,
-          gridStep,
-        );
-        transform.world.position.y = getGridValue(
-          offsetY,
-          bounds.height,
-          gridStep,
-        );
-      } else {
-        transform.world.position.x = Math.round(offsetX);
-        transform.world.position.y = Math.round(offsetY);
-      }
-    });
+  private handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      this.cancel();
+    }
   };
 }
