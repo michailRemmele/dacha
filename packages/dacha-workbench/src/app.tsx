@@ -13,13 +13,11 @@ import {
   ThemeProvider,
   NeedsReloadProvider,
   EditorProvider,
-  HistoryScopeProvider,
   HotkeysProvider,
   HotkeysScopeProvider,
   SchemasProvider,
 } from './view/providers';
 import { APP_ROOT } from './consts/root-nodes';
-import { ROOT_SCOPE } from './consts/scopes';
 
 import en from './view/locales/en.json';
 import './export';
@@ -44,18 +42,16 @@ root.render(
   <ThemeProvider>
     <EditorProvider>
       <HotkeysProvider>
-        <HotkeysScopeProvider name={ROOT_SCOPE}>
-          <HistoryScopeProvider>
-            <EngineProvider>
-              <EntityExplorerProvider>
-                <NeedsReloadProvider>
-                  <SchemasProvider>
-                    <App />
-                  </SchemasProvider>
-                </NeedsReloadProvider>
-              </EntityExplorerProvider>
-            </EngineProvider>
-          </HistoryScopeProvider>
+        <HotkeysScopeProvider history="project">
+          <EngineProvider>
+            <EntityExplorerProvider>
+              <NeedsReloadProvider>
+                <SchemasProvider>
+                  <App />
+                </SchemasProvider>
+              </NeedsReloadProvider>
+            </EntityExplorerProvider>
+          </EngineProvider>
         </HotkeysScopeProvider>
       </HotkeysProvider>
     </EditorProvider>

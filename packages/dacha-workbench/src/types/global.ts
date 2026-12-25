@@ -48,6 +48,8 @@ export interface ElectronAPI {
   triggerSave: () => void;
   triggerUndo: () => void;
   triggerRedo: () => void;
+  undoText: () => void;
+  redoText: () => void;
   triggerCut: () => void;
   triggerCopy: () => void;
   triggerPaste: () => void;

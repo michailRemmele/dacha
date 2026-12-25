@@ -1,6 +1,7 @@
 import type { ExplorerRef } from '../../project';
 
 import { createTestEditor } from './create-test-editor';
+import { expectHistoryRoundTrip } from './expect-history';
 import {
   actor,
   data,
@@ -247,7 +248,7 @@ test('one removal hides an inherited child and deletes a local sibling with one 
   expect(editor.getSnapshot().game).toEqual(data);
 });
 
-test('cascade restores order and the latest independent edit to a surviving sibling', () => {
+test('undoing a sibling edit and a cascade restores the original order', () => {
   const sibling = plain('survivor');
   const initial = {
     templates: [torch, plain('other')],
@@ -265,31 +266,23 @@ test('cascade restores order and the latest independent edit to a surviving sibl
     ],
   };
   const editor = createTestEditor(initial);
+  const before = editor.getSnapshot();
   const refs = [template('torch')];
-
-  const plan = editor.getSnapshot().planRemoval(refs);
+  const plan = before.planRemoval(refs);
   const notify = jest.fn();
   editor.subscribe(notify);
 
   editor.execute((draft) => draft.remove(refs, plan));
-
   expect(notify).toHaveBeenCalledTimes(1);
-  const modal = editor.openScope();
-  modal.execute((draft) => draft.actors(from).rename('survivor', 'Edited'));
-  modal.close();
+  const removed = editor.getSnapshot();
+  expect(removed.actors(from).roots.map((actor) => actor.id)).toEqual([
+    'middle',
+  ]);
+  expect(removed.actors(from).find('nested')).toBeUndefined();
 
-  for (let i = 0; i < 2; i++) {
-    editor.undo();
-    const tree = editor.getSnapshot().actors(from);
+  editor.execute((draft) => draft.actors(from).rename('survivor', 'Edited'));
+  const edited = editor.getSnapshot();
+  expect(edited.actors(from).get('survivor').actor.name).toBe('Edited');
 
-    expect(tree.roots.map((a) => a.id)).toEqual(['first', 'middle', 'last']);
-    expect(tree.get('survivor').actor.name).toBe('Edited');
-    expect(tree.get('nested').parentId).toBe('middle');
-
-    editor.redo();
-
-    expect(editor.getSnapshot().actors(from).get('survivor').actor.name).toBe(
-      'Edited',
-    );
-  }
+  expectHistoryRoundTrip(editor, [before, removed, edited]);
 });

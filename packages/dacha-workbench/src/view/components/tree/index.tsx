@@ -3,8 +3,14 @@ import type { FC, ReactElement, ReactNode } from 'react';
 import { Tree as AntdTree, type TreeProps as AntdTreeProps } from 'antd';
 import { CaretDown } from '@gravity-ui/icons';
 
+import { useBlockUndoRedo } from '../../hooks/use-block-undo-redo';
 import { Icon } from '../icon';
-import type { ItemNode, SelectFn, DropFn } from '../../../types/tree-node';
+import type {
+  ItemNode,
+  SelectFn,
+  DragStartFn,
+  DropFn,
+} from '../../../types/tree-node';
 import { isScrolledIntoView } from '../../../utils/is-scrolled-into-view';
 import { cx } from '../../../utils/cx';
 
@@ -99,6 +105,10 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
     showIcon = true,
   } = props;
 
+  const [dragSources, setDragSources] = useState<T[]>();
+
+  useBlockUndoRedo(dragSources !== undefined);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerHeight, setContainerHeight] = useState<number>();
 
@@ -138,20 +148,27 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
     [onSelect, onInspect],
   );
 
-  const handleDrop = useCallback<DropFn<ItemNode<T>>>(
-    (info) => {
-      const { node, dragNode } = info;
-      if (node.value === undefined || dragNode.value === undefined) {
+  const handleDragStart = useCallback<DragStartFn<ItemNode<T>>>(
+    ({ node }) => {
+      if (node.value === undefined) {
         return;
       }
 
-      const sources = selectedKeys.includes(String(dragNode.key))
-        ? selection
-        : [dragNode.value];
-
-      onDrop?.(sources, node.value);
+      const selected = selectedKeys.includes(String(node.key));
+      setDragSources(selected ? selection : [node.value]);
     },
-    [selection, onDrop, selectedKeys],
+    [selectedKeys, selection],
+  );
+
+  const handleDrop = useCallback<DropFn<ItemNode<T>>>(
+    (info) => {
+      setDragSources(undefined);
+      const target = info.node.value;
+      if (dragSources && target !== undefined) {
+        onDrop?.(dragSources, target);
+      }
+    },
+    [dragSources, onDrop],
   );
 
   const getContainer = useCallback(
@@ -176,6 +193,8 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
         onKeyDown={menuHandlers?.onKeyDown}
         onExpand={(keys) => onExpand?.(keys as string[])}
         allowDrop={allowDrop}
+        onDragStart={handleDragStart}
+        onDragEnd={() => setDragSources(undefined)}
         onDrop={handleDrop}
         treeData={parsedTreeData}
         expandAction="doubleClick"

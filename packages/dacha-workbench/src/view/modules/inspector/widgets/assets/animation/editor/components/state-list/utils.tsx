@@ -18,12 +18,14 @@ export interface StateDataNode extends DataNode {
   value: string[];
 }
 
+export const getStateKey = (path: string[]): string => JSON.stringify(path);
+
 const parseSubstate = (
   { id, name, x, y }: SubstateConfig,
   path: string[],
   parent: StateDataNode,
 ): StateDataNode => ({
-  key: id,
+  key: getStateKey(path.concat('substates', `id:${id}`)),
   title: `${name} (x: ${x}${y !== undefined ? `, y: ${y}` : ''})`,
   icon: <Icon icon={<ArrowsExpand />} />,
   isLeaf: true,
@@ -40,7 +42,7 @@ export const parseStates = (
     const statePath = ['states', `id:${state.id}`];
 
     const node: StateDataNode = {
-      key: state.id,
+      key: getStateKey(statePath),
       title: (): ReactNode => {
         if (state.id === initialState) {
           return (

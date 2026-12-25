@@ -3,15 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Plus, CirclePlus, CircleChevronRight } from '@gravity-ui/icons';
 import type { StateConfig } from 'dacha/animation';
 
-import { useAnimationValue } from '../../animation';
+import { useAnimationValue } from '../../hooks';
 import { addEntry, setInitialState } from '../../entries';
 
 import * as editorStyles from '../../editor.module.css';
-import {
-  HotkeysBar,
-  Icon,
-  IconButton,
-} from '../../../../../../../../components';
+import { HotkeysBar } from '../hotkeys-bar';
+import { Icon, IconButton } from '../../../../../../../../components';
 import { AnimationEditorContext } from '../../providers';
 
 export const ActionBar: FC = () => {
@@ -65,7 +62,7 @@ export const ActionBar: FC = () => {
 
       <div className={editorStyles.actionDivider} />
 
-      <HotkeysBar />
+      <HotkeysBar section="states" />
     </header>
   );
 };

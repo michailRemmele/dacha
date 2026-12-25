@@ -1,44 +1,54 @@
-import { useCallback, FC } from 'react'
-import { InputNumber } from 'antd'
+import { useRef, type ComponentRef, type FC } from 'react';
+import { InputNumber } from 'antd';
 
-import { Labelled, LabelledProps } from '../labelled'
-import type { NumberInputProps } from '../../../../../types/inputs'
+import type { NumberInputProps } from '../../../../../types/inputs';
+import { useInputEditing } from '../../hooks/use-input-editing';
+import { Labelled, type LabelledProps } from '../labelled';
 
-import { cx } from '../../../../../utils/cx'
+import { cx } from '../../../../../utils/cx';
 
-import * as styles from './number-input.module.css'
+import * as styles from './number-input.module.css';
 
 export const NumberInput: FC<NumberInputProps> = ({
-  onChange = (): void => void 0,
-  onAccept = (): void => void 0,
-  onBlur = (): void => void 0,
+  onChange,
+  onAccept,
+  onBlur,
+  onKeyDown,
   className,
   ...props
 }) => {
-  const handleChange = useCallback(
-    (value: number | null) => onChange(value as number),
-    [onChange],
-  )
+  const input = useRef<ComponentRef<typeof InputNumber>>(null);
+  const { onPressEnter: accept, ...editing } = useInputEditing({
+    onAccept,
+    onBlur,
+    onKeyDown,
+  });
 
-  const handleBlur = useCallback((event: React.FocusEvent<HTMLInputElement>) => {
-    onAccept()
-    onBlur(event)
-  }, [onAccept, onBlur])
+  const handleChange = (value: number | null): void => {
+    // Step buttons focus the input after onChange. Commit the previous field
+    // first, before updating a draft shared by both axes of a vector.
+    input.current?.focus();
+    onChange?.(value as number);
+  };
 
   return (
     <InputNumber
+      ref={input}
       className={cx(styles.inputNumber, className)}
       type="number"
       onChange={handleChange}
-      onBlur={handleBlur}
-      onPressEnter={onAccept}
+      onPressEnter={accept}
+      onStep={accept}
+      {...editing}
       {...props}
     />
-  )
-}
+  );
+};
 
-export const LabelledNumberInput: FC<NumberInputProps & Omit<LabelledProps, 'children'>> = ({ label, ...props }) => (
+export const LabelledNumberInput: FC<
+  NumberInputProps & Omit<LabelledProps, 'children'>
+> = ({ label, ...props }) => (
   <Labelled label={label}>
     <NumberInput {...props} />
   </Labelled>
-)
+);

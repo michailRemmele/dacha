@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
 import { createTestEditor } from '../../../../../../editor/tests/create-test-editor';
+import type { WidgetField } from '../../../../../../project/fields';
 import { useFields } from '..';
 
 jest.mock('../../../../../hooks/use-editor', () => ({
@@ -8,23 +9,44 @@ jest.mock('../../../../../hooks/use-editor', () => ({
 }));
 
 const mockEditor = createTestEditor({
-  systems: [{ name: 'Choices', options: { mode: 'original' } }],
+  systems: ['First', 'Second'].map((name) => ({
+    name,
+    options: { mode: 'original' },
+  })),
 });
 
-test('a callback from a replaced schema or an unmounted widget cannot edit its successor', () => {
-  const owner = { kind: 'system', name: 'Choices' } as const;
-
+test('fields expire when the schema, owner or mounted target changes', () => {
+  const schema = { fields: [] };
   const { result, rerender, unmount } = renderHook(
-    (schema) => useFields(owner, schema),
-    { initialProps: { fields: [] } },
+    ({ name, schema }) => useFields({ kind: 'system', name }, schema),
+    { initialProps: { name: 'First', schema } },
   );
+
+  const expectExpired = (field: WidgetField): void => {
+    const before = mockEditor.getSnapshot();
+    act(() => field.set('stale'));
+    expect(mockEditor.getSnapshot()).toBe(before);
+  };
+
+  const original = result.current!.get('mode');
+  const replacement = { fields: [] };
+  rerender({ name: 'First', schema: replacement });
+  expectExpired(original);
+
   const first = result.current!.get('mode');
-  rerender({ fields: [] });
-  const next = result.current!.get('mode');
-  const before = mockEditor.getSnapshot();
-  act(() => first.set('stale'));
-  expect(mockEditor.getSnapshot()).toBe(before);
+  rerender({ name: 'Second', schema: replacement });
+  expectExpired(first);
+
+  const second = result.current!.get('mode');
+  act(() => mockEditor.execute((draft) => draft.systems.remove('Second')));
+  expect(result.current).toBeUndefined();
+  act(() => mockEditor.undo());
+  expectExpired(second);
+
+  const restored = result.current!.get('mode');
   unmount();
-  next.set('closed');
-  expect(mockEditor.getSnapshot()).toBe(before);
+  expectExpired(restored);
+
+  mockEditor.redo();
+  expect(mockEditor.getSnapshot().systems.find('Second')).toBeUndefined();
 });

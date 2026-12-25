@@ -1,7 +1,18 @@
-import { useCallback, useState, useRef, FC, HTMLProps } from 'react';
+import {
+  createContext,
+  useCallback,
+  useState,
+  useRef,
+  type FC,
+  type HTMLProps,
+} from 'react';
 import isEqual from 'lodash.isequal';
 
 import type { WidgetField } from '../../../../../project/fields';
+
+export const ResetDraftContext = createContext<(() => void) | undefined>(
+  undefined,
+);
 
 interface ControlProps extends Omit<
   HTMLProps<HTMLElement>,
@@ -45,11 +56,15 @@ export const FieldControl: FC<
 
   const InputComponent = component;
 
+  const resetDraft = useCallback(() => {
+    valueRef.current = initialValue;
+    setValue(initialValue);
+  }, [initialValue]);
+
   const [previous, setPrevious] = useState(initialValue);
   if (!Object.is(previous, initialValue)) {
     setPrevious(initialValue);
-    valueRef.current = initialValue;
-    setValue(initialValue);
+    resetDraft();
   }
 
   const handleBlur = useCallback(() => {
@@ -67,8 +82,7 @@ export const FieldControl: FC<
 
   const handleAccept = useCallback(() => {
     if (validate && !validate(valueRef.current)) {
-      valueRef.current = initialValue;
-      setValue(initialValue);
+      resetDraft();
       return;
     }
 
@@ -76,15 +90,17 @@ export const FieldControl: FC<
       commit(valueRef.current);
       onAccept(valueRef.current);
     }
-  }, [onAccept, commit, initialValue, validate]);
+  }, [onAccept, commit, initialValue, resetDraft, validate]);
 
   return (
-    <InputComponent
-      value={value}
-      onBlur={handleBlur}
-      onChange={handleChange}
-      onAccept={handleAccept}
-      {...props}
-    />
+    <ResetDraftContext.Provider value={resetDraft}>
+      <InputComponent
+        value={value}
+        onBlur={handleBlur}
+        onChange={handleChange}
+        onAccept={handleAccept}
+        {...props}
+      />
+    </ResetDraftContext.Provider>
   );
 };

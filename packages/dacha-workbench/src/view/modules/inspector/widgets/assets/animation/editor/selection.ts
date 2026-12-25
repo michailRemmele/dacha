@@ -1,3 +1,6 @@
+import type { StateConfig } from 'dacha/animation';
+import { STATE_TYPE } from './const';
+
 export interface InspectedEntity {
   type: 'state' | 'substate' | 'transition' | 'frame';
   path: string[];
@@ -6,7 +9,9 @@ export interface InspectedEntity {
 }
 
 /** Every selection starts with a state and may continue through a substate. */
-export function resolveSelection(path?: string[]): InspectedEntity | undefined {
+export const resolveSelection = (
+  path?: string[],
+): InspectedEntity | undefined => {
   if (!path || path[0] !== 'states') {
     return;
   }
@@ -23,10 +28,29 @@ export function resolveSelection(path?: string[]): InspectedEntity | undefined {
     case 'transitions':
       return { type: 'transition', path, statePath };
   }
-}
+};
 
-export function getParentState(entity?: InspectedEntity): string[] | undefined {
+export const getParentState = (
+  entity?: InspectedEntity,
+): string[] | undefined => {
   if (entity?.type === 'frame' || entity?.type === 'transition') {
     return entity.substatePath ?? entity.statePath;
   }
-}
+};
+
+export const getFramesPath = (
+  state?: StateConfig,
+  statePath?: string[],
+  substatePath?: string[],
+): string[] | undefined => {
+  if (!statePath || !state) {
+    return undefined;
+  }
+  if (state.type === STATE_TYPE.INDIVIDUAL) {
+    return statePath.concat('timeline', 'frames');
+  }
+  if (!substatePath) {
+    return undefined;
+  }
+  return substatePath.concat('timeline', 'frames');
+};

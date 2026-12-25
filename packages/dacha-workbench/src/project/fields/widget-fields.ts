@@ -27,7 +27,7 @@ export interface WidgetField extends ListActions {
   script(schema: WidgetSchema, id?: string): Fields;
 }
 
-/** One widget's published values. Actions resolve the owner again in the current history scope. */
+/** One widget's published values. Actions resolve the owner again in the current draft. */
 export interface Fields {
   readonly values: Values;
   readonly schema: Field[];

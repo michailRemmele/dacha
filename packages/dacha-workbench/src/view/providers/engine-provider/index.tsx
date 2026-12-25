@@ -1,4 +1,11 @@
-import React, { useState, useMemo, useEffect, FC, ReactElement } from 'react';
+import React, {
+  useContext,
+  useState,
+  useMemo,
+  useEffect,
+  FC,
+  ReactElement,
+} from 'react';
 import type { UIContext, LoadUIFn } from 'dacha';
 import {
   Engine,
@@ -20,6 +27,7 @@ import {
   BitmapFont,
 } from 'dacha';
 
+import { HotkeysContext } from '../hotkeys-provider';
 import { useEditor } from '../../hooks/use-editor';
 import { createEditorGameDefinition } from '../../../engine/config';
 import {
@@ -50,6 +58,7 @@ export const EngineProvider: FC<EngineProviderProps> = ({
   children,
 }): ReactElement => {
   const editor = useEditor();
+  const { blockUndoRedo } = useContext(HotkeysContext);
 
   const [context, setContext] = useState<UIContext>();
 
@@ -74,7 +83,7 @@ export const EngineProvider: FC<EngineProviderProps> = ({
           ToolManager,
           ZoomToolSystem,
           HandToolSystem,
-          PointerToolSystem,
+          PointerToolSystem.with({ blockUndoRedo }),
           TemplateToolSystem,
           GridSystem,
           SettingsSystem,
@@ -97,7 +106,7 @@ export const EngineProvider: FC<EngineProviderProps> = ({
         ],
         assets: [Texture, Audio, BitmapFont],
       }),
-    [editor],
+    [editor, blockUndoRedo],
   );
 
   useEffect(() => {

@@ -2,7 +2,6 @@ import { useCallback, useContext, useMemo, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StateConfig } from 'dacha/animation';
 
-import { HotkeysSectionContext } from '../../../../../../../../providers';
 import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path';
 import { Tree } from '../../../../../../../../components';
 import { AnimationEditorContext } from '../../providers';
@@ -20,7 +19,8 @@ export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
     fields,
     inspectedEntity,
     inspectEntity,
-    entitySelection,
+    selectedPaths,
+    commands,
     selectEntities,
   } = useContext(AnimationEditorContext);
 
@@ -49,8 +49,6 @@ export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
     [statePath, state, statesNames],
   );
 
-  const { clipboard, isCut } = useContext(HotkeysSectionContext);
-
   const handleClickOutside = useCallback(() => {
     if (inspectedEntity?.type === 'transition') {
       selectEntities([]);
@@ -63,8 +61,12 @@ export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
       className={editorStyles.tree}
       treeData={treeData}
       itemKey={getIdByPath}
-      cutKeys={isCut ? clipboard?.map(getIdByPath) : undefined}
-      selection={getSelectedPaths(entitySelection.paths)}
+      cutKeys={commands.cutPaths
+        .filter(
+          (path) => path.at(-2) === 'transitions' && path[1] === statePath[1],
+        )
+        .map(getIdByPath)}
+      selection={getSelectedPaths(selectedPaths)}
       onInspect={inspectEntity}
       onSelect={selectEntities}
       onClickOutside={handleClickOutside}

@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
-import type { FC, ChangeEvent, HTMLProps, KeyboardEventHandler } from 'react';
+import { useRef, type FC, type KeyboardEventHandler } from 'react';
 import { Input, Button, Space, ConfigProvider } from 'antd';
 import { FolderOpen } from '@gravity-ui/icons';
+
+import type { InputProps } from '../../../types/inputs';
 import { Icon } from '../icon';
 
 import * as styles from './file-picker.module.css';
@@ -12,31 +13,40 @@ const BUTTON_THEME = {
   },
 };
 
-export interface FilePickerProps extends Omit<
-  HTMLProps<HTMLInputElement>,
-  'size' | 'ref' | 'onChange'
-> {
-  onOpen?: () => void;
-  onChange?: (value: string) => void;
+interface FilePickerProps extends InputProps {
+  openDialog: () => Promise<string | undefined>;
   onPressEnter?: KeyboardEventHandler<HTMLInputElement>;
-  value?: string;
 }
 
 export const FilePicker: FC<FilePickerProps> = ({
-  onChange = (): void => void 0,
-  onOpen = (): void => void 0,
+  openDialog,
+  value,
+  onChange,
+  onAccept,
   ...props
 }) => {
-  const handleChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
-    [onChange],
-  );
+  const currentValue = useRef(value);
+  currentValue.current = value;
+
+  const choosePath = async (): Promise<void> => {
+    const path = await openDialog();
+
+    // The native dialog can stay open while the field changes.
+    if (path !== undefined && currentValue.current === value) {
+      onChange?.(path);
+      onAccept?.();
+    }
+  };
 
   return (
     <Space.Compact className={styles.spaceCompact}>
-      <Input onChange={handleChange} {...props} />
+      <Input
+        value={value}
+        onChange={(event) => onChange?.(event.target.value)}
+        {...props}
+      />
       <ConfigProvider theme={BUTTON_THEME}>
-        <Button icon={<Icon icon={<FolderOpen />} />} onClick={onOpen} />
+        <Button icon={<Icon icon={<FolderOpen />} />} onClick={choosePath} />
       </ConfigProvider>
     </Space.Compact>
   );

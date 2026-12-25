@@ -9,7 +9,6 @@ export function canRemoveComponent(name: string): boolean {
   return name !== Transform.componentName;
 }
 
-/** Structural edits keep the current component, including changes made in a modal, across undo and redo. */
 export class DraftComponents {
   constructor(
     private draft: Draft,

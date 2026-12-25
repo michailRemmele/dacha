@@ -2,32 +2,27 @@ import { useCallback, useContext, useMemo, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StateConfig } from 'dacha/animation';
 
-import { CHILDREN_FIELD_MAP } from '../../const';
+import { editEntries } from '../../entries';
 import { filterNestedPaths } from '../../../../../../../../../utils/filter-nested-paths';
 import { arraysEqual } from '../../../../../../../../../utils/arrays-equal';
-import { HotkeysSectionContext } from '../../../../../../../../providers';
-import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path';
 import { AnimationEditorContext } from '../../providers';
 import { Tree, useTreeKeys } from '../../../../../../../../components';
 import { cx } from '../../../../../../../../../utils/cx';
 
-import { parseStates, getSelectedPaths } from './utils';
+import { parseStates, getSelectedPaths, getStateKey } from './utils';
 
 import * as editorStyles from '../../editor.module.css';
 import * as styles from './state-list.module.css';
 
-export interface StateListProps {
-  onDrop?: (sourcePaths: string[][], destinationPath: string[]) => void;
-}
-
-export const List: FC<StateListProps> = ({ onDrop }) => {
+export const List: FC = () => {
   const { t } = useTranslation();
   const {
     fields,
     inspectedEntity,
     inspectEntity,
     selectEntities,
-    entitySelection,
+    selectedPaths,
+    commands,
   } = useContext(AnimationEditorContext);
 
   const statePath = inspectedEntity?.statePath;
@@ -47,8 +42,6 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
     [states, initialState, t],
   );
 
-  const { clipboard, isCut } = useContext(HotkeysSectionContext);
-
   const handleClickOutside = useCallback(() => {
     if (
       inspectedEntity?.type === 'state' ||
@@ -60,9 +53,9 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
   }, [inspectedEntity, inspectEntity, selectEntities]);
 
   const selectedPath = substatePath ?? statePath;
-  const selectedKey = selectedPath ? getIdByPath(selectedPath) : undefined;
+  const selectedKey = selectedPath ? getStateKey(selectedPath) : undefined;
   const inspectedKey = inspectedEntity?.path
-    ? getIdByPath(inspectedEntity?.path)
+    ? getStateKey(inspectedEntity?.path)
     : undefined;
   const isInactive = selectedKey !== inspectedKey;
 
@@ -76,9 +69,9 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
         isInactive && styles.treeInactive,
       )}
       treeData={treeData}
-      itemKey={getIdByPath}
-      cutKeys={isCut ? clipboard?.map(getIdByPath) : undefined}
-      selection={getSelectedPaths(entitySelection.paths, inspectedEntity)}
+      itemKey={getStateKey}
+      cutKeys={commands.cutPaths.map(getStateKey)}
+      selection={getSelectedPaths(selectedPaths, inspectedEntity)}
       expandedKeys={expandedKeys}
       onExpand={setExpandedKeys}
       onInspect={inspectEntity}
@@ -86,12 +79,11 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
       onClickOutside={handleClickOutside}
       draggable
       onDrop={(paths, target) => {
-        const field = CHILDREN_FIELD_MAP[target.at(-2) as string];
-        if (!field) {
+        if (target.at(-2) !== 'states') {
           return;
         }
 
-        const destination = target.concat(field);
+        const destination = target.concat('substates');
         const roots = filterNestedPaths(paths);
         if (
           roots.some(
@@ -103,7 +95,7 @@ export const List: FC<StateListProps> = ({ onDrop }) => {
           return;
         }
 
-        onDrop?.(roots, destination);
+        editEntries(fields, roots, { kind: 'move', destination });
       }}
     />
   );

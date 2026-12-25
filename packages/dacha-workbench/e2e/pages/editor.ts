@@ -40,8 +40,36 @@ export class Editor {
     return this.window.evaluate(() => window.electron.getGameDefinition());
   }
 
+  /** Send the shortcut through Electron. Playwright's keyboard sends it directly to Chromium. */
+  async pressHistoryShortcut(command: 'undo' | 'redo'): Promise<void> {
+    await this.app.evaluate(({ BrowserWindow }, command) => {
+      const [win] = BrowserWindow.getAllWindows();
+      const modifiers: Electron.InputEvent['modifiers'] = [
+        process.platform === 'darwin' ? 'meta' : 'control',
+      ];
+      if (command === 'redo') {
+        modifiers.push('shift');
+      }
+
+      for (const type of ['keyDown', 'keyUp'] as const) {
+        win.webContents.sendInputEvent({ type, keyCode: 'Z', modifiers });
+      }
+    }, command);
+  }
+
+  /** Wait for Undo to reach the renderer before the next action can end a drag or close a modal. */
   async undo(): Promise<void> {
-    await this.window.evaluate(() => globalThis.window.electron.triggerUndo());
+    await this.window.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const { electron } = window;
+          const unsubscribe = electron.onUndo(() => {
+            unsubscribe();
+            resolve();
+          });
+          electron.triggerUndo();
+        }),
+    );
   }
 
   async redo(): Promise<void> {

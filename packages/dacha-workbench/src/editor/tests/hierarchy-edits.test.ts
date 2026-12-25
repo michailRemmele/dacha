@@ -1,7 +1,7 @@
-import type { ActorContext } from '../../project';
 import { relocateSelection } from '../../project/selection/references';
 
 import { createTestEditor } from './create-test-editor';
+import { expectHistoryRoundTrip } from './expect-history';
 import {
   actor,
   data,
@@ -13,71 +13,36 @@ import {
   walker,
 } from './hierarchy-fixture';
 
-test.each([true, false])(
-  'move retains a field edit across two cycles, scope before undo %p',
-  (before) => {
-    const source = plain('root');
-    source.components!.push({
-      name: 'Health',
-      config: { points: 0 },
-    });
-    const editor = createTestEditor({
-      ...data,
-      scenes: [{ ...data.scenes[0], actors: [source] }, data.scenes[1]],
-    });
-    const points = (context: ActorContext): unknown =>
-      editor.getSnapshot().findFields({
-        kind: 'component',
-        actor: { context, id: 'root' },
-        name: 'Health',
-      })?.values.points;
+test('moving an actor and editing it at its destination undo separately across two cycles', () => {
+  const source = plain('root');
+  source.components!.push({
+    name: 'Health',
+    config: { points: 0 },
+  });
+  const editor = createTestEditor({
+    ...data,
+    scenes: [{ ...data.scenes[0], actors: [source] }, data.scenes[1]],
+  });
+  const before = editor.getSnapshot();
+  const health = {
+    kind: 'component',
+    actor: { context: to, id: 'root' },
+    name: 'Health',
+  } as const;
 
-    editor.execute((draft) =>
-      draft.transfer('move', [root], actor(to, 'host'), walker),
-    );
+  editor.execute((draft) =>
+    draft.transfer('move', [root], actor(to, 'host'), walker),
+  );
+  const moved = editor.getSnapshot();
+  expect(moved.actors(to).get('root').actor.name).toBe('Actor 2');
+  expect(moved.findFields(health)?.values.points).toBe(0);
 
-    expect(editor.getSnapshot().actors(to).get('root').actor.name).toBe(
-      'Actor 2',
-    );
+  editor.execute((draft) => draft.fields(health, []).set('points', 40));
+  const edited = editor.getSnapshot();
+  expect(edited.findFields(health)?.values.points).toBe(40);
 
-    if (!before) {
-      editor.undo();
-    }
-
-    const modal = editor.openScope();
-    modal.execute((draft) =>
-      draft
-        .fields(
-          {
-            kind: 'component',
-            actor: { context: before ? to : from, id: 'root' },
-            name: 'Health',
-          },
-          [],
-        )
-        .set('points', 40),
-    );
-    modal.close();
-
-    if (!before) {
-      editor.redo();
-    }
-
-    for (let i = 0; i < 2; i++) {
-      editor.undo();
-
-      expect(points(from)).toBe(40);
-      expect(editor.getSnapshot().scenes.get('to')).toEqual(data.scenes[1]);
-      expect(editor.getSnapshot().actors(from).get('root').actor.name).toBe(
-        'Actor',
-      );
-
-      editor.redo();
-
-      expect(points(to)).toBe(40);
-    }
-  },
-);
+  expectHistoryRoundTrip(editor, [before, moved, edited]);
+});
 
 test('rejects a collision, missing source or inherited source as a group', () => {
   const editor = createTestEditor(data);
@@ -109,6 +74,7 @@ test('rejects a collision, missing source or inherited source as a group', () =>
 
 test('a drop moves local additions in selection order, preserves subtrees and maps all descendants', () => {
   const editor = createTestEditor(data);
+  const before = editor.getSnapshot();
   const local = actor(to, 'local');
   const selection = [actor(from, 'leaf'), root, local];
   const target = actor(to, 'host/constructor');
@@ -147,12 +113,6 @@ test('a drop moves local additions in selection order, preserves subtrees and ma
     expect(tree.get('local/torch').parentId).toBe('local');
     expect(draft.actors(from).find('leaf')).toBeUndefined();
   });
-  const after = editor.getSnapshot().game;
 
-  for (let i = 0; i < 2; i++) {
-    editor.undo();
-    expect(editor.getSnapshot().game).toEqual(data);
-    editor.redo();
-    expect(editor.getSnapshot().game).toEqual(after);
-  }
+  expectHistoryRoundTrip(editor, [before, editor.getSnapshot()]);
 });

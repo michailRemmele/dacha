@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 import type { ConditionConfig, StateConfig } from 'dacha/animation';
 
-import { useAnimationFields, useAnimationValue } from '../../../animation';
+import { useAnimationFields, useAnimationValue } from '../../../hooks';
 import { uuid } from '../../../../../../../../../../utils/uuid';
 
 import * as inspectorStyles from '../inspector.module.css';

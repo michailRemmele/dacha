@@ -1,10 +1,8 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
 
-import { useEditor } from '../../../../hooks';
+import { useEditor, useClipboardCommands } from '../../../../hooks';
 import {
   EngineContext,
-  HotkeysContext,
-  HotkeysScopeContext,
   EntitySelectionContext,
   SchemasContext,
 } from '../../../../providers';
@@ -64,10 +62,6 @@ export const useExplorerActions = (
   });
 
   const [clipboard, setClipboard] = useState<Clipboard>();
-
-  const scope = useContext(HotkeysScopeContext);
-  const { addHotkeyListener, removeHotkeyListener } =
-    useContext(HotkeysContext);
 
   const addActor = (
     context: ActorContext,
@@ -223,20 +217,7 @@ export const useExplorerActions = (
     }
   };
 
-  useEffect(() => {
-    const handlers = { cut, copy, paste, delete: remove };
-    const keys = ['cut', 'copy', 'paste', 'delete'] as const;
-
-    for (const key of keys) {
-      addHotkeyListener(scope, key, handlers[key]);
-    }
-
-    return (): void => {
-      for (const key of keys) {
-        removeHotkeyListener(scope, key, handlers[key]);
-      }
-    };
-  });
+  useClipboardCommands({ cut, copy, paste, delete: remove });
 
   return {
     selection,

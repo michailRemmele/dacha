@@ -2,8 +2,10 @@ import { DefineComponent, ReferenceWalker } from 'dacha';
 import type { ActorDefinition, SceneDefinition } from 'dacha';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
+import type { ProjectDraft } from '../../project';
 import type { Published } from '../../project/types';
 import { createTestEditor } from './create-test-editor';
+import { expectHistoryRoundTrip } from './expect-history';
 
 @DefineComponent({
   name: 'Wire',
@@ -86,7 +88,8 @@ describe('scenes copy', () => {
       templates: fixture.templates,
     });
     const village = { kind: 'scene', id: scene.id } as const;
-    editor.execute((draft) =>
+    const before = editor.getSnapshot();
+    const copyHouse = jest.fn((draft: ProjectDraft) =>
       draft.transfer(
         'copy',
         [{ kind: 'actor', ref: { context: village, id: 'house-1' } }],
@@ -95,8 +98,9 @@ describe('scenes copy', () => {
       ),
     );
 
-    const actors = editor.getSnapshot().scenes.get(scene.id).actors;
-    const copy = actors[2];
+    editor.execute(copyHouse);
+    const copied = editor.getSnapshot();
+    const copy = copied.scenes.get(scene.id).actors[2];
     const edit = copy.overrides![target]!;
     const added = edit.addedChildren![0];
     expect(copy.templateId).toBe('lit-house');
@@ -107,13 +111,15 @@ describe('scenes copy', () => {
       added.id + '/n-fire',
       doors[2],
     ]);
-    const expected = structuredClone(actors);
-    editor.undo();
-    expect(editor.getSnapshot().scenes.get(scene.id).actors).toEqual(
-      scene.actors,
-    );
-    editor.redo();
-    expect(editor.getSnapshot().scenes.get(scene.id).actors).toEqual(expected);
+
+    const generateId = jest.spyOn(crypto, 'randomUUID');
+    try {
+      expectHistoryRoundTrip(editor, [before, copied]);
+      expect(copyHouse).toHaveBeenCalledTimes(1);
+      expect(generateId).not.toHaveBeenCalled();
+    } finally {
+      generateId.mockRestore();
+    }
   });
 
   it('keeps a reference to an actor that was not copied', () => {
@@ -152,12 +158,19 @@ test('one copy allocates independent IDs for identical branches in two scenes', 
   for (const i of [0, 1, 2, 3]) {
     expect(copies[i].components[0].config.door).toBe(copies[i ^ 1].id);
   }
-  const modal = editor.openScope();
-  modal.execute((draft) => draft.actors(target).rename(copies[0].id, 'Edited'));
-  modal.close();
+
+  editor.execute((draft) =>
+    draft.actors(target).rename(copies[0].id, 'Edited'),
+  );
+
   for (let i = 0; i < 2; i++) {
     editor.undo();
+    expect(editor.getSnapshot().actors(target).roots).toEqual(copies);
+    editor.undo();
     expect(editor.getSnapshot().actors(target).roots).toEqual([]);
+
+    editor.redo();
+    expect(editor.getSnapshot().actors(target).roots).toEqual(copies);
     editor.redo();
     expect(
       editor.getSnapshot().actors(target).get(copies[0].id).actor.name,

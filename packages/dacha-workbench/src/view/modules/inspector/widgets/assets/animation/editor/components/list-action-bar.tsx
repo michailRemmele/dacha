@@ -4,15 +4,17 @@ import { Plus } from '@gravity-ui/icons';
 import { addEntry } from '../entries';
 
 import * as editorStyles from '../editor.module.css';
-import { HotkeysBar, Icon, IconButton } from '../../../../../../../components';
+import { HotkeysBar } from './hotkeys-bar';
+import { Icon, IconButton } from '../../../../../../../components';
 import { AnimationEditorContext } from '../providers';
 
 interface Props {
+  section: 'frames' | 'transitions';
   path?: string[];
   title: string;
 }
 
-export const ListActionBar: FC<Props> = ({ path, title }) => {
+export const ListActionBar: FC<Props> = ({ path, title, section }) => {
   const { fields } = useContext(AnimationEditorContext);
 
   const handleAdd = useCallback(() => {
@@ -32,7 +34,7 @@ export const ListActionBar: FC<Props> = ({ path, title }) => {
 
       <div className={editorStyles.actionDivider} />
 
-      <HotkeysBar />
+      <HotkeysBar section={section} />
     </header>
   );
 };

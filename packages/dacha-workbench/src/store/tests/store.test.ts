@@ -1,4 +1,5 @@
 import { Store } from '../store';
+
 test('nested immutable edits preserve siblings, absent keys and IDs with delimiters', () => {
   const store = new Store({
     a: [{ id: 'a:b', nested: { x: 1 } }, { id: 'c' }],
@@ -18,18 +19,6 @@ test('nested immutable edits preserve siblings, absent keys and IDs with delimit
   expect(store.getSnapshot()).toEqual(old);
 });
 
-test('a conditional cleanup with no remaining changes cannot strand the previous undo', () => {
-  const store = new Store({ a: 0 });
-  store.execute((d) => d.set(['a'], 1));
-  store.execute((d) => d.ensure(['container'], {}));
-  const modal = store.openScope();
-  modal.execute((d) => d.set(['container', 'field'], 2));
-  modal.close();
-  store.undo();
-  store.undo();
-  expect(store.getSnapshot()).toEqual({ a: 0, container: { field: 2 } });
-});
-
 test('even a failing diagnostic cannot interrupt publication', () => {
   const store = new Store({ a: 0 }, () => {
     throw new Error('report');
@@ -44,15 +33,27 @@ test('even a failing diagnostic cannot interrupt publication', () => {
   expect(last).toHaveBeenCalledTimes(2);
 });
 
-test('reconciliation clears history before publishing the group', () => {
+test('only a real repair clears both stacks before publishing the group', () => {
   const store = new Store({ a: 0, b: 0 });
   store.execute((draft) => draft.set(['a'], 1));
+  store.execute((draft) => draft.set(['b'], 1), 'A');
+  store.undo();
+
+  const before = store.getSnapshot();
   const seen: unknown[] = [];
-  store.subscribe(() => seen.push([store.getSnapshot(), store.canUndo]));
+  store.subscribe(() => {
+    seen.push([store.getSnapshot(), store.canUndo, store.canRedo]);
+  });
+
+  store.reconcile((draft) => draft.set(['a'], 1));
+  expect(store.getSnapshot()).toBe(before);
+  expect(store.canUndo).toBe(true);
+  expect(store.canRedo).toBe(true);
+  expect(seen).toEqual([]);
+
   store.reconcile((draft) => {
     draft.set(['a'], 2);
     draft.set(['b'], 3);
   });
-  store.undo();
-  expect(seen).toEqual([[{ a: 2, b: 3 }, false]]);
+  expect(seen).toEqual([[{ a: 2, b: 3 }, false, false]]);
 });

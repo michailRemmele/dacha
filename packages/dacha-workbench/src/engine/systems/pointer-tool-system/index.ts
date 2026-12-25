@@ -11,7 +11,7 @@ import { getCurrentZoom } from '../../../utils/get-current-zoom';
 import type { Editor } from '../../../editor';
 import { Frame } from '../../components';
 
-import { SelectionMovementSubsystem } from './selection-movement';
+import { SelectionMovement } from './selection-movement';
 import {
   updateFrameSize,
   updateAreaSize,
@@ -31,11 +31,14 @@ export class PointerToolSystem extends SceneSystem {
 
   private selectedActors: SelectedActors;
 
-  private selectionMovementSubsystem: SelectionMovementSubsystem;
+  private movement: SelectionMovement;
 
   private selectionArea?: SelectionArea;
 
-  constructor(options: SceneSystemOptions) {
+  constructor(
+    options: SceneSystemOptions,
+    dependencies?: { blockUndoRedo(): () => void },
+  ) {
     super();
 
     const { world, scene, templates } = options;
@@ -74,9 +77,10 @@ export class PointerToolSystem extends SceneSystem {
       this.handleSelectionMoveEnd,
     );
 
-    this.selectionMovementSubsystem = new SelectionMovementSubsystem({
+    this.movement = new SelectionMovement({
       world,
-      selectedActors: this.selectedActors,
+      editor: this.editor,
+      blockUndoRedo: dependencies?.blockUndoRedo,
       actorCollection: this.actorCollection,
     });
   }
@@ -107,10 +111,14 @@ export class PointerToolSystem extends SceneSystem {
       this.handleSelectionMoveEnd,
     );
 
-    this.selectionMovementSubsystem.destroy();
+    this.movement.cancel();
   }
 
   private handleSelectScene = (event: SelectSceneEvent): void => {
+    if (event.sceneId !== this.selectedActors.sceneId) {
+      this.movement.cancel();
+    }
+
     this.selectedActors.sceneId = event.sceneId;
     this.updateFrames();
   };
@@ -121,6 +129,8 @@ export class PointerToolSystem extends SceneSystem {
   };
 
   private handleSelectionMoveStart = (event: MouseControlEvent): void => {
+    this.movement.cancel();
+
     const { entities, sceneId } = this.selectedActors;
 
     if (sceneId === undefined) {
@@ -145,47 +155,47 @@ export class PointerToolSystem extends SceneSystem {
       return;
     }
 
-    if (selectedActor && !isWithinSelection) {
-      const hierarchy = this.editor
-        .getSnapshot()
-        .actors({ kind: 'scene', id: sceneId });
-      const entity: ExplorerRef = {
-        kind: 'actor',
-        ref: hierarchy.get(selectedActor.id).ref,
-      };
-      const selection = shiftPick ? [...entities, entity] : [entity];
-      this.sendSelectionEvents(selection, entity);
+    if (selectedActor) {
+      if (!isWithinSelection) {
+        const hierarchy = this.editor
+          .getSnapshot()
+          .actors({ kind: 'scene', id: sceneId });
+        const entity: ExplorerRef = {
+          kind: 'actor',
+          ref: hierarchy.get(selectedActor.id).ref,
+        };
+        this.sendSelectionEvents(
+          shiftPick ? [...entities, entity] : [entity],
+          entity,
+        );
+      }
+
+      if (!shiftPick) {
+        this.movement.start(sceneId, this.selectedActors.entities, { x, y });
+      }
       return;
     }
 
-    if (!selectedActor && !shiftPick) {
+    if (!shiftPick) {
       this.sendSelectionEvents([], undefined);
     }
 
-    if (!selectedActor) {
-      const areaActor = this.templates.spawn('selectionArea');
-      this.mainActor.appendChild(areaActor);
-      this.selectionArea = {
-        sceneSize: {
-          x0: x,
-          y0: y,
-          x1: x,
-          y1: y,
-        },
-        area: areaActor,
-      };
-    }
+    const areaActor = this.templates.spawn('selectionArea');
+    this.mainActor.appendChild(areaActor);
+    this.selectionArea = {
+      sceneSize: { x0: x, y0: y, x1: x, y1: y },
+      area: areaActor,
+    };
   };
 
   private handleSelectionMove = (event: MouseControlEvent): void => {
-    const { x, y } = event;
-
     if (!this.selectionArea) {
+      this.movement.move(event);
       return;
     }
 
-    this.selectionArea.sceneSize.x1 = x;
-    this.selectionArea.sceneSize.y1 = y;
+    this.selectionArea.sceneSize.x1 = event.x;
+    this.selectionArea.sceneSize.y1 = event.y;
 
     updateAreaSize(this.selectionArea, getCurrentZoom(this.world));
   };
@@ -194,7 +204,12 @@ export class PointerToolSystem extends SceneSystem {
     const { sceneId, entities } = this.selectedActors;
     const { x, y } = event;
 
-    if (!sceneId || !this.selectionArea) {
+    if (!this.selectionArea) {
+      this.movement.commit();
+      return;
+    }
+
+    if (!sceneId) {
       return;
     }
 

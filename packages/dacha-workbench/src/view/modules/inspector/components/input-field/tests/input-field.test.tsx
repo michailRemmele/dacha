@@ -3,7 +3,7 @@ jest.mock('../../../../../providers', () => ({
 }));
 
 import type { FC } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { InputField } from '..';
@@ -56,18 +56,29 @@ describe('InputField', () => {
     expect(editor.getSnapshot()).toBe(before);
   });
 
-  it('commits normally for a valid new value', () => {
+  it('keeps the draft on rerender and commits once on Enter followed by blur', () => {
     const editor = createEditor();
 
-    render(<Harness editor={editor} validate={fieldValueValidators.number} />);
+    const { rerender } = render(
+      <Harness editor={editor} validate={fieldValueValidators.number} />,
+    );
 
     const input = screen.getByRole('spinbutton') as HTMLInputElement;
 
+    const execute = jest.spyOn(editor, 'execute');
     fireEvent.change(input, { target: { value: '7' } });
+    rerender(
+      <Harness editor={editor} validate={fieldValueValidators.number} />,
+    );
+    expect(input.value).toBe('7');
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+    expect(editor.getSnapshot().systems.get('Collider').options.radius).toBe(7);
     fireEvent.blur(input);
 
-    expect(input.value).toBe('7');
-    expect(editor.getSnapshot().systems.get('Collider').options.radius).toBe(7);
+    act(() => editor.undo());
+    expect(input.value).toBe('5');
+    fireEvent.blur(input);
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 
   it('accepts an explicit null for a nullable field', () => {

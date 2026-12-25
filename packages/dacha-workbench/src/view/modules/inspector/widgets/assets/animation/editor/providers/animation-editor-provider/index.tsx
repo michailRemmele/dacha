@@ -1,97 +1,114 @@
 import {
-  useState,
-  useMemo,
-  useCallback,
-  useEffect,
   createContext,
-  FC,
-  ReactElement,
+  useContext,
+  useMemo,
+  useState,
+  type FC,
+  type PropsWithChildren,
 } from 'react';
-
 import { Animation, type Field } from 'dacha';
+import type { StateConfig } from 'dacha/animation';
+
 import type { Fields } from '../../../../../../../../../project/fields';
+import { HotkeysScopeContext } from '../../../../../../../../providers/hotkeys-provider';
 import { useFields } from '../../../../../../hooks/use-fields';
 import { getByPath } from '../../../../../../../../../utils/get-by-path';
 import {
+  useAnimationCommands,
+  type AnimationCommands,
+} from '../../hooks/use-animation-commands';
+import {
+  getFramesPath,
   getParentState,
   resolveSelection,
   type InspectedEntity,
 } from '../../selection';
 
-export interface EntitySelection {
-  paths: string[][];
-}
-
 interface AnimationEditorData {
   fields: Fields;
   inspectedEntity?: InspectedEntity;
-  inspectEntity: (path: string[] | undefined) => void;
-  selectEntities: (paths: string[][]) => void;
-  entitySelection: EntitySelection;
-}
-
-interface AnimationEditorProviderProps {
-  id: string;
-  schema: Field[];
-  children: ReactElement | ReactElement[];
+  inspectEntity(path?: string[]): void;
+  selectEntities(paths: string[][]): void;
+  selectedPaths: string[][];
+  framesPath?: string[];
+  commands: AnimationCommands;
 }
 
 export const AnimationEditorContext = createContext<AnimationEditorData>(
   {} as AnimationEditorData,
 );
 
-export const AnimationEditorProvider: FC<AnimationEditorProviderProps> = ({
-  id,
-  schema,
-  children,
-}): ReactElement | null => {
+export const AnimationEditorProvider: FC<
+  PropsWithChildren<{ schema: Field[] }>
+> = ({ schema, children }) => {
+  const { history } = useContext(HotkeysScopeContext);
+  if (typeof history === 'string') {
+    throw new Error('Animation Editor requires an asset scope');
+  }
+
   const widget = useMemo(() => ({ fields: schema }), [schema]);
   const fields = useFields(
-    { kind: 'asset', id, assetKind: Animation.assetName },
+    { kind: 'asset', id: history.assetId, assetKind: Animation.assetName },
     widget,
-  );
-  const [inspectedEntity, setInspectedEntity] = useState<
-    InspectedEntity | undefined
-  >();
-  const [entitySelection, setEntitySelection] = useState<EntitySelection>(
-    () => ({
-      paths: [],
-    }),
+    history,
   );
 
-  useEffect(() => {
-    const exists = (path: string[]): boolean =>
-      getByPath(fields?.values, path) !== undefined;
-    const paths = entitySelection.paths.filter(exists);
-    if (inspectedEntity && !exists(inspectedEntity.path)) {
-      const parent = getParentState(inspectedEntity);
-      if (!paths.length && parent && exists(parent)) {
-        paths.push(parent);
+  return fields ? (
+    <AnimationSession fields={fields}>{children}</AnimationSession>
+  ) : null;
+};
+
+const AnimationSession: FC<PropsWithChildren<{ fields: Fields }>> = ({
+  fields,
+  children,
+}) => {
+  const [inspectedEntity, setInspectedEntity] = useState<InspectedEntity>();
+  const [selectedPaths, selectEntities] = useState<string[][]>([]);
+
+  const exists = (path: string[]): boolean =>
+    getByPath(fields.values, path) !== undefined;
+  const remaining = selectedPaths.filter(exists);
+
+  if (inspectedEntity && !exists(inspectedEntity.path)) {
+    if (!remaining.length) {
+      const { statePath, substatePath } = inspectedEntity;
+      if (substatePath && exists(substatePath)) {
+        remaining.push(substatePath);
+      } else if (exists(statePath)) {
+        remaining.push(statePath);
       }
-      setInspectedEntity(resolveSelection(paths.at(-1)));
-      setEntitySelection({ paths });
-    } else if (paths.length !== entitySelection.paths.length) {
-      setEntitySelection({ paths });
     }
-  }, [fields, entitySelection, inspectedEntity]);
 
-  const inspectEntity = useCallback(
-    (path?: string[]) => {
-      const next = path ?? getParentState(inspectedEntity);
-      if (!path && next) {
-        setEntitySelection({ paths: [next] });
-      }
-      setInspectedEntity(resolveSelection(next));
-    },
-    [inspectedEntity],
-  );
-  const selectEntities = useCallback((paths: string[][]) => {
-    setEntitySelection({ paths });
-  }, []);
-
-  if (!fields) {
-    return null;
+    setInspectedEntity(resolveSelection(remaining.at(-1)));
+    selectEntities(remaining);
+  } else if (remaining.length !== selectedPaths.length) {
+    selectEntities(remaining);
   }
+
+  const inspectEntity = (path?: string[]): void => {
+    const next = path ?? getParentState(inspectedEntity);
+    if (!path && next) {
+      selectEntities([next]);
+    }
+    setInspectedEntity(resolveSelection(next));
+  };
+
+  const statePath = inspectedEntity?.statePath;
+  const state =
+    statePath &&
+    (getByPath(fields.values, statePath) as StateConfig | undefined);
+  const framesPath = getFramesPath(
+    state,
+    statePath,
+    inspectedEntity?.substatePath,
+  );
+  const commands = useAnimationCommands(
+    fields,
+    selectedPaths,
+    inspectedEntity,
+    framesPath,
+  );
+
   return (
     <AnimationEditorContext.Provider
       value={{
@@ -99,7 +116,9 @@ export const AnimationEditorProvider: FC<AnimationEditorProviderProps> = ({
         inspectedEntity,
         inspectEntity,
         selectEntities,
-        entitySelection,
+        selectedPaths,
+        framesPath,
+        commands,
       }}
     >
       {children}

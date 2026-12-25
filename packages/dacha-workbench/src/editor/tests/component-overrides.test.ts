@@ -1,13 +1,16 @@
+import { expectHistoryRoundTrip } from './expect-history';
 import { actor, bind, context, setup } from './field-fixture';
 
 test('implicit Transform appears on first change and cannot be removed', () => {
   const editor = setup();
-  const initial = editor.getSnapshot().game;
+  const initial = editor.getSnapshot();
   const fields = bind(editor, 'Transform', [], { context, id: 'plain' });
   fields.get('rotation').set(0);
-  expect(editor.getSnapshot().game).toBe(initial);
+  expect(editor.getSnapshot()).toBe(initial);
+
   fields.get('rotation').set(15);
-  expect(editor.getSnapshot().game.scenes[0].actors[2].components).toEqual([
+  const edited = editor.getSnapshot();
+  expect(edited.game.scenes[0].actors[2].components).toEqual([
     { name: 'Transform', config: { rotation: 15 } },
   ]);
   expect(() =>
@@ -15,8 +18,8 @@ test('implicit Transform appears on first change and cannot be removed', () => {
       p.actors(context).components('plain').remove('Transform'),
     ),
   ).toThrow();
-  editor.undo();
-  expect(editor.getSnapshot().game).toEqual(initial);
+
+  expectHistoryRoundTrip(editor, [initial, edited]);
 });
 
 test('an explicit null marks the actor until the field is reverted', () => {

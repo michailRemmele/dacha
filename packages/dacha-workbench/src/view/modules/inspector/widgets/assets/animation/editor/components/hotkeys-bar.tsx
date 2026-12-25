@@ -1,36 +1,36 @@
 import { useContext, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Scissors, Copy, Files, TrashBin } from '@gravity-ui/icons';
-import { Icon } from '../icon';
-import { IconButton } from '../icon-button';
+import { Icon, IconButton } from '../../../../../../../components';
 
-import { HotkeysSectionContext } from '../../providers';
+import { AnimationEditorContext } from '../providers';
+import type { Section } from '../hooks/use-animation-commands';
 
-export const HotkeysBar: FC = () => {
+export const HotkeysBar: FC<{ section: Section }> = ({ section }) => {
   const { t } = useTranslation();
 
-  const { cut, copy, paste, remove } = useContext(HotkeysSectionContext);
+  const { commands } = useContext(AnimationEditorContext);
 
   return (
     <>
       <IconButton
         icon={<Icon icon={<Scissors />} />}
-        onClick={() => cut()}
+        onClick={() => commands.cut(section)}
         title={t('explorer.actionBar.cut.button.title')}
       />
       <IconButton
         icon={<Icon icon={<Copy />} />}
-        onClick={() => copy()}
+        onClick={() => commands.copy(section)}
         title={t('explorer.actionBar.copy.button.title')}
       />
       <IconButton
         icon={<Icon icon={<Files />} />}
-        onClick={() => paste()}
+        onClick={() => commands.paste(section)}
         title={t('explorer.actionBar.paste.button.title')}
       />
       <IconButton
         icon={<Icon icon={<TrashBin />} />}
-        onClick={() => remove()}
+        onClick={() => commands.delete(section)}
         title={t('explorer.actionBar.delete.button.title')}
       />
     </>

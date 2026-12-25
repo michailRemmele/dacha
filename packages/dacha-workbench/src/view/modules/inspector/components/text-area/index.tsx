@@ -1,38 +1,25 @@
-import { useCallback, type FC, type ChangeEvent } from 'react';
+import type { FC } from 'react';
 import { Input } from 'antd';
 
-import { Labelled, LabelledProps } from '../labelled';
+import { Labelled, type LabelledProps } from '../labelled';
 import type { TextAreaProps } from '../../../../../types/inputs';
 
 export const TextArea: FC<TextAreaProps> = ({
-  onChange = (): void => void 0,
-  onAccept = (): void => void 0,
-  onBlur = (): void => void 0,
+  onChange,
+  onAccept,
+  onBlur,
   ...props
-}) => {
-  const handleChange = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value),
-    [onChange],
-  );
-
-  const handleBlur = useCallback(
-    (event: React.FocusEvent<HTMLTextAreaElement>) => {
-      onAccept();
-      onBlur(event);
-    },
-    [onAccept, onBlur],
-  );
-
-  return (
-    <Input.TextArea
-      onChange={handleChange}
-      onBlur={handleBlur}
-      onPressEnter={onAccept}
-      rows={3}
-      {...props}
-    />
-  );
-};
+}) => (
+  <Input.TextArea
+    onChange={(event) => onChange?.(event.target.value)}
+    onBlur={(event) => {
+      onAccept?.();
+      onBlur?.(event);
+    }}
+    rows={3}
+    {...props}
+  />
+);
 
 export const LabelledTextArea: FC<
   TextAreaProps & Omit<LabelledProps, 'children'>

@@ -7,6 +7,7 @@ declare global {
     electron: {
       setUnsavedChanges: (unsavedChanges: boolean) => void;
       getGameDefinition: () => import('dacha').GameDefinition;
+      onUndo: (callback: () => void) => () => void;
       triggerUndo: () => void;
       triggerRedo: () => void;
       openSettings: (type: string) => void;

@@ -1,6 +1,6 @@
 import { useContext, FC } from 'react';
 
-import { useAnimationFields } from '../../../animation';
+import { useAnimationFields } from '../../../hooks';
 
 import * as styles from '../inspector.module.css';
 import { MultiField } from '../../../../../../../components/multi-field';

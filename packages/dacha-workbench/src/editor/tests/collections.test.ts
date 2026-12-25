@@ -5,12 +5,13 @@ import {
   TemplateResolver,
   type GameDefinition,
 } from 'dacha';
-import { Editor } from '..';
 
+import { Editor } from '..';
 import {
   reconcileConfig,
   type ReconcileSchemas,
 } from '../../schema/reconcile-config';
+import { expectHistoryRoundTrip } from './expect-history';
 
 @DefineComponent({
   name: 'Wire',
@@ -213,26 +214,21 @@ test('assets, settings and systems use schema defaults and one history', () => {
   expect(editor.getSnapshot().game).toEqual(after.game);
 });
 
-test('moving a system preserves edits made in another scope through undo and redo', () => {
+test('moving a system and editing its options are separate steps', () => {
   const editor = new Editor(game);
-  editor.execute((p) => p.systems.move('A', 1));
-  const modal = editor.openScope();
-  modal.execute((p) =>
-    p.fields({ kind: 'system', name: 'A' }, []).set('speed', 42),
+  const before = editor.getSnapshot();
+
+  editor.execute((draft) => draft.systems.move('A', 1));
+  const moved = editor.getSnapshot();
+  expect(moved.systems.all).toEqual([game.systems[1], game.systems[0]]);
+
+  editor.execute((draft) =>
+    draft.fields({ kind: 'system', name: 'A' }, []).set('speed', 42),
   );
-  modal.close();
-  for (let i = 0; i < 2; i++) {
-    editor.undo();
-    expect(editor.getSnapshot().systems.all[0]).toEqual({
-      name: 'A',
-      options: { speed: 42 },
-    });
-    editor.redo();
-    expect(editor.getSnapshot().systems.all[1]).toEqual({
-      name: 'A',
-      options: { speed: 42 },
-    });
-  }
+  const edited = editor.getSnapshot();
+  expect(edited.systems.all[1]).toEqual({ name: 'A', options: { speed: 42 } });
+
+  expectHistoryRoundTrip(editor, [before, moved, edited]);
 });
 
 test('collision layers and their symmetric matrix change together without losing unrelated options', () => {
