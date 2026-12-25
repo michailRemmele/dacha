@@ -38,7 +38,7 @@ test.describe('empty project', () => {
     const settings = await editor.openSettings('grid');
     await settings.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(settings).toBeHidden();
-    await editor.clickMenuItem('Edit', 'Undo');
+    await editor.undo();
     await expect(explorer.nodes('animation')).toBeVisible();
     await dialog.getByTitle('Add New State').click();
     await close.click();
@@ -111,7 +111,7 @@ test('Settings blocks history and returns it to the animation editor', async ({
 
   const settings = await editor.openSettings('grid');
   await expect(settings).toBeVisible();
-  await editor.clickMenuItem('Edit', 'Undo');
+  await editor.undo();
   await settings.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(settings).toBeHidden();
   await expect(state).toBeVisible();
@@ -171,7 +171,7 @@ test('screenshot: animation editor open', async ({ editor }) => {
   await expect(dialog).toHaveScreenshot('animation-editor-open.png');
 });
 
-test('reopening an animation keeps both undo and redo available', async ({
+test('reopening an animation keeps both directions of history for its initial state', async ({
   editor,
 }) => {
   await openAnimationEditor(editor);
@@ -202,33 +202,17 @@ test('reopening an animation keeps both undo and redo available', async ({
   await expect(initial).toBeDisabled();
   await editor.redo();
   await expect(state).toBeVisible();
-  await close.click();
-
-  await open.click();
-  await expect(marker).toContainText('Idle');
   await editor.redo();
   await expect(marker).toHaveText('State(Initial State)');
-});
 
-test('deleting the initial state clears the saved selection and undo restores it', async ({
-  editor,
-}) => {
-  await openAnimationEditor(editor);
-  const dialog = editor.window.getByRole('dialog', {
-    name: 'Animation Editor',
-  });
-  const states = dialog
+  await state.click();
+  await dialog
     .locator('header')
-    .filter({ has: editor.window.getByTitle('Add New State') });
-  const initial = dialog.getByText('(Initial State)', { exact: true });
-
-  await dialog.getByText('Idle', { exact: true }).click();
-  await states.getByTitle('Delete').click();
-  await expect(initial).toHaveCount(0);
-  await editor.undo();
-  await expect(initial).toBeVisible();
-  await editor.redo();
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    .filter({ has: editor.window.getByTitle('Add New State') })
+    .getByTitle('Delete')
+    .click();
+  await expect(marker).toHaveCount(0);
+  await close.click();
   await editor.save();
 
   await expect

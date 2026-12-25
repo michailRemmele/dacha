@@ -283,9 +283,13 @@ watches the engine.
 - **Document session** — `src/editor/` owns one `Editor` per open game. Read its
   published `Project` with `getSnapshot()` or `useProject(selector)`. Use
   `editor.execute(draft => ...)` for a synchronous, undoable edit. The main editor
-  can undo or redo any step in order. The Animation Editor passes the same
-  `{ assetId }` to its fields and history hotkeys. It stops if the next step
-  belongs to the project or another asset.
+  can undo or redo any step in order. Saving preserves both stacks. Reloading
+  the project or repairing its data during reconciliation clears them.
+- **Keyboard commands** — `HotkeysScopeProvider` selects project history,
+  blocks it in ordinary dialogs or restricts it to a widget editor. The
+  Animation Editor passes the same `{ assetId }` to its scope and to `useFields`.
+  It stops if the next step in that direction belongs to the project or
+  another asset. Focus controls text editing. It never labels project edits.
 - **Project model** — `src/project/` resolves actor references, hierarchy, selection,
   collections and settings. Widgets read and edit schema fields through `props.fields`.
   Keep physical addresses out of React and engine tools.

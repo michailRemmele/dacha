@@ -332,12 +332,28 @@ test('clearing an inherited shader keeps Revert on the material field', async ({
   await expect(frequency).toHaveValue('2');
 });
 
-test('reverting an Animation reference and undoing it preserve the edited asset', async ({
+test('Undo and Redo follow the scene edit, Animation reference, state and Revert in order', async ({
   editor,
 }) => {
   const { inspector, explorer, window } = editor;
+  const health = await inspector.expand('Health');
+  const points = health.getByRole('spinbutton', { name: /^Points/ });
+  await points.fill('120');
+  await points.press('Enter');
+
   const panel = await inspector.expand('Animatable');
   await inspector.choose(panel.getByRole('combobox'), 'run');
+  await editor.save();
+  await expect
+    .poll(() => readOverrides(editor, 'Animatable'))
+    .toEqual({
+      animation: 'run',
+    });
+  const linked = await editor.readProject();
+  expect(linked.assets).toMatchObject([
+    { id: 'idle', data: { states: [] } },
+    { id: 'run', data: { states: [] } },
+  ]);
 
   await explorer.openTab('Assets');
   await explorer.selectBranch(['Animation', 'run']);
@@ -352,14 +368,45 @@ test('reverting an Animation reference and undoing it preserve the edited asset'
   await panel.getByText('Animation', { exact: true }).hover();
   await panel.getByRole('button', { name: 'Revert Animation' }).click();
   await expect(panel).toContainText('idle');
+  await editor.save();
+  await expect.poll(() => readOverrides(editor, 'Animatable')).toEqual({});
+  const reverted = await editor.readProject();
+  expect(reverted.assets[0]).toEqual(linked.assets[0]);
+  expect(reverted.assets[1]).toMatchObject({
+    id: 'run',
+    data: { states: [{ name: 'State' }] },
+  });
+
+  const edited = { ...linked, assets: reverted.assets };
+  const expectSaved = async (expected: typeof linked): Promise<void> => {
+    await editor.save();
+    await expect.poll(() => editor.readProject()).toEqual(expected);
+  };
+
   await editor.undo();
   await expect(panel).toContainText('run');
-
+  await expectSaved(edited);
+  await editor.undo();
+  await expectSaved(linked);
+  await editor.undo();
+  await expect(panel).toContainText('idle');
+  await expect(points).toHaveValue('120');
+  await editor.undo();
+  await expect(points).toHaveValue('150');
   await editor.save();
   await expect
-    .poll(async () => (await editor.readProject()).assets)
-    .toMatchObject([
-      { id: 'idle', data: { states: [] } },
-      { id: 'run', data: { states: [{ name: 'State' }] } },
-    ]);
+    .poll(() => readOverrides(editor, 'Health'))
+    .toEqual({ points: 150 });
+  expect(await readOverrides(editor, 'Animatable')).toBeUndefined();
+
+  await editor.redo();
+  await expect(points).toHaveValue('120');
+  await editor.redo();
+  await expect(panel).toContainText('run');
+  await expectSaved(linked);
+  await editor.redo();
+  await expectSaved(edited);
+  await editor.redo();
+  await expect(panel).toContainText('idle');
+  await expectSaved(reverted);
 });

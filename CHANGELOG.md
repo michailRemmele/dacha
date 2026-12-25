@@ -19,7 +19,7 @@ Releases made before this file existed are recorded in the
   clicking elsewhere. Each change to a list of tags or selected options is a
   separate undo step. Text keeps its own history while you type.
 - Stepping a number with the arrow keys or buttons creates an undo step.
-  Multiline text is saved as one edit when you leave the field.
+  Leaving a multiline field commits the whole text as one edit.
 - Undo and Redo leave previous project edits untouched while the color picker is open.
 - The Animation Editor uses one clipboard for states, transitions and frames.
 - Escape cancels an unconfirmed edit in a single-line inspector field.
@@ -96,8 +96,9 @@ Releases made before this file existed are recorded in the
   read-only queries. The path hooks, `commands` and `Data` are gone.
   Dynamic select options receive `{ values, globalOptions }`.
 - Workbench keeps the last 100 edits in one project history. The main editor
-  can undo and redo edits from the Animation Editor. When you reopen an
-  animation, Undo and Redo stop at the first edit outside that animation.
+  can undo and redo all edits in order. In the Animation Editor, each command
+  stops at the first edit outside the open animation. Saving the project and
+  reopening the animation preserve both Undo and Redo.
 - Workbench applies field dependencies in the triggering edit. Set
   `deleteOnHide: false` to keep a local value when the field becomes hidden.
 
@@ -119,8 +120,7 @@ Releases made before this file existed are recorded in the
   keeps the cut selection available when actor IDs collide.
 - Before deleting templates, Workbench shows how many variants and actors
   it will also delete. The dialog lists actors in scenes and other templates
-  separately. One undo restores the deleted items and preserves independent
-  edits to surviving actors.
+  separately. One undo restores all the deleted items.
 - Copying a scene or actor in Workbench remaps references to inherited descendants
   and locally added actors within the copy.
 - The preview, Explorer and Inspector show inherited children. Actor reference

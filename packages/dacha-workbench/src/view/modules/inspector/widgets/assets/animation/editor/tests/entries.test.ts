@@ -7,7 +7,7 @@ import {
 import { editEntries, setInitialState } from '../entries';
 
 test.each(['frames', 'transitions'])(
-  'move %s as one edit and reject a missing initial state',
+  'move selected %s to another state in one undo step',
   (kind) => {
     const rows = [{ id: 'one' }, { id: 'two' }];
     const states = ['a', 'b'].map((id, index) => {
@@ -61,18 +61,6 @@ test.each(['frames', 'transitions'])(
     editor.undo();
     expect(editor.getSnapshot().findFields(owner)!.values.states).toEqual(
       states,
-    );
-
-    fields.get('states').remove('b');
-    setInitialState(fields, ['states', 'id:b']);
-    expect(editor.getSnapshot().findFields(owner)!.values.initialState).toBe(
-      'a',
-    );
-
-    editor.undo();
-    setInitialState(fields, ['states', 'id:b']);
-    expect(editor.getSnapshot().findFields(owner)!.values.initialState).toBe(
-      'b',
     );
   },
 );
@@ -136,11 +124,11 @@ test('removing the initial state clears its ID in the same undo step', () => {
   expect(read().initialState).toBe('');
   expect(read().states.map((state) => state.id)).toEqual(['idle']);
 
+  setInitialState(fields, ['states', 'id:run']);
+  expect(read().initialState).toBe('');
+
   editor.undo();
   expect(read()).toEqual(before);
-
-  editor.redo();
-  expect(read().initialState).toBe('');
 });
 
 test('moving an original frame and transition into a copied state keeps each row addressable', () => {

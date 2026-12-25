@@ -69,11 +69,9 @@ The viewport edits position only. Type rotation and scale into the `Transform` c
 
 ## Undo
 
-Every change can be undone, up to the last 100 operations. Modal editors, such as the
-animation editor, keep their own history.
-
-The history lives in memory. Reloading the editor clears it, and so does a rebuild that
-[repairs the configuration](/editor/generating-scripts/#after-create).
+Workbench keeps the last 100 edits in one project history.
+Saving preserves the history. Reloading the project clears it,
+as does a rebuild that [repairs the configuration](/editor/generating-scripts/#after-create).
 
 ## Saving
 
