@@ -12,6 +12,7 @@ export interface ScriptFieldProps {
   onChange: (value: unknown) => void;
   onAccept: () => void;
   label: string;
+  'aria-describedby'?: string;
   kind: ScriptFieldKind;
   multiple?: boolean;
   unique?: boolean;
@@ -23,6 +24,7 @@ export const ScriptField: FC<ScriptFieldProps> = ({
   onChange,
   onAccept,
   label,
+  'aria-describedby': describedBy,
   kind,
   multiple,
   unique,
@@ -40,6 +42,7 @@ export const ScriptField: FC<ScriptFieldProps> = ({
 
   return multiple ? (
     <ScriptListField
+      aria-describedby={describedBy}
       entries={(value as ListEntry[] | undefined) ?? []}
       onCommit={commit}
       field={field}
@@ -51,6 +54,7 @@ export const ScriptField: FC<ScriptFieldProps> = ({
     />
   ) : (
     <SingleScriptField
+      aria-describedby={describedBy}
       value={value as SingleEntry | null | undefined}
       onCommit={commit}
       field={field}

@@ -1,6 +1,40 @@
+const path = require('path');
+const createFieldTransformer = require('./field-descriptions');
+
 const isDev = process.env.NODE_ENV === 'development';
 
-module.exports = {
+const scriptRule = (engine) => {
+  const loader = require.resolve('ts-loader');
+  const options = {
+    transpileOnly: true,
+    getCustomTransformers: () => ({ before: [createFieldTransformer()] }),
+  };
+  const scripts = { loader, options };
+
+  if (!engine) {
+    return scripts;
+  }
+
+  return {
+    oneOf: [
+      {
+        include: engine,
+        loader,
+        options: {
+          ...options,
+          instance: 'engine',
+          configFile: path.resolve(engine, '../tsconfig.esm.json'),
+          getCustomTransformers: () => ({
+            before: [createFieldTransformer(engine)],
+          }),
+        },
+      },
+      scripts,
+    ],
+  };
+};
+
+module.exports = (engine) => ({
   mode: 'none',
 
   externals: {
@@ -23,14 +57,7 @@ module.exports = {
       {
         test: /\.(j|t)s(x?)$/,
         exclude: [/node_modules/, /[\\/]packages[\\/][^\\/]+[\\/]build[\\/]/],
-        use: [
-          {
-            loader: require.resolve('ts-loader'),
-            options: {
-              transpileOnly: true,
-            },
-          },
-        ],
+        ...scriptRule(engine),
       },
       {
         test: /\.css$/i,
@@ -53,4 +80,4 @@ module.exports = {
       },
     ],
   },
-};
+});

@@ -1,11 +1,13 @@
-import { useMemo, FC } from 'react';
+import { useId, useMemo, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SchemaForm } from '../../components/schema-form';
 import { FieldControl } from '../../components/input-field';
 
 import { useEditor, useProject } from '../../../../hooks';
-import { Form, LabelledReferenceSelect } from '../../components';
+import { Form } from '../../components';
+import { FieldRow } from '../../components/field-row';
+import { ReferenceSelect } from '../../components/reference-select';
 import { CollapsePanel } from '../../components/collapse-panel';
 import { globalOptionsSchema } from '../../widgets';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
@@ -15,6 +17,7 @@ export const ProjectSettings: FC = () => {
   const { t } = useTranslation();
 
   const editor = useEditor();
+  const startSceneDescriptionId = useId();
   const scenes = useProject((project) => project.scenes.all);
   const startSceneId = useProject((project) => project.startSceneId);
 
@@ -37,17 +40,23 @@ export const ProjectSettings: FC = () => {
 
   return (
     <Form>
-      <FieldControl
-        initialValue={startSceneId}
-        commit={(value) =>
-          editor.execute((project) => {
-            project.startSceneId = value as string | null;
-          })
-        }
-        component={LabelledReferenceSelect}
+      <FieldRow
         label={t('inspector.projectSettings.field.startScene.label')}
-        options={sceneOptions}
-      />
+        description="The first scene the game loads. Choose one before starting the game."
+        descriptionId={startSceneDescriptionId}
+      >
+        <FieldControl
+          aria-describedby={startSceneDescriptionId}
+          initialValue={startSceneId}
+          commit={(value) =>
+            editor.execute((project) => {
+              project.startSceneId = value as string | null;
+            })
+          }
+          component={ReferenceSelect}
+          options={sceneOptions}
+        />
+      </FieldRow>
       <div>{t('inspector.projectSettings.globalOptions.title')}</div>
 
       <>

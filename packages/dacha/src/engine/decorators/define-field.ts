@@ -91,8 +91,8 @@ type Inferable = string | number | boolean | Point;
 export interface FieldBaseOptions {
   /** Name of the configuration key. Defaults to the member name. */
   name?: string;
-  /** Translation key of the label. The editor formats the name without it. */
-  title?: string;
+  /** Plain text for the inspector tooltip. An empty string hides the help. */
+  description?: string;
   /** Section the field is grouped into. */
   section?: string;
   /** Shows the field only while another field has a given value. */
@@ -113,6 +113,10 @@ export interface FieldBaseOptions {
  * The widget comes from `type`. Without it, it comes from the type of `initialValue`:
  * a number, a string, a boolean, or a point for a vector. Without either, the field is a
  * text input, and the member must be a string.
+ *
+ * Workbench uses the first paragraph of the member's JSDoc as help text when
+ * it compiles your source. Set `description` to override the text or supply
+ * help in a precompiled library. The field label comes from the config key.
  *
  * @param options - How the editor draws the field.
  * @returns The member decorator.

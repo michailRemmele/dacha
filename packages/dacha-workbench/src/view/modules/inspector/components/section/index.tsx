@@ -12,6 +12,7 @@ import { CaretRight, TrashBin } from '@gravity-ui/icons';
 import { Icon, IconButton } from '../../../../components';
 
 import { cx } from '../../../../../utils/cx';
+import { FieldCaption } from '../labelled/field-caption';
 import { NewItemContext } from '../new-item-tracker';
 
 import * as styles from './section.module.css';
@@ -22,6 +23,8 @@ export interface SectionProps {
   children:
     ReactElement | (ReactElement | null | undefined)[] | null | undefined;
   title: string;
+  /** Plain text to show when the pointer rests on the section title. */
+  description?: string;
   onDelete?: () => void;
   extra?: ReactNode;
   defaultOpen?: boolean;
@@ -31,6 +34,7 @@ export interface SectionProps {
 export const Section: FC<SectionProps> = ({
   children,
   title,
+  description,
   onDelete,
   extra,
   defaultOpen,
@@ -88,9 +92,18 @@ export const Section: FC<SectionProps> = ({
           label: (
             <span className={styles.label}>
               {extra}
-              <span className={styles.title} title={title}>
-                {title}
-              </span>
+              {description ? (
+                <FieldCaption
+                  key={description}
+                  className={styles.title}
+                  label={title}
+                  description={description}
+                />
+              ) : (
+                <span className={styles.title} title={title}>
+                  {title}
+                </span>
+              )}
             </span>
           ),
           children: (

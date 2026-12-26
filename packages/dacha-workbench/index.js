@@ -26,7 +26,7 @@ if (isDev) {
   const webpack = require('webpack');
   const middleware = require('webpack-dev-middleware');
 
-  const webpackConfig = require('./webpack.config');
+  const webpackConfig = require('./webpack/app');
 
   const compiler = webpack(webpackConfig);
 
@@ -124,7 +124,7 @@ const createWindow = () => {
 
   win.loadURL(`http://localhost:${server.address().port}`);
 
-  applyExtension(expressApp, win);
+  applyExtension(expressApp, win, workbenchConfig);
 
   watchGameFile(workbenchConfig.gameFile, win);
 };

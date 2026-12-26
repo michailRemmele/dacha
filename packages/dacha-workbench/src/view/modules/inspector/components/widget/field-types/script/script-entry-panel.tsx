@@ -59,8 +59,6 @@ export const ScriptEntryPanel: FC<ScriptEntryPanelProps> = ({
   context,
   onDelete,
 }) => {
-  const { t } = useTranslation();
-
   const handleDelete = useCallback(() => {
     onDelete(entry.id);
   }, [onDelete, entry.id]);
@@ -68,11 +66,7 @@ export const ScriptEntryPanel: FC<ScriptEntryPanelProps> = ({
   return (
     <Section
       className={cx(!schema && styles.noSchema)}
-      title={
-        schema?.title
-          ? t(schema.title, { ns: NAMESPACE_EXTENSION })
-          : formatWidgetName(entry.name)
-      }
+      title={formatWidgetName(entry.name)}
       onDelete={handleDelete}
       extra={extra}
     >

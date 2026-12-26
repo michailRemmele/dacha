@@ -12,6 +12,7 @@ import * as styles from './entity-picker.module.css';
 const NONE_VALUE = '';
 
 interface EntitySelectProps {
+  'aria-describedby'?: string;
   options: {
     label: string;
     value: string;
@@ -25,6 +26,7 @@ interface EntitySelectProps {
 }
 
 export const EntitySelect: FC<EntitySelectProps> = ({
+  'aria-describedby': describedBy,
   options,
   value,
   onAdd,
@@ -60,12 +62,13 @@ export const EntitySelect: FC<EntitySelectProps> = ({
   return (
     <>
       <Select
+        aria-describedby={describedBy}
         className={cx(styles.select, className)}
         options={availableOptions}
         onChange={handleChange}
         value={value ?? NONE_VALUE}
         open={open ? false : undefined}
-        showSearch
+        showSearch={{ optionFilterProp: ['value', 'label'] }}
         optionRender={(option): ReactElement => (
           <span className={styles.option}>
             <EntityIcon

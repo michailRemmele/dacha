@@ -15,6 +15,7 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('antd', () => ({
   Button: jest.requireActual('antd').Button,
+  Tooltip: jest.requireActual('antd').Tooltip,
   Select: ({ options }: { options: { label: string }[] }): ReactElement => (
     <output>{options.map((option) => option.label).join(',')}</output>
   ),

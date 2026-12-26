@@ -5,12 +5,12 @@ import { TriangleExclamation } from '@gravity-ui/icons';
 import type { SelectOption } from '../../../../../types/inputs';
 import { Icon } from '../../../../components/icon';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
-import { Labelled, type LabelledProps } from '../labelled';
 import { Select } from '../select';
 
 import * as styles from './reference-select.module.css';
 
 export interface ReferenceSelectProps {
+  'aria-describedby'?: string;
   value: string | null;
   options: SelectOption[];
   available?: boolean;
@@ -20,6 +20,7 @@ export interface ReferenceSelectProps {
 }
 
 export const ReferenceSelect: FC<ReferenceSelectProps> = ({
+  'aria-describedby': describedBy,
   value,
   options,
   available = true,
@@ -59,6 +60,7 @@ export const ReferenceSelect: FC<ReferenceSelectProps> = ({
 
   return (
     <Select
+      aria-describedby={describedBy}
       className={className}
       options={selectOptions}
       value={value || null}
@@ -72,11 +74,3 @@ export const ReferenceSelect: FC<ReferenceSelectProps> = ({
     />
   );
 };
-
-export const LabelledReferenceSelect: FC<
-  ReferenceSelectProps & Omit<LabelledProps, 'children'>
-> = ({ label, ...props }) => (
-  <Labelled label={label}>
-    <ReferenceSelect {...props} />
-  </Labelled>
-);

@@ -94,8 +94,10 @@ clauses with em dashes, and do not reach for the more elegant phrasing when a pl
 the same thing. The guide is the authority; this paragraph only points at it.
 
 Run a single test file with `npx jest path/to/file.test.ts` from inside the relevant
-package. `npm run dev` is how you see an engine change end-to-end: the TypeScript watcher
-recompiles the engine and the editor's webpack picks it up without a manual build.
+package. Use `npm run dev` to see engine changes in the editor. Webpack compiles the
+engine source and reads field JSDoc during that build. The extension webpack config
+uses the same transformer for project code. The TypeScript watcher builds the published
+libraries without that transformer.
 
 **Typecheck with `tsc -b` from the root.** Jest (ts-jest, per-file transpile) and eslint
 do **not** do a strict whole-project typecheck, so real type errors pass both. If output
@@ -331,8 +333,9 @@ watches the engine.
   hooks and components. Use Playwright for workflows that span panels or processes,
   keyboard and focus behavior in Electron, and saving and reopening projects.
   Repeat a scenario at another level only when it can catch a different failure.
-- Two build toolchains: **webpack** for the runnable app, **tsc** (`tsconfig.esm.json`)
-  for the `esm/` library export. `webpack.extension.config.js` builds the project's own
+- **webpack/app.js** builds the runnable editor. It derives engine aliases from the
+  runtime exports in `dacha/package.json`. **tsc** (`tsconfig.esm.json`) builds the
+  `esm/` library export. `webpack/extension.js` builds the project's own
   code as an extension bundle, and it externalises `dacha-workbench*` to
   `window.DachaWorkbench` so registries stay single instances.
 - Keep the **main/renderer boundary** clean — the renderer reaches native capabilities

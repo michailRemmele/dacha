@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from '../fixtures';
 import type { Editor } from '../pages/editor';
 
@@ -93,6 +95,14 @@ test('reverting the type keeps the hidden radius available in Overrides', async 
   await editor.undo();
   await expect(radius).toHaveValue('12');
 
+  const caption = panel.getByText('Radius', { exact: true });
+  await expect(caption).not.toHaveAttribute('title');
+  await caption.hover();
+  const help = editor.window.getByRole('tooltip');
+  await expect(help).toContainText('Radius of the circle');
+  await panel.getByRole('button', { name: 'Revert Radius' }).hover();
+  await expect(help).toBeHidden();
+
   await panel.getByText('Type', { exact: true }).hover();
   await panel.getByRole('button', { name: 'Revert Type' }).click();
   await expect(radius).toHaveCount(0);
@@ -132,8 +142,20 @@ test('a reverted vector missing from the base can be edited one axis at a time',
   await editor.undo();
   await expect(y).toHaveValue('');
 
+  await expect(coordinates.first()).toHaveAccessibleDescription(
+    /^Start of the segment/,
+  );
+  await expect(y).toHaveAccessibleDescription(/^Start of the segment/);
+  await coordinates.first().press('Tab');
+  await expect(y).toBeFocused();
+  const help = editor.window.getByRole('tooltip');
+  await expect(help).toHaveCount(0);
+  await panel.getByText('Point 2', { exact: true }).hover();
+  await expect(help).toContainText('End of the segment');
+  await expect(y).toBeFocused();
   await y.fill('8');
   await y.press('Escape');
+  await expect(help).toBeHidden();
   await expect(y).toHaveValue('');
   await expect(coordinates.first()).toHaveValue('');
   await editor.redo();
@@ -174,6 +196,38 @@ test('the color picker blocks project Undo until it accepts the color on Enter',
   await editor.undo();
   await expect(swatch).toHaveCSS('background-color', original);
   await expect(revert).toHaveCount(0);
+});
+
+test('rebuilding the extension after a JSDoc edit updates help without clearing Redo', async ({
+  editor,
+}) => {
+  const panel = await editor.inspector.expand('Health');
+  const points = panel.getByRole('spinbutton', { name: /^Points/ });
+  await points.fill('120');
+  await points.press('Enter');
+  await editor.undo();
+  await expect(points).toHaveValue('150');
+  await editor.save();
+  const saved = await editor.readProject();
+
+  const project = await editor.app.evaluate(() => process.env.ORIGINAL_CWD!);
+  const component = join(project, 'fixture/src/health.component.ts');
+  const original = readFileSync(component, 'utf8');
+  await points.focus();
+  for (const text of ['Initial health.', 'Starting hit points.', '']) {
+    const source = text
+      ? original.replace('@DefineField', `/** ${text} */\n  @DefineField`)
+      : original;
+    writeFileSync(component, source);
+    await expect(points).toHaveAccessibleDescription(text);
+    await expect(points).toBeFocused();
+  }
+
+  await points.blur();
+  await editor.save();
+  await expect.poll(() => editor.readProject()).toEqual(saved);
+  await editor.redo();
+  await expect(points).toHaveValue('120');
 });
 
 test('Restore keeps the old Health override and Revert reads the current base', async ({
@@ -283,6 +337,9 @@ test('an extension editing a script option offers Revert on the whole list', asy
   editor,
 }) => {
   const panel = await editor.inspector.expand('Behaviors');
+  await expect(panel.getByRole('combobox').last()).toHaveAccessibleDescription(
+    /^The behaviors of the actor/,
+  );
   await panel.getByText('Wobble', { exact: true }).click();
   await panel.getByTestId('wobble-preset').click();
   const amplitude = panel.getByRole('spinbutton', { name: /^Amplitude/ });
@@ -310,24 +367,27 @@ test('clearing an inherited shader keeps Revert on the material field', async ({
 }) => {
   const { inspector } = editor;
   const panel = await inspector.expand('Mesh');
-  await panel.getByText('Material', { exact: true }).click();
+  await panel.getByTitle('Material', { exact: true }).click();
   const frequency = panel.getByRole('spinbutton', { name: /^Frequency/ });
   await frequency.fill('7');
   await frequency.blur();
   const revert = panel.getByRole('button', { name: /^Revert / });
-  await expect(revert).toHaveAccessibleName('Revert Shader');
+  await expect(revert).toHaveAccessibleName('Revert Material');
 
-  await inspector.choose(
-    panel.getByRole('combobox', { name: /^Shader/ }),
-    '[none]',
-  );
+  const material = panel.getByRole('combobox', { name: /^Material/ });
+  await expect(material).toHaveAccessibleDescription(/mesh shader/);
+  await inspector.choose(material, '[none]');
   await expect(frequency).toHaveCount(0);
   await editor.save();
   await expect
     .poll(() => readOverrides(editor, 'Mesh'))
     .toEqual({ material: null });
 
-  await panel.getByText('Shader', { exact: true }).hover();
+  const menu = await inspector.openOverrides('Mesh');
+  const item = menu.getByRole('menuitem', { name: 'Material', exact: true });
+  await expect(item).toBeFocused();
+  await item.press('Escape');
+  await panel.locator('label').getByText('Material', { exact: true }).hover();
   await revert.click();
   await expect(frequency).toHaveValue('2');
 });

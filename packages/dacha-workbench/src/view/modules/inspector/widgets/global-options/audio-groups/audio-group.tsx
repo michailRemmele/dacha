@@ -20,11 +20,18 @@ export const AudioGroup: FC<AudioGroupProps> = ({ list, id, name }) => {
   return (
     <Section
       title={name || t('globalOptions.audioGroups.panel.name.title')}
+      description="Group related sounds, such as music or sound effects, to control their volume together."
       onDelete={handleDeleteGroup}
     >
-      <Field name="name" type="string" fields={fields} />
+      <Field
+        name="name"
+        type="string"
+        description="Audio sources select the group by name. “master” is reserved."
+        fields={fields}
+      />
       <Field
         name="volume"
+        description="0 mutes the group. 1 leaves each sound’s volume unchanged."
         type="range"
         min={0}
         max={1}

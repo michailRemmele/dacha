@@ -1,23 +1,20 @@
 const fs = require('fs');
 const path = require('path');
 
-const normalizePath = require('./utils/normilize-path');
-const getWorkbenchConfig = require('./get-workbench-config');
-
 const getImportPath = (entry) => {
   const entryExt = path.extname(entry);
   return entryExt ? entry.slice(0, -entryExt.length) : entry;
 };
 
-const hasExport = (exportName) => {
+const hasExport = (projectRoot, exportName) => {
   try {
-    return !!require.resolve(exportName, { paths: [normalizePath('./')] });
+    return !!require.resolve(exportName, { paths: [projectRoot] });
   } catch (err) {
     return false;
   }
 };
 
-module.exports = () => {
+module.exports = (config, projectRoot) => {
   const {
     systems,
     components,
@@ -30,7 +27,11 @@ module.exports = () => {
     locales,
     libraries,
     contextRoot,
-  } = getWorkbenchConfig();
+  } = config;
+
+  const hasLocales =
+    locales && fs.existsSync(path.resolve(projectRoot, locales));
+  const hasEvents = events && fs.existsSync(path.resolve(projectRoot, events));
 
   const {
     widgets: libWidgets,
@@ -38,13 +39,13 @@ module.exports = () => {
     locales: libLocales,
   } = libraries.reduce(
     (acc, name) => {
-      if (hasExport(`${name}/widgets`)) {
+      if (hasExport(projectRoot, `${name}/widgets`)) {
         acc.widgets.push(name);
       }
-      if (hasExport(`${name}/events`)) {
+      if (hasExport(projectRoot, `${name}/events`)) {
         acc.events.push(name);
       }
-      if (hasExport(`${name}/locales`)) {
+      if (hasExport(projectRoot, `${name}/locales`)) {
         acc.locales.push(name);
       }
       return acc;
@@ -57,8 +58,8 @@ module.exports = () => {
     ${libLocales.map((name, index) => `import libLocales${index} from '${name}/locales';`).join('\n')}
     ${libEvents.map((name, index) => `import * as libEvents${index} from '${name}/events';`).join('\n')}
     ${libraries.map((name, index) => `import * as lib${index} from '${name}';`).join('\n')}
-    ${fs.existsSync(normalizePath(locales)) ? `import locales from ${JSON.stringify(getImportPath(locales))};` : ''}
-    ${fs.existsSync(normalizePath(events)) ? `import * as events from ${JSON.stringify(getImportPath(events))};` : ''}
+    ${hasLocales ? `import locales from ${JSON.stringify(getImportPath(locales))};` : ''}
+    ${hasEvents ? `import * as events from ${JSON.stringify(getImportPath(events))};` : ''}
 
     function importAll(r) {
       return r.keys().map(r);
@@ -68,7 +69,7 @@ module.exports = () => {
 
     function isObject(item) {
       return item !== null && typeof item === 'object' && !Array.isArray(item);
-    } 
+    }
 
     function deepMerge(target, source) {
       const output = { ...target };
@@ -95,7 +96,7 @@ module.exports = () => {
     export default {
       modules,
       events: [
-        ${fs.existsSync(normalizePath(events)) ? "...Object.values(events).filter((entry) => typeof entry === 'string')," : ''}
+        ${hasEvents ? "...Object.values(events).filter((entry) => typeof entry === 'string')," : ''}
         ${libEvents.map((_, index) => `...Object.values(libEvents${index}).filter((entry) => typeof entry === 'string'),`)}
       ],
       locales: [${libLocales.map((_, index) => `libLocales${index}`).toString()}].reduce((acc, entry) => {
@@ -104,7 +105,7 @@ module.exports = () => {
         }
 
         return acc;
-      }, ${fs.existsSync(normalizePath(locales)) ? 'locales' : '{}'}),
+      }, ${hasLocales ? 'locales' : '{}'}),
     };
   `;
 };

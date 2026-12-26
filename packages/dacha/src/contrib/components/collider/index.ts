@@ -179,12 +179,15 @@ export type ColliderShape =
     {
       name: 'type',
       type: 'select',
+      description:
+        'The collision shape determines which dimensions you can edit.',
       initialValue: 'box',
       options: ['box', 'capsule', 'circle', 'segment'],
     },
     {
       name: 'size',
       type: 'vector',
+      description: 'Width and height of the box in world units.',
       initialValue: { x: 10, y: 10 },
       section: 'geometry',
       dependency: { name: 'type', value: 'box' },
@@ -192,6 +195,8 @@ export type ColliderShape =
     {
       name: 'radius',
       type: 'number',
+      description:
+        'Radius of the circle or the rounded ends of the capsule in world units.',
       initialValue: 5,
       section: 'geometry',
       dependency: { name: 'type', value: 'capsule|circle' },
@@ -199,6 +204,8 @@ export type ColliderShape =
     {
       name: 'height',
       type: 'number',
+      description:
+        'Distance between the centers of the capsule ends. The full height is this distance plus twice the radius.',
       initialValue: 5,
       section: 'geometry',
       dependency: { name: 'type', value: 'capsule' },
@@ -206,6 +213,8 @@ export type ColliderShape =
     {
       name: 'point1',
       type: 'vector',
+      description:
+        'Start of the segment relative to the actor, before the collider offset.',
       initialValue: { x: -5, y: 0 },
       section: 'geometry',
       dependency: { name: 'type', value: 'segment' },
@@ -213,6 +222,8 @@ export type ColliderShape =
     {
       name: 'point2',
       type: 'vector',
+      description:
+        'End of the segment relative to the actor, before the collider offset.',
       initialValue: { x: 5, y: 0 },
       section: 'geometry',
       dependency: { name: 'type', value: 'segment' },
@@ -220,11 +231,11 @@ export type ColliderShape =
   ],
 })
 export class Collider extends Component {
-  /** Moves the shape away from the position of the actor. */
+  /** Shifts the collision shape relative to the actor without moving the actor. */
   @DefineField({ initialValue: { x: 0, y: 0 }, section: 'geometry' })
   offset: Point;
   /**
-   * The collision layer. Layers decide which colliders collide.
+   * Selects a collision layer. The collision matrix determines which layers can collide.
    *
    * @see [Collision layers](https://dachajs.org/systems/physics/collisions/#collision-layers)
    */

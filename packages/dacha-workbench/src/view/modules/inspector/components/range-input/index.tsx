@@ -16,6 +16,7 @@ const tooltip = {
 export const RangeInput: FC<RangeInputProps> = ({
   onChange = (): void => void 0,
   onAccept = (): void => void 0,
+  'aria-label': label,
   ...props
 }) => {
   const handleChange = useCallback(
@@ -25,6 +26,7 @@ export const RangeInput: FC<RangeInputProps> = ({
 
   return (
     <Slider
+      ariaLabelForHandle={label}
       classNames={{
         root: styles.slider,
         rail: styles.rail,

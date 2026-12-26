@@ -33,6 +33,7 @@ interface KeyboardInputSystemOptions extends WorldSystemOptions {
     {
       name: 'windowNodeId',
       type: 'string',
+      description: 'ID of the HTML element that receives input events.',
       initialValue: 'root',
       dependency: {
         name: 'useWindow',
@@ -42,6 +43,8 @@ interface KeyboardInputSystemOptions extends WorldSystemOptions {
     {
       name: 'useWindow',
       type: 'boolean',
+      description:
+        'Listen on the entire browser window. Turn this off to listen on a specific element.',
       initialValue: true,
     },
   ],

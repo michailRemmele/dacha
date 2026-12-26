@@ -15,6 +15,10 @@
   display: contents;
 }
 
+.tooltip {
+  max-width: min(300px, 85vw);
+}
+
 .label {
   grid-area: label;
 }

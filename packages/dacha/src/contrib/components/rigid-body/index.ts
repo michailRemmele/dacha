@@ -80,7 +80,10 @@ export class RigidBody extends Component {
   /** @internal Angular impulse applied to the rigid body */
   _angularImpulse: number;
 
-  /** Body type that defines how the rigid body participates in simulation */
+  /**
+   * Static bodies stay in place. Your code moves kinematic bodies.
+   * The simulation moves dynamic bodies in response to gravity and forces.
+   */
   @DefineField({
     type: 'select',
     initialValue: 'static',
@@ -98,10 +101,10 @@ export class RigidBody extends Component {
   }
 
   /**
-   * Sets the mass used by dynamic bodies.
+   * Higher mass reduces acceleration from the same force. At zero or below,
+   * forces and impulses have no effect on the body.
    *
-   * Mass is an authored, kilogram-like scalar.
-   * Non-positive values make the body immovable by forces and impulses.
+   * Mass uses a kilogram-like unit.
    */
   set mass(value: number) {
     this._mass = value;
@@ -115,21 +118,21 @@ export class RigidBody extends Component {
     dependency: { name: 'type', value: 'dynamic' },
   })
   gravityScale: number;
-  /** Linear damping used to slow down movement over time */
+  /** Higher values slow movement faster. Set to 0 to disable linear damping. */
   @DefineField({
     initialValue: 0,
     section: 'dynamics',
     dependency: { name: 'type', value: 'dynamic' },
   })
   linearDamping: number;
-  /** Angular damping used to slow down rotation over time */
+  /** Higher values slow rotation faster. Set to 0 to turn off angular damping. */
   @DefineField({
     initialValue: 0,
     section: 'dynamics',
     dependency: { name: 'type', value: 'dynamic' },
   })
   angularDamping: number;
-  /** Whether dynamic rotation is locked. Locked bodies do not spin from torque or contacts. */
+  /** Prevents torque and collisions from making the body spin. */
   @DefineField({
     initialValue: false,
     section: 'dynamics',
@@ -157,17 +160,17 @@ export class RigidBody extends Component {
     this._friction = Math.max(0, value);
   }
 
-  /** Whether contacts should only be resolved from one side */
+  /** Blocks movement from one side only. Set the normal to point toward the blocking side. */
   @DefineField({ initialValue: false, section: 'oneWay' })
   oneWay: boolean;
-  /** Local-space normal that points toward the blocking side */
+  /** Direction of the blocking side in local coordinates. Use a nonzero vector, such as (0, -1) for up. */
   @DefineField({
     initialValue: { x: 0, y: 0 },
     section: 'oneWay',
     dependency: { name: 'oneWay', value: true },
   })
   oneWayNormal?: Vector;
-  /** Whether rigid body simulation is disabled */
+  /** Stops the physics system from simulating this body. */
   @DefineField({ initialValue: false })
   disabled: boolean;
 

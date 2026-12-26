@@ -1,5 +1,4 @@
 import { useMemo, type ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useEditor } from '../../../../hooks';
 import type { SchemasDataEntry } from '../../../../providers';
@@ -32,24 +31,16 @@ export const EntityList = ({
   onCreate,
 }: EntityListProps): ReactElement => {
   const editor = useEditor();
-  const { t } = useTranslation();
 
   const { panels, options, byName } = useMemo(() => {
     const byName = new Map(entities.map((entry) => [entry.name, entry]));
-
-    const getLabel = (name: string): string => {
-      const entry = byName.get(name);
-      return entry?.schema.title
-        ? t(entry.schema.title, { ns: entry.namespace })
-        : formatWidgetName(name);
-    };
 
     // Removed components have a Restore row but are still available to add.
     const options = entities
       .filter(({ name }) => !activeNames.has(name))
       .map(({ name, schema }) => ({
         value: name,
-        label: getLabel(name),
+        label: formatWidgetName(name),
         icon: schema.icon,
       }));
 
@@ -57,7 +48,7 @@ export const EntityList = ({
     removedComponents?.forEach((name) => names.add(name));
     const panels = Array.from(names, (name) => ({
       id: name,
-      label: getLabel(name),
+      label: formatWidgetName(name),
       data: byName.get(name),
     }));
 
@@ -77,7 +68,7 @@ export const EntityList = ({
     }
 
     return { panels, options, byName };
-  }, [entities, activeNames, removedComponents, target.kind, t]);
+  }, [entities, activeNames, removedComponents, target.kind]);
 
   const handleAdd = (name: string): void => {
     const entry = byName.get(name);

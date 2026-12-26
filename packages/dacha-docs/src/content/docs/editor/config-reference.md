@@ -50,7 +50,7 @@ in sync. [How scripts are found](/game-code/auto-registration/) explains why.
 | Key | Default | What it does |
 | --- | --- | --- |
 | `events` | `'./src/events/index.ts'` | A module whose exported strings become the event names the inspector offers. See [Telling the editor about your events](/concepts/events/#telling-the-editor-about-your-events) |
-| `locales` | `'./src/locales/index.ts'` | Translations for the labels your own components show in the inspector |
+| `locales` | `'./src/locales/index.ts'` | Translations for select options and custom widgets in your project |
 | `libraries` | `[]` | Packages the editor imports alongside your code |
 
 `events` and `locales` are optional. The editor skips a path that does not exist.
@@ -63,7 +63,7 @@ widgets with it.
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `formatWidgetNames` | `true` | Rewrite class names for display: `MyCustomComponent` becomes `My Custom Component` |
+| `formatWidgetNames` | `true` | Format class, section and field names in the inspector and Overrides. For example, `fireInterval` becomes `Fire Interval` |
 
 ## Saving
 

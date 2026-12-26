@@ -57,7 +57,6 @@ const resolveView = ({ kind, name }: Schema): FC<WidgetProps> | undefined =>
   builtinViews[kind]?.[name] ?? widgetRegistry.getWidget(name);
 
 const toWidget = (schema: Schema): WidgetSchema => ({
-  title: schema.title,
   icon: schema.icon as IconName | undefined,
   sections: schema.sections,
   fields: schema.fields,

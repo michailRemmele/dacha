@@ -8,6 +8,7 @@ import { createTestEditor } from '../../../../../../editor/tests/create-test-edi
 import { createFields } from '../../../../../../project/fields';
 import { EditorContext } from '../../../../../providers/editor-provider/editor-provider';
 import en from '../../../../../locales/en.json';
+import { getOverrideItems } from '../override-items';
 import { Field } from '../../field';
 import { LabelledNumberInput } from '../../number-input';
 import { SchemaForm } from '../../schema-form';
@@ -27,6 +28,55 @@ beforeAll(async () => {
     resources: { en: { translation: en, game: { hp: 'Health' } } },
   });
 });
+
+const setFormatting = (formatWidgetNames: boolean): void => {
+  Object.defineProperty(window, 'electron', {
+    configurable: true,
+    value: { getWorkbenchConfig: () => ({ formatWidgetNames }) },
+  });
+};
+
+beforeEach(() => setFormatting(true));
+
+test.each([
+  [true, 'Hit Points'],
+  [false, 'hitPoints'],
+] as const)(
+  'field and Overrides follow formatWidgetNames=%s',
+  (format, label) => {
+    setFormatting(format);
+    const values = { hitPoints: 20, 'old.key': 1 };
+    const fields = createFields(
+      { values, overrides: values },
+      {
+        kind: 'component',
+        actor: { context: { kind: 'scene', id: 'scene' }, id: 'a' },
+        name: 'Stats',
+      },
+      { fields: [{ type: 'number', name: 'hitPoints' }] },
+      jest.fn(),
+    );
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <Field fields={fields} name="hitPoints" type="number" />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByRole('spinbutton')).toHaveAccessibleName(
+      new RegExp('^' + label),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Revert ' + label }),
+    ).toBeVisible();
+    expect(getOverrideItems(fields, i18n.t)?.[0]).toMatchObject({
+      children: [
+        { key: 'field:hitPoints', label: { props: { children: label } } },
+        { key: 'field:old.key', label: { props: { children: 'old.key' } } },
+      ],
+    });
+  },
+);
 
 test('a local value equal to its base stays marked until Revert reads the current base', () => {
   const editor = createTestEditor({
@@ -60,7 +110,12 @@ test('a local value equal to its base stays marked until Revert reads the curren
     id: 'base',
   } as const;
   const fields = [
-    { type: 'number' as const, name: 'points', title: 'hp', initialValue: 0 },
+    {
+      type: 'number' as const,
+      name: 'points',
+      description: 'hp',
+      initialValue: 0,
+    },
   ];
 
   render(
@@ -79,7 +134,8 @@ test('a local value equal to its base stays marked until Revert reads the curren
   );
 
   const [local, sibling] = screen.getAllByRole('spinbutton');
-  const revert = screen.getByRole('button', { name: 'Revert Health' });
+  const revert = screen.getByRole('button', { name: 'Revert Points' });
+  expect(local).toHaveAccessibleDescription('hp');
   expect(local).toHaveValue(10);
   expect(sibling).toHaveValue(10);
 
@@ -122,13 +178,24 @@ test('only standard rows offer inline Revert alongside a custom control', () => 
   render(
     <I18nextProvider i18n={i18n}>
       <Field fields={fields} name="offset" label="Offset" component={Offset} />
-      <Field fields={fields} name="rotation" label="Rotation" type="number" />
+      <span id="units">Degrees</span>
+      <Field
+        fields={fields}
+        aria-describedby="units"
+        name="rotation"
+        label="Angle"
+        type="number"
+        description="Turn: {{degrees}}"
+      />
     </I18nextProvider>,
   );
 
+  expect(
+    screen.getByRole('spinbutton', { name: /^Angle/ }),
+  ).toHaveAccessibleDescription('Degrees Turn: {{degrees}}');
   expect(screen.getByRole('spinbutton', { name: /^X/ })).toHaveValue(10);
   expect(screen.getByRole('spinbutton', { name: /^Y/ })).toHaveValue(20);
   expect(screen.getByRole('button', { name: /^Revert / })).toHaveAccessibleName(
-    'Revert Rotation',
+    'Revert Angle',
   );
 });

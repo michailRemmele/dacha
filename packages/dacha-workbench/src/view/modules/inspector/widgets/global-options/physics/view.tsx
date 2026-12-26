@@ -54,6 +54,7 @@ export const PhysicsWidget: FC<WidgetProps> = ({ fields }) => {
     <>
       <Section
         title={t('globalOptions.physics.collisionLayers.title')}
+        description="Assign a layer to each Collider to control which groups of objects can collide."
         defaultOpen
       >
         {settings.collisionLayers.length ? (
@@ -81,6 +82,7 @@ export const PhysicsWidget: FC<WidgetProps> = ({ fields }) => {
 
       <Section
         title={t('globalOptions.physics.collisionMatrix.title')}
+        description="Check a box to allow collisions between the two layers. Clear it to ignore collisions between them."
         defaultOpen
       >
         <CollisionMatrixField layers={settings.collisionLayers} />

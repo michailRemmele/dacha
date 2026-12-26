@@ -5,7 +5,10 @@ const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
 
-const baseConfig = require('./webpack.base');
+const getEngineAliases = require('./get-engine-aliases');
+const root = path.resolve(__dirname, '..');
+const engine = path.resolve(root, '../dacha/src');
+const baseConfig = require('./base')(engine);
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -16,12 +19,19 @@ module.exports = {
   // Only extension bundles consume them as externals.
   externals: {},
 
+  // Compile all runtime entry points from the same source tree so decorators
+  // can read JSDoc and extensions share the app's single copy of the engine.
+  resolve: {
+    ...baseConfig.resolve,
+    alias: getEngineAliases(engine),
+  },
+
   entry: {
-    app: path.resolve(__dirname, 'src/app.tsx'),
+    app: path.resolve(root, 'src/app.tsx'),
   },
 
   output: {
-    path: path.resolve(__dirname, 'build'),
+    path: path.resolve(root, 'build'),
     filename: '[name].js',
     chunkFilename: 'app.[id].js',
   },
@@ -29,7 +39,7 @@ module.exports = {
   devServer: {
     hot: true,
     static: {
-      directory: path.join(__dirname, 'public'),
+      directory: path.join(root, 'public'),
     },
   },
 
@@ -46,7 +56,7 @@ module.exports = {
     isDev ? null : new CleanWebpackPlugin(),
     new HtmlWebpackPlugin({
       inject: true,
-      template: path.resolve(__dirname, 'public/index.html'),
+      template: path.resolve(root, 'public/index.html'),
       chunks: ['app'],
     }),
     isDev
@@ -54,7 +64,7 @@ module.exports = {
       : new CopyWebpackPlugin({
           patterns: [
             {
-              from: path.join(__dirname, 'public'),
+              from: path.join(root, 'public'),
               globOptions: {
                 ignore: ['**/index.html'],
               },

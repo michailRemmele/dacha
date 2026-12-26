@@ -27,7 +27,12 @@ export const SortingLayer: FC<SortingLayerProps> = ({
       {expandExtra}
 
       <div className={styles.fieldWrapper}>
-        <Field name="name" type="string" fields={fields} />
+        <Field
+          name="name"
+          type="string"
+          description="Use this name in a component’s Sorting Layer field. If you rename the layer, update the components that use it."
+          fields={fields}
+        />
       </div>
 
       <IconButton

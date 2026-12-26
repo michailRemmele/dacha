@@ -28,6 +28,7 @@ export interface ReferenceListFieldProps extends ReferenceOptions {
   type: ReferenceType;
   value: string[];
   label: string;
+  'aria-describedby'?: string;
   unique?: boolean;
   sortable?: boolean;
   onChange: (value: string[]) => void;
@@ -40,6 +41,7 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
   available,
   value,
   label,
+  'aria-describedby': describedBy,
   unique,
   sortable,
   onChange,
@@ -121,6 +123,7 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
         />
       </div>
       <Select
+        aria-describedby={describedBy}
         className={styles.select}
         size="small"
         value={null}

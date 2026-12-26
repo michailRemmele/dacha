@@ -1,12 +1,12 @@
 const webpack = require('webpack')
 const middleware = require('webpack-dev-middleware')
 
-const getWebpackConfig = require('../webpack.extension.config')
+const getWebpackConfig = require('../webpack/extension')
 
 const MESSAGES = require('./messages')
 
-const applyExtension = (app, window) => {
-  const compiler = webpack(getWebpackConfig())
+const applyExtension = (app, window, config) => {
+  const compiler = webpack(getWebpackConfig(config, process.env.ORIGINAL_CWD))
 
   compiler.hooks.compile.tap('ExtensionBuldStart', () => {
     window.webContents.send(MESSAGES.EXTENSION_BUILD_START)

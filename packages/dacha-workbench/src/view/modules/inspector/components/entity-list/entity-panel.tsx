@@ -46,8 +46,7 @@ export const EntityPanel = ({
       }
     });
 
-  const getMenuItems = (): MenuProps['items'] =>
-    getOverrideItems(fields, t, data?.namespace);
+  const getMenuItems = (): MenuProps['items'] => getOverrideItems(fields, t);
 
   return (
     <CollapsePanel

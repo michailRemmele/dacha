@@ -15,6 +15,7 @@ export interface CharacterBodyConfig {
   motionMode?: CharacterMotionMode;
   upDirection?: Point;
   skinWidth?: number;
+  /** Maximum walkable slope in degrees. Steeper slopes count as walls. */
   maxSlopeAngle?: number;
   maxSlides?: number;
   maxRecoveries?: number;
@@ -47,7 +48,7 @@ export class CharacterBody extends Component {
   /** @internal Whether CharacterController should run overlap recovery */
   _needsRecovery: boolean;
 
-  /** Controls contact classification and whether ground snapping is enabled. */
+  /** Surface mode distinguishes floors, walls and ceilings. Free mode treats all contacts as walls. */
   @DefineField({
     type: 'select',
     initialValue: 'surface',
@@ -56,7 +57,7 @@ export class CharacterBody extends Component {
   })
   motionMode: CharacterMotionMode;
 
-  /** Direction treated as up for ground, ceiling, slopes, ground probes, and jumps */
+  /** Direction used to identify floors and ceilings. Use a nonzero vector, such as (0, -1) for up. */
   @DefineField({
     initialValue: { x: 0, y: -1 },
     section: 'motion',
@@ -74,14 +75,17 @@ export class CharacterBody extends Component {
     }
   }
 
-  /** Maximum walkable ground angle in radians, measured from upDirection */
+  /**
+   * Maximum walkable slope. Enter degrees in the inspector. Steeper slopes
+   * count as walls. The component stores the angle in radians.
+   */
   @DefineField({
     initialValue: 45,
     section: 'motion',
     dependency: { name: 'motionMode', value: 'surface' },
   })
   maxSlopeAngle: number;
-  /** Distance used to probe opposite upDirection and keep ground contact over small gaps */
+  /** Distance to check below the character to keep it on the ground over small gaps. */
   @DefineField({
     initialValue: 1,
     section: 'motion',
@@ -91,10 +95,10 @@ export class CharacterBody extends Component {
   /** Small distance kept between the character shape and blocking colliders */
   @DefineField({ initialValue: 0.1, section: 'collision' })
   skinWidth: number;
-  /** Maximum sweep/slide collision iterations used during one fixed update */
+  /** Maximum slide attempts per physics step. More attempts help the character move around corners. */
   @DefineField({ initialValue: 4, section: 'collision' })
   maxSlides: number;
-  /** Maximum overlap depenetration iterations used when recovery is requested */
+  /** Maximum attempts to push the character out of overlapping colliders during recovery. */
   @DefineField({ initialValue: 3, section: 'collision' })
   maxRecoveries: number;
   /** Whether the controller should be ignored by CharacterController */

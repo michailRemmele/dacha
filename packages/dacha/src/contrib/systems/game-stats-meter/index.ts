@@ -34,6 +34,7 @@ interface GameStatsMeterOptions extends WorldSystemOptions {
     {
       name: 'frequency',
       type: 'number',
+      description: 'Seconds between reports of frame rate and actor count.',
       initialValue: 1,
     },
   ],
