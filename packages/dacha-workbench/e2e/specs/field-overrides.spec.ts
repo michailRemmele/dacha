@@ -213,12 +213,20 @@ test('rebuilding the extension after a JSDoc edit updates help without clearing 
   const project = await editor.app.evaluate(() => process.env.ORIGINAL_CWD!);
   const component = join(project, 'fixture/src/health.component.ts');
   const original = readFileSync(component, 'utf8');
+
   await points.focus();
   for (const text of ['Initial health.', 'Starting hit points.', '']) {
     const source = text
       ? original.replace('@DefineField', `/** ${text} */\n  @DefineField`)
       : original;
+
+    // Give the extension rebuild its own timeout before checking the UI.
+    const reload = editor.window.waitForResponse('**/extension.js', {
+      timeout: 15_000,
+    });
     writeFileSync(component, source);
+    await reload;
+
     await expect(points).toHaveAccessibleDescription(text);
     await expect(points).toBeFocused();
   }
