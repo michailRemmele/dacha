@@ -78,8 +78,8 @@ export interface AnyField {
   name: string;
   /** The widget the editor draws. */
   type: FieldType;
-  /** Translation key of the label. The editor formats the name without it. */
-  title?: string;
+  /** Plain text for the inspector tooltip. An empty string hides the help. */
+  description?: string;
   /** The value a new instance starts with. */
   initialValue?: unknown;
   /** Shows the field only while another field has a given value. */
@@ -412,8 +412,6 @@ export type SchemaKind =
  * @category Editor Schema
  */
 export interface SchemaOptions {
-  /** Translation key of the title. The editor formats the class name without it. */
-  title?: string;
   /** Icon name. The editor decides which names exist. */
   icon?: string;
   /** Sections the fields can be grouped into, keyed by section name. */

@@ -9,7 +9,6 @@ export interface WidgetProps {
 }
 
 export interface WidgetSchema {
-  title?: string;
   fields?: Field[];
   sections?: Record<string, SchemaSection>;
   view?: FC<WidgetProps>;

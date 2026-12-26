@@ -6,7 +6,7 @@ description: "Replace a component's generated inspector panel with a React compo
 import WidgetStore from '../../../components/diagrams/WidgetStore.astro';
 
 Workbench draws an input for each [field you declare](/game-code/inspector-fields/).
-For most components, those inputs are all you need. You can change their labels, group
+For most components, those inputs are all you need. You can add help text, group
 them into sections or hide them until another setting applies.
 
 Imagine balancing two weapons. A rifle deals 25 damage every 0.25 seconds.
@@ -30,7 +30,8 @@ export default class Weapon extends Component {
   @DefineField({ initialValue: 25 })
   damage!: number;
 
-  @DefineField({ initialValue: 0.25, title: 'Fire interval (s)' })
+  /** Seconds between shots. Must be greater than zero. */
+  @DefineField({ initialValue: 0.25 })
   fireInterval!: number;
 }
 ```
@@ -63,7 +64,7 @@ defineWidget('Weapon')(WeaponWidget);
 
 Save both files and add **Weapon** to an actor. `Widget` draws the two inputs.
 The line below them shows **100.0** DPS for the rifle. Change **Damage** to `40`
-and **Fire interval (s)** to `0.5`. The pistol deals **80.0** DPS.
+and **Fire Interval** to `0.5`. The pistol deals **80.0** DPS.
 
 The widget calculates DPS from the two fields, so you don't need to store it
 on the component.

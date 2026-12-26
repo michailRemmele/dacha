@@ -28,7 +28,7 @@ jest.mock('../../../../section', () => ({
 }));
 jest.mock('../../../../entity-picker', () => ({
   EntitySelect: (props: {
-    options: { value: string }[];
+    options: { value: string; label: string }[];
     onAdd: (value: string | null) => void;
   }): React.ReactElement => (
     <div data-testid="select">
@@ -37,14 +37,14 @@ jest.mock('../../../../entity-picker', () => ({
           key={option.value}
           onClick={(): void => props.onAdd(option.value)}
         >
-          pick {option.value}
+          pick {option.label}
         </button>
       ))}
       <button onClick={(): void => props.onAdd(null)}>pick none</button>
     </div>
   ),
   EntityMultiselect: (props: {
-    options: { value: string }[];
+    options: { value: string; label: string }[];
     onAdd: (value: string) => void;
   }): React.ReactElement => (
     <div data-testid="multiselect">
@@ -53,7 +53,7 @@ jest.mock('../../../../entity-picker', () => ({
           key={option.value}
           onClick={(): void => props.onAdd(option.value)}
         >
-          add {option.value}
+          add {option.label}
         </button>
       ))}
     </div>
@@ -130,7 +130,7 @@ const renderField = (
 beforeEach(() => {
   setSchemas({
     Patrol: { fields: [{ name: 'speed', type: 'number', initialValue: 1 }] },
-    Wave: { fields: [] },
+    WaveHand: { fields: [] },
   });
   Object.defineProperty(window, 'electron', {
     writable: true,
@@ -187,10 +187,10 @@ describe('ScriptField, list', () => {
       { multiple: true, value: [patrol] },
       fieldName,
     );
-    fireEvent.click(screen.getByText('add Wave'));
+    fireEvent.click(screen.getByText('add Wave Hand'));
     expect(onChange).toHaveBeenCalledWith([
       patrol,
-      { id: 'new-id', name: 'Wave', options: {} },
+      { id: 'new-id', name: 'WaveHand', options: {} },
     ]);
     expect(onAccept).toHaveBeenCalled();
   });
@@ -212,7 +212,7 @@ describe('ScriptField, list', () => {
 
     rerender({ multiple: true, unique: true, value: [patrol] });
     expect(screen.queryByText('add Patrol')).not.toBeInTheDocument();
-    expect(screen.getByText('add Wave')).toBeInTheDocument();
+    expect(screen.getByText('add Wave Hand')).toBeInTheDocument();
   });
 
   it('commits the list without a deleted entry, also one without a schema', () => {

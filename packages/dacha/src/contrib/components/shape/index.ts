@@ -192,12 +192,14 @@ export type ShapeGeometry =
     {
       name: 'type',
       type: 'select',
+      description: 'The shape determines which dimensions you can edit.',
       initialValue: 'rectangle',
       options: ['rectangle', 'roundRectangle', 'circle', 'ellipse', 'line'],
     },
     {
       name: 'size',
       type: 'vector',
+      description: 'Width and height of the rectangle in world units.',
       initialValue: { x: 10, y: 10 },
       section: 'geometry',
       dependency: {
@@ -208,6 +210,8 @@ export type ShapeGeometry =
     {
       name: 'radius',
       type: 'number',
+      description:
+        'Radius of the circle or the corners of a rounded rectangle.',
       initialValue: 5,
       section: 'geometry',
       dependency: {
@@ -218,6 +222,7 @@ export type ShapeGeometry =
     {
       name: 'radius',
       type: 'vector',
+      description: 'Horizontal and vertical radii of the ellipse.',
       initialValue: { x: 5, y: 5 },
       section: 'geometry',
       dependency: {
@@ -228,6 +233,7 @@ export type ShapeGeometry =
     {
       name: 'point1',
       type: 'vector',
+      description: 'Start of the line relative to the actor.',
       initialValue: { x: -5, y: 0 },
       section: 'geometry',
       dependency: {
@@ -238,6 +244,7 @@ export type ShapeGeometry =
     {
       name: 'point2',
       type: 'vector',
+      description: 'End of the line relative to the actor.',
       initialValue: { x: 5, y: 0 },
       section: 'geometry',
       dependency: {
@@ -251,7 +258,11 @@ export class Shape extends Component<ShapeConfig> {
   /** Geometry of the shape */
   geometry: ShapeGeometry;
   /** Color of the stroke */
-  @DefineField({ type: 'color', initialValue: '#ffffff', section: 'appearance' })
+  @DefineField({
+    type: 'color',
+    initialValue: '#ffffff',
+    section: 'appearance',
+  })
   strokeColor?: string;
   /** Width of the stroke */
   @DefineField({
@@ -260,11 +271,9 @@ export class Shape extends Component<ShapeConfig> {
     dependency: { name: 'pixelLine', value: false },
   })
   strokeWidth!: number;
-  /** Alignment of the stroke relative to the path
-   *
-   * 0 - Outside of the shape
-   * 0.5 - Center of the path
-   * 1 - Inside of the shape
+  /**
+   * Places the stroke outside the shape (0), on the path (0.5) or inside
+   * the shape (1).
    */
   @DefineField({
     type: 'select',
@@ -281,7 +290,11 @@ export class Shape extends Component<ShapeConfig> {
   @DefineField({ initialValue: false, section: 'appearance' })
   pixelLine!: boolean;
   /** Fill color of the shape */
-  @DefineField({ type: 'color', initialValue: '#ffffff', section: 'appearance' })
+  @DefineField({
+    type: 'color',
+    initialValue: '#ffffff',
+    section: 'appearance',
+  })
   fill?: string;
   /** Blending mode of the shape */
   @DefineField({

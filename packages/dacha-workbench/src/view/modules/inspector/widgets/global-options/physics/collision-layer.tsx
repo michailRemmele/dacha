@@ -33,6 +33,7 @@ export const CollisionLayerField: FC<CollisionLayerFieldProps> = ({
       <div className={styles.fieldWrapper}>
         <Field
           name="name"
+          description="The name shown in the Collider layer list. Renaming a layer keeps its ID and collision settings."
           type="string"
           label={t('globalOptions.physics.collisionLayers.name.title', {
             index,

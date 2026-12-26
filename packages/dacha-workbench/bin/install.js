@@ -37,8 +37,7 @@ const appFiles = [
   'electron',
   'preload.js',
   'index.js',
-  'webpack.base.js',
-  'webpack.extension.config.js',
+  'webpack',
   'app-icons',
 ];
 

@@ -10,6 +10,7 @@ import * as styles from './vector-input.module.css';
 
 export const VectorInput: FC<VectorInputProps> = ({
   value,
+  'aria-describedby': describedBy,
   initialValue,
   onChange = (): void => void 0,
   onAccept = (): void => void 0,
@@ -28,6 +29,7 @@ export const VectorInput: FC<VectorInputProps> = ({
           X
         </Space.Addon>
         <NumberInput
+          aria-describedby={describedBy}
           value={value?.x}
           onChange={(x): void => onChange({ ...base, x })}
           onAccept={onAccept}
@@ -42,6 +44,7 @@ export const VectorInput: FC<VectorInputProps> = ({
           Y
         </Space.Addon>
         <NumberInput
+          aria-describedby={describedBy}
           value={value?.y}
           onChange={(y): void => onChange({ ...base, y })}
           onAccept={onAccept}

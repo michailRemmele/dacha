@@ -2,6 +2,7 @@ import type { FC, ReactElement } from 'react';
 
 import { cx } from '../../../../../utils/cx';
 
+import { FieldCaption } from './field-caption';
 import * as styles from './labelled.module.css';
 
 export interface LabelledProps {
@@ -10,6 +11,7 @@ export interface LabelledProps {
 }
 
 interface LabelledLayoutProps extends LabelledProps {
+  description?: string;
   highlighted?: boolean;
   action?: ReactElement;
 }
@@ -19,14 +21,15 @@ export const Labelled: FC<LabelledLayoutProps> = ({
   children,
   highlighted,
   action,
+  description,
 }) => {
   const caption = (
-    <span
+    <FieldCaption
+      key={description ?? label}
       className={cx(styles.label, highlighted && styles.highlighted)}
-      title={label}
-    >
-      {label}
-    </span>
+      label={label}
+      description={description}
+    />
   );
 
   return (

@@ -8,7 +8,6 @@ export { Labelled } from './labelled';
 
 export { LabelledTextInput } from './text-input';
 export { LabelledSelect } from './select';
-export { LabelledReferenceSelect } from './reference-select';
 export { LabelledNumberInput } from './number-input';
 export { LabelledCheckbox } from './checkbox';
 

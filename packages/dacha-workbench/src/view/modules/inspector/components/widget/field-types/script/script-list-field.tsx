@@ -23,6 +23,7 @@ interface ScriptListFieldProps {
   field: WidgetField;
   kind: ScriptFieldKind;
   label: string;
+  'aria-describedby'?: string;
   unique?: boolean;
   sortable?: boolean;
   context?: Record<string, unknown>;
@@ -34,6 +35,7 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
   field,
   kind,
   label,
+  'aria-describedby': describedBy,
   unique,
   sortable,
   context,
@@ -46,7 +48,7 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
     const taken = new Set(unique ? entries.map((entry) => entry.name) : []);
     return Object.keys(schemas)
       .filter((name) => !taken.has(name))
-      .map((name) => ({ label: name, value: name }));
+      .map((name) => ({ label: formatWidgetName(name), value: name }));
   }, [schemas, entries, unique]);
 
   const handleAdd = (name: string): void => {
@@ -99,6 +101,7 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
       )}
 
       <EntityMultiselect
+        aria-describedby={describedBy}
         className={styles.picker}
         size="small"
         placeholder={t('scriptField.add', { name: formatWidgetName(kind) })}

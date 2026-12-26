@@ -7,11 +7,10 @@ import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
 import * as styles from './entity-list.module.css';
 
-export function getOverrideItems(
+export const getOverrideItems = (
   fields: Fields,
   t: TFunction,
-  namespace?: string,
-): MenuProps['items'] {
+): MenuProps['items'] => {
   const remaining = new Set(fields.overridden);
   const items: MenuProps['items'] = [];
 
@@ -30,8 +29,7 @@ export function getOverrideItems(
       continue;
     }
 
-    const title = 'title' in field ? field.title : undefined;
-    addItem(name, title ? t(title, { ns: namespace }) : formatWidgetName(name));
+    addItem(name, formatWidgetName(name));
   }
 
   for (const name of remaining) {
@@ -52,4 +50,4 @@ export function getOverrideItems(
       onClick: fields.revertAll,
     },
   ];
-}
+};

@@ -37,11 +37,7 @@ test('multiline text and font size steps undo separately', async ({
   editor,
 }) => {
   const { inspector } = editor;
-  await inspector.pick(
-    inspector.root.getByRole('combobox').last(),
-    'BitmapText',
-  );
-  const panel = inspector.panel('Bitmap Text');
+  const panel = await inspector.addComponent('Bitmap Text');
   const text = panel.getByRole('textbox', { name: 'Text' });
   const size = panel.getByRole('spinbutton', { name: /^Font Size/ });
   const original = await text.inputValue();

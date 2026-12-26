@@ -118,11 +118,10 @@ export class Mesh extends Component<MeshConfig> {
 
   /** Current frame to render */
   currentFrame = 0;
-  /** Custom shader and its options. Set to null to clear an inherited material. */
+  /** Select the mesh shader and its settings. Clear the selection to disable an inherited material. */
   @DefineField({
     type: 'script',
     kind: 'shader',
-    title: 'Shader',
     section: 'material',
   })
   material?: MaterialConfig | null;

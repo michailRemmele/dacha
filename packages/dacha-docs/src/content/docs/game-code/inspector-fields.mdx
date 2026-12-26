@@ -7,7 +7,7 @@ import PanelShot from '../../../components/PanelShot.astro';
 import inspectorShot from '../../../assets/editor/inspector-generated-labels.png';
 
 `@DefineField` does more than mark a property as editable. It picks the widget the inspector
-draws, decides the value a new instance starts with, and can label, group and hide fields so
+draws, decides the value a new instance starts with, and can group and hide fields so
 that a component with a dozen settings still reads well.
 
 Everything on this page works the same way on a component, on a
@@ -101,26 +101,38 @@ A `data` field has no default. Give it an `initialValue`.
 The same value is used when you add a field to a component that actors already carry. See
 [changing the fields later](/game-code/components/#changing-the-fields-later).
 
-## Titles come from translations
+## Field labels and help
 
-Without a `title`, the editor builds the label from the property name. It splits on case and
-on separators, then capitalizes: `projectileSpeed` becomes **Projectile Speed**, and
-`max_hp` becomes **Max Hp**.
+The inspector and the **Overrides** menu use the field's configuration key.
+For example, `projectileSpeed` becomes **Projectile Speed**. If you set `name`
+on `@DefineField`, the editor uses that name. Changing it also changes the
+key in your game file. Set [`formatWidgetNames`](/editor/config-reference/)
+to `false` to show names as written. Section names follow the same setting.
 
-`title` replaces that with a translation key:
+Hover over a field label to read the first paragraph of the field's JSDoc.
 
 ```ts
-@DefineField({ title: 'health.points.title' })
-points: number;
+/** Distance in world units that a projectile travels each second. */
+@DefineField({ initialValue: 200 })
+projectileSpeed!: number;
 ```
 
-The editor looks the key up in `src/locales/index.ts`, the file it reads for your project's
-translations. A key with no translation is shown as it is, which makes a missing entry easy to
-spot. The path to that file is a setting in the
-[editor configuration](/editor/config-reference/), like the script patterns.
+Set `description` to replace the comment with a short explanation.
+Workbench displays the text as written. Use an empty string to hide the help.
 
-Section names are not translated. They are run through the same name formatter and shown as
-they are.
+```ts
+@DefineField({
+  initialValue: 200,
+  description: 'Launch speed in world units per second, before gravity applies.',
+})
+projectileSpeed!: number;
+```
+
+For a getter and setter, you can document either one. Import `DefineField`
+directly from `dacha` and declare your class at the top level of the file.
+
+Use `description` for fields in arrays, precompiled libraries and decorator
+options passed through a variable or a spread.
 
 <PanelShot
   src={inspectorShot}
@@ -285,7 +297,12 @@ Fields can also be listed on the decorator itself, instead of on the properties:
   name: 'Health',
   icon: 'HeartPulse',
   fields: [
-    { name: 'points', type: 'number', initialValue: 100 },
+    {
+      name: 'points',
+      type: 'number',
+      initialValue: 100,
+      description: 'Damage reduces these points. At zero, the actor dies.',
+    },
   ],
 })
 ```
@@ -298,8 +315,7 @@ The engine does not fill a field from this list, because there is no property to
 its value in the constructor.
 
 `icon` sets the badge next to the component's name in the inspector, from the
-[Gravity UI icon set](https://gravity-ui.com/icons). `title` overrides the component's
-displayed name the way a field's `title` overrides a label.
+[Gravity UI icon set](https://gravity-ui.com/icons).
 
 ## When fields are not enough
 

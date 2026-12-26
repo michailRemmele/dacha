@@ -48,16 +48,20 @@ export interface TransformConfig {
     {
       name: 'offset',
       type: 'vector',
+      description:
+        'Position relative to the parent. For a root actor, this is its position in the scene.',
       initialValue: DEFAULT_TRANSFORM.offset,
     },
     {
       name: 'rotation',
       type: 'number',
+      description: 'Rotation in degrees relative to the parent.',
       initialValue: DEFAULT_TRANSFORM.rotation,
     },
     {
       name: 'scale',
       type: 'vector',
+      description: 'Scale along each axis relative to the parent.',
       initialValue: DEFAULT_TRANSFORM.scale,
     },
   ],

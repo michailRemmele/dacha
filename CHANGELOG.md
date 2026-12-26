@@ -44,6 +44,11 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Hover over a field label to read help in Inspector. Workbench uses the
+  first paragraph of the field's JSDoc. Set `description` to supply plain
+  text, including for fields in arrays and precompiled libraries. An empty
+  string hides the help. Project settings also have help text. In a custom
+  widget, pass `description` to `Section` to show help on its heading.
 - In Scenes and Templates, green cubes mark local actors. Blue cubes mark
   linked actors. Orange cubes mark local changes on a linked actor. Placing
   an instance anywhere in a scene keeps its cube blue if only its offset changes.
@@ -65,6 +70,13 @@ Releases made before this file existed are recorded in the
   the active scene once per edit.
 
 ### Changed
+
+- **Breaking:** Remove `title` from class decorators, `@DefineField`, schemas
+  and `Field` props. Workbench uses the registered class name and field key
+  for display. Set `formatWidgetNames` to `false` to show them as written.
+  Use `label` on `Field` for a custom widget label. Keep `title` on select
+  options. Leave saved names and keys unchanged, including `Mesh.material`,
+  which now appears as **Material**.
 
 - **Breaking:** Animation state machines now live in shared `Animation` data assets.
   Open the Animation Editor from Assets. Each actor keeps its own playback.

@@ -37,6 +37,11 @@ test('inspector tabs switch between Systems and Project settings', async ({
 
   await editor.inspector.openTab('Project settings');
   await expect(editor.window.getByText('Global Options')).toBeVisible();
+  const settings = editor.inspector.root;
+  await settings.getByText('Performance', { exact: true }).click();
+  await expect(
+    settings.getByRole('spinbutton', { name: /^Fixed Update Rate/ }),
+  ).toHaveAccessibleDescription(/Fixed updates per second/);
 });
 
 test('start scene selection and adding a system share project history', async ({
@@ -46,10 +51,13 @@ test('start scene selection and adding a system share project history', async ({
   const before = await editor.readProject();
   const level = before.scenes.find((scene) => scene.name === 'island-level')!;
   await inspector.openTab('Project settings');
-  await inspector.pick(
-    inspector.root.getByRole('combobox', { name: /^Start Scene/ }),
-    level.name,
+  const startScene = inspector.root.getByRole('combobox', {
+    name: /^Start Scene/,
+  });
+  await expect(startScene).toHaveAccessibleDescription(
+    /first scene the game loads/,
   );
+  await inspector.pick(startScene, level.name);
   await editor.save();
   await expect
     .poll(async () => (await editor.readProject()).startSceneId)
@@ -72,6 +80,10 @@ test('start scene selection and adding a system share project history', async ({
     .locator('[aria-roledescription="sortable"]');
   await grip.press('Space');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
+  // dnd-kit registers its keyboard listener in a timer after starting the drag.
+  await editor.window.evaluate(
+    () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+  );
   await editor.window.keyboard.press('ArrowUp');
   await editor.undo();
   await editor.window.keyboard.press('Escape');
@@ -97,6 +109,13 @@ test('collision settings undo the matrix edit and the new layer separately', asy
   const { inspector } = editor;
   await inspector.openTab('Project settings');
   await inspector.root.getByText('Physics', { exact: true }).click();
+  const matrix = inspector.root.getByText('Collision Matrix', { exact: true });
+  await expect(matrix).not.toHaveAttribute('title');
+  await expect(inspector.root.locator('.ant-motion-collapse')).toHaveCount(0);
+  await matrix.hover();
+  await expect(editor.window.getByRole('tooltip')).toContainText(
+    'allow collisions',
+  );
   const addLayer = inspector.root.getByRole('button', {
     name: 'Add Collision Layer',
   });

@@ -233,12 +233,14 @@
         {
           "name": "type",
           "type": "select",
+          "description": true,
           "initialValue": "box",
           "options": ["box", "capsule", "circle", "segment"]
         },
         {
           "name": "size",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": 10,
             "y": 10
@@ -252,6 +254,7 @@
         {
           "name": "radius",
           "type": "number",
+          "description": true,
           "initialValue": 5,
           "section": "geometry",
           "dependency": {
@@ -262,6 +265,7 @@
         {
           "name": "height",
           "type": "number",
+          "description": true,
           "initialValue": 5,
           "section": "geometry",
           "dependency": {
@@ -272,6 +276,7 @@
         {
           "name": "point1",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": -5,
             "y": 0
@@ -285,6 +290,7 @@
         {
           "name": "point2",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": 5,
             "y": 0
@@ -456,7 +462,6 @@
           "name": "material",
           "type": "script",
           "kind": "shader",
-          "title": "Shader",
           "section": "material"
         }
       ]
@@ -584,6 +589,7 @@
         {
           "name": "type",
           "type": "select",
+          "description": true,
           "initialValue": "rectangle",
           "options": [
             "rectangle",
@@ -596,6 +602,7 @@
         {
           "name": "size",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": 10,
             "y": 10
@@ -609,6 +616,7 @@
         {
           "name": "radius",
           "type": "number",
+          "description": true,
           "initialValue": 5,
           "section": "geometry",
           "dependency": {
@@ -619,6 +627,7 @@
         {
           "name": "radius",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": 5,
             "y": 5
@@ -632,6 +641,7 @@
         {
           "name": "point1",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": -5,
             "y": 0
@@ -645,6 +655,7 @@
         {
           "name": "point2",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": 5,
             "y": 0
@@ -853,6 +864,7 @@
         {
           "name": "offset",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": 0,
             "y": 0
@@ -861,11 +873,13 @@
         {
           "name": "rotation",
           "type": "number",
+          "description": true,
           "initialValue": 0
         },
         {
           "name": "scale",
           "type": "vector",
+          "description": true,
           "initialValue": {
             "x": 1,
             "y": 1
@@ -893,6 +907,7 @@
         {
           "name": "windowNodeId",
           "type": "string",
+          "description": true,
           "initialValue": "root"
         }
       ]
@@ -907,6 +922,7 @@
         {
           "name": "frequency",
           "type": "number",
+          "description": true,
           "initialValue": 1
         }
       ]
@@ -925,6 +941,7 @@
         {
           "name": "windowNodeId",
           "type": "string",
+          "description": true,
           "initialValue": "root",
           "dependency": {
             "name": "useWindow",
@@ -934,6 +951,7 @@
         {
           "name": "useWindow",
           "type": "boolean",
+          "description": true,
           "initialValue": true
         }
       ]
@@ -948,6 +966,7 @@
         {
           "name": "windowNodeId",
           "type": "string",
+          "description": true,
           "initialValue": "root",
           "dependency": {
             "name": "useWindow",
@@ -957,6 +976,7 @@
         {
           "name": "useWindow",
           "type": "boolean",
+          "description": true,
           "initialValue": true
         }
       ]
@@ -967,26 +987,31 @@
         {
           "name": "gravityX",
           "type": "number",
+          "description": true,
           "initialValue": 0
         },
         {
           "name": "gravityY",
           "type": "number",
+          "description": true,
           "initialValue": 980
         },
         {
           "name": "solverIterations",
           "type": "number",
+          "description": true,
           "initialValue": 8
         },
         {
           "name": "maxAllowedPenetration",
           "type": "number",
+          "description": true,
           "initialValue": 0.5
         },
         {
           "name": "maxBiasVelocity",
           "type": "number",
+          "description": true,
           "initialValue": 60
         }
       ]
@@ -997,16 +1022,19 @@
         {
           "name": "windowNodeId",
           "type": "string",
+          "description": true,
           "initialValue": "root"
         },
         {
           "name": "backgroundColor",
           "type": "color",
+          "description": true,
           "initialValue": "#000"
         },
         {
           "name": "filterEffects",
           "type": "script",
+          "description": true,
           "kind": "filterEffect",
           "multiple": true,
           "sortable": true

@@ -20,6 +20,7 @@ export interface ReferenceFieldProps {
   onChange: (value: unknown) => void;
   onAccept?: () => void;
   label: string;
+  'aria-describedby'?: string;
   kind?: string;
   multiple?: boolean;
   unique?: boolean;
@@ -54,6 +55,7 @@ export const ReferenceField: FC<TypedReferenceFieldProps> = ({
   onChange,
   onAccept,
   label,
+  'aria-describedby': describedBy,
   multiple,
   unique,
   sortable,
@@ -66,6 +68,7 @@ export const ReferenceField: FC<TypedReferenceFieldProps> = ({
   if (multiple) {
     return (
       <ReferenceListField
+        aria-describedby={describedBy}
         type={type}
         options={options}
         available={available}
@@ -82,6 +85,7 @@ export const ReferenceField: FC<TypedReferenceFieldProps> = ({
   return (
     <WidgetFieldRow label={label}>
       <ReferenceSelect
+        aria-describedby={describedBy}
         value={toSingle(value)}
         options={options}
         available={available}

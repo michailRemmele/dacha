@@ -7,6 +7,8 @@ interface WidgetFieldContextType {
   fields: Fields;
   field: WidgetField;
   name: string;
+  description?: string;
+  descriptionId?: string;
   initialValue?: unknown;
   list?: ListActions;
   data?: Readonly<Record<string, unknown>>;

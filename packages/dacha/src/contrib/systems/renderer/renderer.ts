@@ -68,16 +68,19 @@ interface RendererOptions extends WorldSystemOptions {
     {
       name: 'windowNodeId',
       type: 'string',
+      description: 'ID of the HTML element that holds the game canvas.',
       initialValue: 'root',
     },
     {
       name: 'backgroundColor',
       type: 'color',
+      description: 'Color visible behind the actors in the game window.',
       initialValue: '#000',
     },
     {
       name: 'filterEffects',
       type: 'script',
+      description: 'Applies filters to the whole screen in list order.',
       kind: 'filterEffect',
       multiple: true,
       sortable: true,

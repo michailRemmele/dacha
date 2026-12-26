@@ -35,7 +35,7 @@ test('a project shader can be chosen on a mesh and shows its options', async ({
   await explorer.select('background_1');
 
   const panel = await inspector.addComponent('Mesh');
-  await panel.getByText('Material', { exact: true }).first().click();
+  await panel.getByTitle('Material', { exact: true }).click();
   await inspector.choose(panel.getByRole('combobox').last(), 'Ripple');
 
   await expect(panel.getByText('Frequency', { exact: true })).toBeVisible();

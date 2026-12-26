@@ -39,26 +39,36 @@ import type { PhysicsSystemOptions, CastHit, OverlapHit } from './types';
     {
       name: 'gravityX',
       type: 'number',
+      description:
+        'Horizontal acceleration in world units per second squared. Positive values pull bodies to the right.',
       initialValue: 0,
     },
     {
       name: 'gravityY',
       type: 'number',
+      description:
+        'Vertical acceleration in world units per second squared. Positive values pull bodies down.',
       initialValue: 980,
     },
     {
       name: 'solverIterations',
       type: 'number',
+      description:
+        'Number of passes over contacts per physics step. More passes can stabilize stacks but take more time.',
       initialValue: 8,
     },
     {
       name: 'maxAllowedPenetration',
       type: 'number',
+      description:
+        'How far bodies can overlap in world units before the solver pushes them apart. A small allowance reduces shaking at rest.',
       initialValue: 0.5,
     },
     {
       name: 'maxBiasVelocity',
       type: 'number',
+      description:
+        'Maximum speed in world units per second at which the solver separates overlapping bodies. Lower values make the correction more gradual.',
       initialValue: 60,
     },
   ],

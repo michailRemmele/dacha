@@ -23,12 +23,12 @@ export type DefineClassDecorator = (
 ) => void;
 
 /**
- * Options of {@link DefineComponent}, {@link DefineSystem} and {@link DefineBehavior}.
+ * Inspector options for a component, system, behavior, shader or filter effect.
  *
  * @category Editor Schema
  */
 export interface DefineOptions extends SchemaOptions {
-  /** The name the configuration uses for the class. */
+  /** The name the game configuration stores and the inspector displays. */
   name: string;
 }
 
@@ -50,11 +50,12 @@ export const defineClass =
     options: SchemaOptions,
   ): DefineClassDecorator =>
   (value, context) => {
-    const { fields, ...widget } = options;
+    const { fields, icon, sections } = options;
     const schema: Schema = {
       kind,
       name,
-      ...widget,
+      icon,
+      sections,
       fields: mergeFields(fields, getDecoratedFields(context.metadata)),
     };
     setSchema(context.metadata, schema);

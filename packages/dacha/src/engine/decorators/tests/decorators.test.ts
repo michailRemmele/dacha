@@ -82,7 +82,6 @@ describe('class decorators', () => {
     @DefineComponent({
       name: 'Health',
       icon: 'Heart',
-      title: 'health.title',
       sections: { a: { defaultOpen: true } },
     })
     class Health extends Component {
@@ -94,7 +93,6 @@ describe('class decorators', () => {
       kind: 'component',
       name: 'Health',
       icon: 'Heart',
-      title: 'health.title',
       sections: { a: { defaultOpen: true } },
       fields: [
         { name: 'points', type: 'number', initialValue: 1, section: 'a' },

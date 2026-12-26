@@ -4,7 +4,6 @@ import { SortingWidget } from './view';
 import { ORDER_OPTIONS } from './consts';
 
 export const sorting: WidgetSchema = {
-  title: 'globalOptions.sorting.title',
   icon: 'BarsAscendingAlignLeft',
   view: SortingWidget,
   fields: [

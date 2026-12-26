@@ -53,13 +53,11 @@ const buildFields = (): FieldSchema[] => [
   {
     name: 'mode',
     type: 'string',
-    title: 'Mode',
     initialValue: 'a',
   },
   {
     name: 'extra',
     type: 'number',
-    title: 'Extra',
     initialValue: 5,
     dependency: { name: 'mode', value: 'b' },
   },
@@ -71,7 +69,6 @@ const buildFields = (): FieldSchema[] => [
   {
     name: 'effects',
     type: 'script',
-    title: 'Effects',
     kind: 'filterEffect',
     multiple: true,
     dependency: { name: 'mode', value: 'b' },
@@ -101,6 +98,13 @@ const createEditor = (): Editor =>
   createTestEditor({ systems: [{ name: 'Collider', options: { mode: 'a' } }] });
 
 describe('Field + DependencyField', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'electron', {
+      configurable: true,
+      value: { getWorkbenchConfig: () => ({ formatWidgetNames: true }) },
+    });
+  });
+
   it('does not render data fields', () => {
     const editor = createEditor();
     render(<Harness editor={editor} />);

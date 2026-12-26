@@ -1,5 +1,4 @@
-import { FC } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useId, type FC } from 'react';
 import type { FieldType, FieldDependency } from 'dacha';
 
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
@@ -14,7 +13,8 @@ export interface FieldProps {
   name: string;
   fields: Fields;
   type?: FieldType | 'data';
-  title?: string;
+  /** Plain text for the standard field tooltip. */
+  description?: string;
   dependency?: FieldDependency;
   initialValue?: unknown;
   context?: Record<string, unknown>;
@@ -23,15 +23,19 @@ export interface FieldProps {
   component?: FC<any>;
   commit?: (value: unknown) => void;
   validate?: (value: unknown) => boolean;
+  /** Display this label in a custom widget. Overrides still uses the field name. */
   label?: string;
+  'aria-describedby'?: string;
   [key: string]: unknown;
 }
 
-export const Field: FC<FieldProps> = ({
+// The open props for custom inputs would otherwise accept the old field title.
+export const Field: FC<FieldProps & { title?: never }> = ({
   name,
   fields,
   type,
   title,
+  description,
   dependency,
   initialValue,
   deleteOnHide,
@@ -39,9 +43,10 @@ export const Field: FC<FieldProps> = ({
   component,
   validate,
   label,
+  'aria-describedby': describedBy,
   ...properties
 }) => {
-  const { t } = useTranslation();
+  const descriptionId = useId();
 
   if (type === 'data') {
     return null;
@@ -50,7 +55,8 @@ export const Field: FC<FieldProps> = ({
   const InputComponent =
     component ?? fieldTypes[type as FieldType] ?? fieldTypes.string;
   const validator = validate ?? (type ? fieldValueValidators[type] : void 0);
-  const resolvedLabel = label ?? (title ? t(title) : formatWidgetName(name));
+  const resolvedLabel = label ?? formatWidgetName(name);
+  const help = component ? undefined : description?.trim();
 
   const field = fields.get(name);
   const customCommit =
@@ -59,6 +65,9 @@ export const Field: FC<FieldProps> = ({
 
   const props = {
     ...properties,
+    'aria-describedby': help
+      ? [describedBy, descriptionId].filter(Boolean).join(' ')
+      : describedBy,
     field,
     label: resolvedLabel,
     component: InputComponent,
@@ -70,6 +79,8 @@ export const Field: FC<FieldProps> = ({
         fields,
         field,
         name,
+        description: help,
+        descriptionId,
         initialValue,
         list,
         data: context ?? fields.context,

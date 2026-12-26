@@ -1,5 +1,9 @@
 import React from 'react';
 
+export const Tooltip = ({
+  children,
+}: React.PropsWithChildren): React.ReactNode => children;
+
 export const Select = (props: {
   options: { value: string; label: string; disabled?: boolean }[];
   value?: string | null;

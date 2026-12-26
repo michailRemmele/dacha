@@ -37,6 +37,8 @@ interface CameraSystemOptions extends WorldSystemOptions {
     {
       name: 'windowNodeId',
       type: 'string',
+      description:
+        'ID of the element the camera measures. Use the same ID as the renderer.',
       initialValue: 'root',
     },
   ],

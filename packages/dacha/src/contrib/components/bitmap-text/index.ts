@@ -59,11 +59,7 @@ export class BitmapText extends Component<BitmapTextConfig> {
   /** Size of the text */
   @DefineField({ initialValue: 10, section: 'text' })
   fontSize!: number;
-  /** Alignment of the text
-   * - left - Align text to the left edge
-   * - center - Center text horizontally
-   * - right - Align text to the right edge
-   */
+  /** Aligns lines within the text block. The block stays centered on the actor. */
   @DefineField({
     type: 'select',
     initialValue: 'center',

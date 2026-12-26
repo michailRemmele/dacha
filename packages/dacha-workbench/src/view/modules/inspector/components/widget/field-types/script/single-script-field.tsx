@@ -6,6 +6,7 @@ import type { WidgetField } from '../../../../../../../project/fields';
 import { useSchemas } from '../../../../../../hooks';
 import { buildInitialState } from '../../../../../../../schema/initial-state';
 import { cx } from '../../../../../../../utils/cx';
+import { formatWidgetName } from '../../../../../../../utils/format-widget-name';
 import { WidgetFieldRow } from '../../widget-field-row';
 import { EntitySelect } from '../../../entity-picker';
 
@@ -18,6 +19,7 @@ export interface SingleEntry {
 }
 
 interface SingleScriptFieldProps {
+  'aria-describedby'?: string;
   value?: SingleEntry | null;
   onCommit: (value: SingleEntry | null) => void;
   field: WidgetField;
@@ -27,6 +29,7 @@ interface SingleScriptFieldProps {
 }
 
 export const SingleScriptField: FC<SingleScriptFieldProps> = ({
+  'aria-describedby': describedBy,
   value,
   onCommit,
   field,
@@ -37,7 +40,11 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
   const schemas = useSchemas(kind);
 
   const options = useMemo(
-    () => Object.keys(schemas).map((name) => ({ label: name, value: name })),
+    () =>
+      Object.keys(schemas).map((name) => ({
+        label: formatWidgetName(name),
+        value: name,
+      })),
     [schemas],
   );
   const schema = value ? schemas[value.name] : undefined;
@@ -64,6 +71,7 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
     <div className={cx(value && !schema && styles.noSchema)}>
       <WidgetFieldRow label={label}>
         <EntitySelect
+          aria-describedby={describedBy}
           options={options}
           type={kind}
           onAdd={handleAdd}

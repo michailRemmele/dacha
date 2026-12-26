@@ -10,6 +10,7 @@ import { cx } from '../../../../../utils/cx';
 import * as styles from './entity-picker.module.css';
 
 interface EntityMultiselectProps {
+  'aria-describedby'?: string;
   placeholder: string;
   options: {
     label: string;
@@ -24,6 +25,7 @@ interface EntityMultiselectProps {
 }
 
 export const EntityMultiselect: FC<EntityMultiselectProps> = ({
+  'aria-describedby': describedBy,
   placeholder,
   options,
   onAdd,
@@ -42,6 +44,7 @@ export const EntityMultiselect: FC<EntityMultiselectProps> = ({
   return (
     <>
       <Select
+        aria-describedby={describedBy}
         className={cx(styles.select, className)}
         size={size}
         options={options}
@@ -49,7 +52,7 @@ export const EntityMultiselect: FC<EntityMultiselectProps> = ({
         value={null}
         placeholder={placeholder}
         open={open ? false : undefined}
-        showSearch
+        showSearch={{ optionFilterProp: ['value', 'label'] }}
         optionRender={(option): ReactElement => (
           <span className={styles.option}>
             <EntityIcon

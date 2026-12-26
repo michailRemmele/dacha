@@ -7,25 +7,45 @@ import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts'
 import { Labelled, type LabelledProps } from '../labelled';
 
 interface FieldRowProps extends LabelledProps {
+  description?: string;
+  descriptionId?: string;
   onRevert?: () => void;
 }
 
-export const FieldRow: FC<FieldRowProps> = ({ onRevert, ...props }) => {
+export const FieldRow: FC<FieldRowProps> = ({
+  descriptionId,
+  description,
+  onRevert,
+  ...props
+}) => {
   const { t } = useTranslation(NAMESPACE_EDITOR);
 
-  if (!onRevert) {
-    return <Labelled {...props} />;
+  let action;
+  if (onRevert) {
+    const title = t('inspector.revert', { label: props.label });
+    action = (
+      <IconButton
+        aria-label={title}
+        title={title}
+        icon={<ArrowRotateLeft />}
+        onClick={onRevert}
+      />
+    );
   }
 
-  const title = t('inspector.revert', { label: props.label });
-  const action = (
-    <IconButton
-      aria-label={title}
-      title={title}
-      icon={<ArrowRotateLeft />}
-      onClick={onRevert}
-    />
+  return (
+    <>
+      <Labelled
+        {...props}
+        description={description}
+        highlighted={!!onRevert}
+        action={action}
+      />
+      {description && (
+        <span hidden id={descriptionId}>
+          {description}
+        </span>
+      )}
+    </>
   );
-
-  return <Labelled {...props} highlighted action={action} />;
 };
