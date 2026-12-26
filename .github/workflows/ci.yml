@@ -110,6 +110,9 @@ jobs:
 
       - name: Run functional e2e tests
         working-directory: packages/dacha-workbench
+        env:
+          # Detect extension edits even when the Windows runner misses file events.
+          WATCHPACK_POLLING: ${{ runner.os == 'Windows' && '250' || '' }}
         run: npx playwright test --config e2e/playwright.config.ts --grep-invert "screenshot:"
 
       - name: Run screenshot e2e tests (compare against baseline)
