@@ -80,6 +80,10 @@ test('start scene selection and adding a system share project history', async ({
     .locator('[aria-roledescription="sortable"]');
   await grip.press('Space');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
+  // dnd-kit registers its keyboard listener in a timer after starting the drag.
+  await editor.window.evaluate(
+    () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+  );
   await editor.window.keyboard.press('ArrowUp');
   await editor.undo();
   await editor.window.keyboard.press('Escape');

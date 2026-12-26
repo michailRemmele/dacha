@@ -220,13 +220,7 @@ test('rebuilding the extension after a JSDoc edit updates help without clearing 
       ? original.replace('@DefineField', `/** ${text} */\n  @DefineField`)
       : original;
 
-    // Give the extension rebuild its own timeout before checking the UI.
-    const reload = editor.window.waitForResponse('**/extension.js', {
-      timeout: 15_000,
-    });
     writeFileSync(component, source);
-    await reload;
-
     await expect(points).toHaveAccessibleDescription(text);
     await expect(points).toBeFocused();
   }
