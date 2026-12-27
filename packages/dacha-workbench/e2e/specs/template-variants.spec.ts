@@ -242,3 +242,102 @@ test('template tool shows the preview on hover and clears it on leave', async ({
     throw error;
   }
 });
+
+test('the instance picker excludes cycles and nests a linked template under a child', async ({
+  editor,
+}) => {
+  const { explorer, window } = editor;
+  const tree = window.getByRole('tree');
+  const menu = window.getByRole('menuitem', { name: 'Add template instance' });
+  await explorer.openTab('Templates');
+  await explorer.selectBranch(['Torch', 'Burner']);
+  await tree.press('Shift+F10');
+  await expect(
+    window.getByRole('menuitem', { name: 'Add child' }),
+  ).toBeFocused();
+  await window.keyboard.press('ArrowDown');
+  await expect(menu).toBeFocused();
+  await window.keyboard.press('Enter');
+  const search = window.getByRole('combobox', { name: 'Search templates' });
+  await expect(search).toBeFocused();
+  await expect(menu).toHaveCount(0);
+
+  // House contains Torch, and Lit house is a variant of House.
+  const choices = window.getByRole('listbox', { name: 'Search templates' });
+  await expect(choices.getByRole('option')).toHaveText(['Marker']);
+  await search.fill('house');
+  await search.press('Enter');
+  await expect(window.getByText('No templates found')).toBeVisible();
+  await search.fill('ARk');
+  await search.press('Enter');
+  await expect(search).toHaveCount(0);
+  await expect(tree).toBeFocused();
+  await expect(explorer.selectedNodes()).toHaveText('Burner');
+  await expect(explorer.nodes('Marker')).toHaveCount(2);
+
+  await editor.save();
+  await expect
+    .poll(async () =>
+      (await editor.readProject()).templates
+        .find(({ id }) => id === 'torch')
+        ?.children?.[0].children?.at(-1),
+    )
+    .toMatchObject({ name: 'Marker', templateId: 'marker', overrides: {} });
+
+  // All other templates now depend on Marker.
+  await window
+    .getByRole('treeitem', { name: 'Local actor Marker' })
+    .click({ button: 'right' });
+  await expect(
+    window.getByRole('menuitem', { name: 'Create variant' }),
+  ).toBeVisible();
+  await expect(menu).toHaveCount(0);
+});
+
+test.describe('A long list of templates', () => {
+  const game = structuredClone(templateProject);
+  for (let i = 0; i < 50; i++) {
+    game.templates.push({
+      id: 'enemy-' + i,
+      name: i < 2 ? 'Scout' : 'Enemy ' + i,
+      components: [],
+      children: [],
+    });
+  }
+  test.use({ game });
+
+  test('searching and cancelling keeps the parent and lets the user pick a variant', async ({
+    editor,
+  }) => {
+    const { explorer, window } = editor;
+    await explorer.openTab('Templates');
+    const command = window.getByRole('menuitem', {
+      name: 'Add template instance',
+    });
+    const search = window.getByRole('combobox', { name: 'Search templates' });
+    await explorer.nodes('Marker').click({ button: 'right' });
+    await command.click();
+    await expect(search).toBeFocused();
+    const list = window.getByRole('listbox', { name: 'Search templates' });
+    const options = list.getByRole('option');
+    await search.press('ArrowUp');
+    await expect(options.last()).toBeInViewport();
+    await search.fill('scout');
+    await expect(options).toHaveText(['Scout (enemy-0)', 'Scout (enemy-1)']);
+    await expect(options.first()).toBeInViewport();
+    await search.press('ArrowDown');
+    await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+    await search.press('Escape');
+    await expect(window.getByRole('tree')).toBeFocused();
+    await expect(explorer.selectedNodes()).toHaveText('Marker');
+    await explorer.nodes('Marker').click({ button: 'right' });
+    await command.click();
+    await expect(search).toHaveValue('');
+    await search.fill('lit');
+    await options.filter({ hasText: 'Lit house' }).click();
+    await expect(window.getByRole('tree')).toBeFocused();
+    await expect(explorer.nodes('Lit house')).toHaveCount(2);
+    await editor.undo();
+    await expect(explorer.nodes('Lit house')).toHaveCount(1);
+  });
+});

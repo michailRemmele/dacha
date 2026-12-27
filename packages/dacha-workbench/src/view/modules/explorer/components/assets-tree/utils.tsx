@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import type { AssetDefinition } from 'dacha';
-import { FileCode } from '@gravity-ui/icons';
+import { FileCode, Folder, FolderOpen } from '@gravity-ui/icons';
 
 import type { SchemaEntry } from '../../../../../schema/collect-schemas';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
@@ -8,7 +8,12 @@ import { getRefKey } from '../../../../../project/selection/references';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 import { Icon } from '../../../../components';
 import { resolveIcon } from '../../../../components/icon/resolve-icon';
-import { renderFolderIcon } from '../tree/render-folder-icon';
+
+const renderFolderIcon = ({
+  expanded,
+}: {
+  expanded?: boolean;
+}): ReactElement => <Icon icon={expanded ? <FolderOpen /> : <Folder />} />;
 
 export const getAssetIcon = (name?: string): ReactElement => {
   const icon = name && resolveIcon(name);
@@ -33,6 +38,7 @@ export const parseAssets = (
     title: formatWidgetName(kind),
 
     selectable: false,
+    assetKind: icons.has(kind) ? kind : undefined,
     icon: renderFolderIcon,
     children: list.map((asset): ExplorerDataNode => ({
       key: getRefKey({ kind: 'asset', id: asset.id }),

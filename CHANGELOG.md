@@ -44,6 +44,10 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Create a template from a scene actor and its children. The original actor
+  becomes a linked instance and keeps its actor references as overrides.
+- Search by name to add a nested template instance in Explorer.
+- Explorer context menus now show icons in Scenes, Templates and Assets.
 - Hover over a field label to read help in Inspector. Workbench uses the
   first paragraph of the field's JSDoc. Set `description` to supply plain
   text, including for fields in arrays and precompiled libraries. An empty

@@ -12,12 +12,25 @@ import { remapActorId } from './actors/identity';
 import { visitDeclarations } from './actors/declarations';
 import type { Published } from './types';
 
-export function allocateCopies<
+/** Copy a declaration under a fresh ID without changing its descendants. */
+export const allocateCopy = <
+  T extends ActorDefinition | SceneDefinition | AssetDefinition,
+>(
+  source: Published<T>,
+  siblings: readonly { name: string }[],
+): T => {
+  const copy = structuredClone(source) as T;
+  copy.id = uuid();
+  copy.name = getUniqueName(source.name, siblings);
+  return copy;
+};
+
+export const allocateCopies = <
   T extends ActorDefinition | SceneDefinition | AssetDefinition,
 >(
   sources: readonly Published<T>[],
   siblings: readonly Published<T>[],
-): { copies: T[]; ids: Map<string, string> } {
+): { copies: T[]; ids: Map<string, string> } => {
   const ids = new Map<string, string>();
   const names: { name: string }[] = [...siblings];
   const copies = sources.map((source) => {
@@ -25,17 +38,15 @@ export function allocateCopies<
       throw new Error(`Duplicate copy source "${source.id}"`);
     }
 
-    const copy = structuredClone(source) as T;
-    copy.id = uuid();
+    const copy = allocateCopy<T>(source, names);
     ids.set(source.id, copy.id);
-    copy.name = getUniqueName(source.name, names);
     names.push(copy);
 
     return copy;
   });
 
   return { copies, ids };
-}
+};
 
 export function renewActorIds(actors: ActorDefinition[]): Map<string, string> {
   const ids = new Map<string, string>();

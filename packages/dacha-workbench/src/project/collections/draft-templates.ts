@@ -1,4 +1,9 @@
-import type { TemplateDefinition, ReferenceWalker } from 'dacha';
+import type {
+  GameDefinition,
+  InlineActorDefinition,
+  TemplateDefinition,
+  ReferenceWalker,
+} from 'dacha';
 
 import type { Draft } from '../../store/store';
 import type { DataValue } from '../../store/types';
@@ -8,7 +13,16 @@ import {
 } from '../actors/placement';
 import { getUniqueName } from '../../utils/get-unique-name';
 import { remapTemplateActorId } from '../actors/identity';
-import { allocateCopies } from '../copy';
+import {
+  remapSceneReferences,
+  resolveTemplateSource,
+} from '../selection/create-template';
+import type { ExplorerRef } from '../selection/references';
+import {
+  extractSceneOverrides,
+  type TemplateReferences,
+} from '../actors/template-fields';
+import { allocateCopy, allocateCopies } from '../copy';
 
 import { Collection } from './collection';
 
@@ -37,6 +51,38 @@ export class DraftTemplates extends Collection<TemplateDefinition> {
 
   create(name: string): string {
     return this.append(createActorDefinition(getUniqueName(name, this.all)));
+  }
+
+  /** Replace the selected declaration in place and redirect scene links in the same edit. */
+  createFromActor(
+    selection: readonly ExplorerRef[],
+    references: TemplateReferences,
+  ): string {
+    return this.changes.guard(() => {
+      const game = this.changes.get([]) as GameDefinition;
+      const source = resolveTemplateSource(game, selection);
+      if (!source) {
+        throw new Error('Expected one local scene actor');
+      }
+
+      const template = allocateCopy<InlineActorDefinition>(
+        source.declaration,
+        this.all,
+      );
+      const overrides = extractSceneOverrides(template, references.lookup);
+      const instance = {
+        id: source.declaration.id,
+        name: source.declaration.name,
+        templateId: template.id,
+        overrides,
+      };
+
+      const id = this.append(template);
+      this.changes.set(source.savedPath, instance as unknown as DataValue);
+      remapSceneReferences(this.changes, source, references.walker);
+
+      return id;
+    });
   }
 
   createVariant(id: string, name: string): string {

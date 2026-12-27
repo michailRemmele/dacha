@@ -1,10 +1,8 @@
 import { useState, useCallback, type ReactElement } from 'react';
 
-import type {
-  GetMenuItemsFn,
-  TreeMenuItems,
-} from '../../../../types/tree-node';
-import { ContextMenu, type MenuAnchor } from '../../context-menu';
+import type { TreeMenuItems } from '../../../../types/tree-node';
+import { ContextMenu } from '../../context-menu';
+import type { MenuAnchor } from '../../context-popup';
 import type { TreeMenuHandler } from '../menu-handlers';
 
 export interface TreeContextMenu<T> {
@@ -16,19 +14,22 @@ export interface TreeContextMenu<T> {
 }
 
 export const useTreeContextMenu = <T,>(
-  getItems: GetMenuItemsFn<T>,
+  getItems: TreeMenuHandler<T, TreeMenuItems>,
 ): TreeContextMenu<T> => {
-  const [menu, setMenu] = useState<MenuAnchor & { items: TreeMenuItems }>();
+  const [menu, setMenu] = useState<{
+    anchor: MenuAnchor;
+    items: TreeMenuItems;
+  }>();
 
   const dismiss = useCallback(() => {
     setMenu(undefined);
-    menu?.returnFocus();
+    menu?.anchor.returnFocus();
   }, [menu]);
 
   return {
     onContextMenu: (node, selection, anchor): void => {
-      const items = getItems(node, selection);
-      setMenu(items.length ? { ...anchor, items } : undefined);
+      const items = getItems(node, selection, anchor);
+      setMenu(items.length ? { anchor, items } : undefined);
     },
     dismiss: menu ? dismiss : undefined,
     menu: menu ? (

@@ -31,6 +31,7 @@ import {
   planTransfer,
   type TransferAction,
 } from './selection/transfer';
+import { resolveTemplateSource } from './selection/create-template';
 import { planRemoval, type RemovalPreview } from './selection/removal';
 
 /**
@@ -102,6 +103,11 @@ export class Project {
 
   getRemovedComponents({ context, id }: ActorRef): string[] {
     return [...this.actors(context).get(id).removedComponents];
+  }
+
+  /** Whether the selection is one local scene actor that can become a linked instance. */
+  canCreateTemplateFrom(selection: readonly ExplorerRef[]): boolean {
+    return !!resolveTemplateSource(this.game, selection);
   }
 
   canTransfer(

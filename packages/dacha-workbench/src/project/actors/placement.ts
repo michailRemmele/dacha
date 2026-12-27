@@ -2,6 +2,7 @@ import {
   Transform,
   type ActorDefinition,
   type Point,
+  type Overrides,
   type TemplateDefinition,
 } from 'dacha';
 
@@ -18,32 +19,28 @@ export function createActorDefinition(name: string): ActorDefinition {
   return { id: uuid(), name, children: [], components: [getTransformConfig()] };
 }
 
-export function createTemplateInstance(
-  template: Published<TemplateDefinition>,
-  offset?: Readonly<Point>,
-): ActorDefinition {
-  const instance = {
-    id: uuid(),
-    name: template.name,
-    templateId: template.id,
-    overrides: {},
-  };
-
-  if (!offset) {
-    return instance;
-  }
-
-  return {
-    ...instance,
-    overrides: {
-      '': {
-        components: {
-          [Transform.componentName]: { offset: { x: offset.x, y: offset.y } },
-        },
-      },
+/** The root position belongs to the placement, even when it matches the template. */
+export const createPlacementOverrides = (
+  offset: Readonly<Point>,
+): Overrides => {
+  const overrides: Overrides = Object.create(null);
+  overrides[''] = {
+    components: {
+      [Transform.componentName]: { offset: { x: offset.x, y: offset.y } },
     },
   };
-}
+  return overrides;
+};
+
+export const createTemplateInstance = (
+  template: Published<TemplateDefinition>,
+  offset?: Readonly<Point>,
+): ActorDefinition => ({
+  id: uuid(),
+  name: template.name,
+  templateId: template.id,
+  overrides: offset ? createPlacementOverrides(offset) : {},
+});
 
 /**
  * Insertion uses the saved child list. Name checks include all visible

@@ -17,6 +17,8 @@
     "actionBar.paste.button.title": "Paste",
     "actionBar.delete.button.title": "Delete",
 
+    "scenes.createTemplate": "Create template from actor",
+    "scenes.createTemplate.error": "Could not create the template. The scene has not changed.",
     "scenes.actionBar.addActor.button.title": "Add New Actor",
     "scenes.actionBar.addScene.button.title": "Add New Scene",
     "scenes.actionBar.focusActor.button.title": "Focus Actor",
@@ -34,6 +36,9 @@
     "templates.delete.nested_one": "{{count}} actor in another template",
     "templates.delete.nested_other": "{{count}} actors in other templates",
     "templates.delete.cancel": "Cancel",
+    "templates.addInstance": "Add template instance",
+    "templates.search": "Search templates",
+    "templates.noResults": "No templates found",
     "templates.addChild": "Add child",
     "templates.createVariant": "Create variant",
     "templates.variantName": "{{name}} Variant",

@@ -26,6 +26,20 @@ In Explorer, open **Templates** and click **Add New Template**. Name it
 **House** in Inspector and add components. To give the house a door,
 right-click **House** and choose **Add child**.
 
+### From a scene actor
+
+If you already built the house in **Scenes**, right-click the local actor and
+choose **Create template from actor**. The house becomes a linked instance
+and stays in place. You can also use this command on a child you added to
+an instance.
+
+Workbench updates actor references in the scene. Check any references to
+child actors you hardcoded in scripts or text fields.
+
+If the house points to the door, the original instance keeps that reference
+as an override. For scripts, the override covers the whole script field.
+New instances start with those references empty. Set them in Inspector.
+
 ## Placing instances
 
 Select the template tool in the toolbar, pick a template, then click in the viewport.
@@ -63,6 +77,13 @@ place either kind of house in the scene. Changes to the roof on **House**
 apply to both.
 
 Click the arrow beside **Base template** on **Lit house** to open **House**.
+
+## Nesting a template
+
+In **Templates**, right-click a template, a variant or a child and choose
+**Add template instance**. You can search by name or drag a template
+directly onto its new parent. Workbench excludes templates that would
+create a cycle.
 
 ## Finding local changes
 

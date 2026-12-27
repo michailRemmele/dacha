@@ -1,0 +1,38 @@
+.picker {
+  width: min(240px, 90vw);
+  padding: 6px;
+  background: var(--ant-color-bg-elevated);
+  border: 1px solid var(--ant-color-border);
+  border-radius: var(--ant-border-radius-lg);
+  box-shadow: var(--ant-box-shadow-secondary);
+}
+
+.searchIcon {
+  color: var(--ant-color-text-quaternary);
+  font-size: var(--ant-font-size-icon);
+}
+
+.list {
+  position: relative;
+  max-height: min(330px, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 5px;
+}
+
+.option {
+  padding: 5px 9px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  border-radius: var(--ant-border-radius-sm);
+}
+
+.option[aria-selected='true'] {
+  background: var(--ant-color-primary-bg-hover);
+}
+
+.empty {
+  color: var(--ant-color-text-secondary);
+  padding: 20px 4px;
+  text-align: center;
+}
