@@ -65,7 +65,7 @@ volume: number;
 | `asset` | A dropdown of the project's assets of one kind | `kind`, `multiple`, `unique`, `sortable` |
 | `template` | A dropdown of templates and variants | `multiple`, `unique`, `sortable` |
 | `scene` | A dropdown of the project's scenes | `multiple`, `unique`, `sortable` |
-| `actor` | A dropdown of the actors of the scene you edit | `multiple`, `unique`, `sortable` |
+| `actor` | Actors in the current scene or [template](/editor/templates/#actor-references) | `multiple`, `unique`, `sortable` |
 | `data` | Nothing at all | |
 
 `options`, `extensions` and `kind` are required by the types that take them. Everything else
@@ -284,9 +284,9 @@ levels: string[];
 When you delete an entity referenced by a field, the field shows **Missing**. The reference
 stays in the configuration, so you can see the problem and select a replacement.
 
-When you copy entities in the editor, references between them point to their copies.
-For example, copying a lever and its door makes the new lever refer to the new door.
-References to entities outside the copy remain unchanged.
+When you copy actors together, references between them point to their copies.
+References to other actors stay unchanged within the same scene.
+Workbench clears them when you paste into another scene.
 
 ## Declaring fields on the decorator
 

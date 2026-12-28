@@ -29,9 +29,6 @@ export class DraftSystems extends Collection<SystemConfig> {
   }
 
   move(name: string, index: number): void {
-    this.get(name);
-    if (this.all[index]?.name !== name) {
-      this.changes.move([['systems', 'name:' + name]], ['systems'], index);
-    }
+    this.changes.move([['systems', 'name:' + name]], ['systems'], index);
   }
 }

@@ -1,18 +1,17 @@
 import type { GameDefinition } from 'dacha';
-import { getTemplateResolver } from '../utils/get-template-resolver';
-import { resolveScene } from './actors/hierarchy';
+import type { ProjectSchemas } from '../schema/project-schemas';
 
-export function validateGame(
+export const validateGame = (
   next: GameDefinition,
   previous: GameDefinition,
-): void {
+  schemas: ProjectSchemas,
+): void => {
   const templatesChanged = next.templates !== previous.templates;
   if (!templatesChanged && next.scenes === previous.scenes) {
     return;
   }
-  if (templatesChanged) {
-    getTemplateResolver(next.templates);
-  }
+  const resolver = schemas.getResolver(next.templates);
+
   const existing = new Map(
     previous.scenes.map((scene) => [scene.id, scene.actors]),
   );
@@ -23,7 +22,7 @@ export function validateGame(
     }
     ids.add(scene.id);
     if (templatesChanged || existing.get(scene.id) !== scene.actors) {
-      resolveScene(scene, next.templates);
+      resolver.resolveScene(scene);
     }
   }
-}
+};

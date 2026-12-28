@@ -48,10 +48,14 @@ export const allocateCopies = <
   return { copies, ids };
 };
 
-export function renewActorIds(actors: ActorDefinition[]): Map<string, string> {
+/** Assign fresh IDs to all copied actors, including hidden additions. */
+export const renewActorIds = (
+  actors: ActorDefinition[],
+): Map<string, string> => {
   const ids = new Map<string, string>();
+
   visitDeclarations(actors, [], {
-    actor(actor) {
+    actor: (actor) => {
       const id = uuid();
       ids.set(actor.id, id);
       actor.id = id;
@@ -59,24 +63,31 @@ export function renewActorIds(actors: ActorDefinition[]): Map<string, string> {
   });
 
   return ids;
-}
+};
 
-export function remapActorReferences(
+export const remapActorReferences = (
   walker: ReferenceWalker,
   actors: ActorDefinition[],
   ids: Map<string, string>,
-  scenes?: Map<string, string>,
-  scope?: string,
-): void {
+  options: {
+    scenes?: Map<string, string>;
+    scope?: string;
+    clearExternal?: boolean;
+  } = {},
+): void => {
   walker.visit({ actors }, ({ type, id }) => {
     if (type === 'scene') {
-      return scenes?.get(id);
+      return options.scenes?.get(id);
     }
 
     if (type !== 'actor') {
       return;
     }
 
-    return remapActorId(id, ids, scope);
+    const copy = remapActorId(id, ids, options.scope);
+    if (!copy && options.clearExternal) {
+      return null;
+    }
+    return copy;
   });
-}
+};

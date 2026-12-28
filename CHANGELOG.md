@@ -45,7 +45,9 @@ Releases made before this file existed are recorded in the
 ### Added
 
 - Create a template from a scene actor and its children. The original actor
-  becomes a linked instance and keeps its actor references as overrides.
+  becomes a linked instance and keeps external actor references as overrides.
+- Choose actors inside templates in Inspector. Each instance references
+  its own actors, including in behavior options.
 - Search by name to add a nested template instance in Explorer.
 - Explorer context menus now show icons in Scenes, Templates and Assets.
 - Hover over a field label to read help in Inspector. Workbench uses the
@@ -75,6 +77,7 @@ Releases made before this file existed are recorded in the
 
 ### Changed
 
+- Copying actors between scenes clears references to actors outside the copy.
 - **Breaking:** Remove `title` from class decorators, `@DefineField`, schemas
   and `Field` props. Workbench uses the registered class name and field key
   for display. Set `formatWidgetNames` to `false` to show them as written.

@@ -53,11 +53,19 @@ export interface ReferenceSources {
 }
 
 /**
- * Called for each reference. Returning a string replaces the reference's value in place.
+ * Return a string to replace an ID or undefined to keep it. Return null to
+ * clear a field reference or remove its list item. Template links are required.
  *
  * @internal
  */
-export type ReferenceVisitor = (reference: Reference) => string | undefined;
+export type ReferenceVisitor = (
+  reference: Reference,
+) => string | null | undefined;
+
+type FieldVisitor = (
+  reference: Reference,
+  rootField: string,
+) => string | null | undefined;
 
 type ConfigData = Record<string, unknown> | undefined;
 
@@ -123,12 +131,22 @@ export class ReferenceWalker {
     return new Set(this.find(sources, [type]).map(({ id }) => id));
   }
 
-  private visitComponents(
+  /** Visit one component or partial override. Script options belong to their top-level field. */
+  visitComponent(
+    name: string,
+    config: Record<string, unknown>,
+    visitor: FieldVisitor,
+  ): void {
+    this.visitData(config, this.schemas.get(`component:${name}`), visitor);
+  }
+
+  /** Visits references in this component list, including nested script options. */
+  visitComponents(
     components: ComponentConfig[],
     visitor: ReferenceVisitor,
   ): void {
     for (const { name, config } of components) {
-      this.visitData(config, this.schemas.get(`component:${name}`), visitor);
+      this.visitComponent(name, config, visitor);
     }
   }
 
@@ -150,7 +168,7 @@ export class ReferenceWalker {
         continue;
       }
       for (const [name, fields] of Object.entries(override.components ?? {})) {
-        this.visitData(fields, this.schemas.get(`component:${name}`), visitor);
+        this.visitComponent(name, fields, visitor);
       }
       this.visitComponents(override.addedComponents ?? [], visitor);
       override.addedChildren?.forEach((child) =>
@@ -162,21 +180,23 @@ export class ReferenceWalker {
   private visitData(
     data: ConfigData,
     schema: Schema | undefined,
-    visitor: ReferenceVisitor,
+    visitor: FieldVisitor,
+    rootField?: string,
   ): void {
     if (!data || !schema) {
       return;
     }
 
-    schema.fields.forEach((field) => {
+    for (const field of schema.fields) {
+      const key = rootField ?? field.name;
       if (isReferenceField(field)) {
-        this.visitReference(data, field, visitor);
-        return;
+        this.visitReference(data, field, (reference) =>
+          visitor(reference, key),
+        );
+      } else if (field.type === 'script') {
+        this.visitScripts(data[field.name], field, visitor, key);
       }
-      if (field.type === 'script') {
-        this.visitScripts(data[field.name], field, visitor);
-      }
-    });
+    }
   }
 
   private visitReference(
@@ -184,32 +204,41 @@ export class ReferenceWalker {
     field: ReferenceField,
     visitor: ReferenceVisitor,
   ): void {
-    const report = (id: unknown): string | undefined =>
+    const report = (id: unknown): string | null | undefined =>
       typeof id === 'string' && id
         ? visitor({ type: field.type, id })
         : undefined;
 
     const value = data[field.name];
     if (Array.isArray(value)) {
-      value.forEach((id, index) => {
+      let kept: unknown[] | undefined;
+      for (const [index, id] of value.entries()) {
         const next = report(id);
-        if (typeof next === 'string') {
+        if (next === null) {
+          kept ??= value.slice(0, index);
+        } else if (kept) {
+          kept.push(next ?? id);
+        } else if (next !== undefined) {
           value[index] = next;
         }
-      });
+      }
+      if (kept) {
+        data[field.name] = kept;
+      }
       return;
     }
 
     const next = report(value);
-    if (typeof next === 'string') {
-      data[field.name] = next;
+    if (next !== undefined) {
+      data[field.name] = next ?? '';
     }
   }
 
   private visitScripts(
     value: unknown,
     field: Field & { type: 'script' },
-    visitor: ReferenceVisitor,
+    visitor: FieldVisitor,
+    rootField: string,
   ): void {
     const entries = Array.isArray(value) ? value : value ? [value] : [];
     entries.forEach((entry: unknown) => {
@@ -224,6 +253,7 @@ export class ReferenceWalker {
         options as ConfigData,
         this.schemas.get(`${field.kind}:${name}`),
         visitor,
+        rootField,
       );
     });
   }

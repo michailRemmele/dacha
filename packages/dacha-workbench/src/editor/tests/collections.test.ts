@@ -1,7 +1,6 @@
 import {
   DefineAsset,
   DefineComponent,
-  ReferenceWalker,
   TemplateResolver,
   type GameDefinition,
 } from 'dacha';
@@ -11,6 +10,7 @@ import {
   reconcileConfig,
   type ReconcileSchemas,
 } from '../../schema/reconcile-config';
+import { createTestSchemas } from './create-test-schemas';
 import { expectHistoryRoundTrip } from './expect-history';
 
 @DefineComponent({
@@ -33,7 +33,7 @@ class Wire {}
 })
 class Item {}
 
-const walker = new ReferenceWalker([Wire, Item]);
+const projectSchemas = createTestSchemas({ Wire, Item });
 const game: GameDefinition = {
   scenes: ['one', 'two'].map((id) => ({
     id,
@@ -98,8 +98,8 @@ test('a scene rename needs no resolution and leaves the active hierarchy stable'
 });
 
 test('scenes share a map of copied scenes but have separate maps of local declarations', () => {
-  const editor = new Editor(game);
-  editor.execute((p) => p.scenes.copy(['one', 'two'], walker));
+  const editor = new Editor(game, projectSchemas);
+  editor.execute((p) => p.scenes.copy(['one', 'two']));
   const after = editor.getSnapshot();
   const copies = after.scenes.all.slice(2);
   expect(copies).toHaveLength(2);
@@ -127,8 +127,8 @@ test('scenes share a map of copied scenes but have separate maps of local declar
 });
 
 test('asset copies keep external and cross-kind references and remap both directions', () => {
-  const editor = new Editor(game);
-  editor.execute((p) => p.assets.copy(['one', 'two'], walker));
+  const editor = new Editor(game, projectSchemas);
+  editor.execute((p) => p.assets.copy(['one', 'two']));
   const after = editor.getSnapshot();
   const [first, second] = after.assets.all.slice(2);
   expect(first.name).toBe('one 2');
@@ -145,7 +145,7 @@ test('asset copies keep external and cross-kind references and remap both direct
 });
 
 test('reads track edits, removal clears the start ID, and failed lookups abort the group', () => {
-  const editor = new Editor(game);
+  const editor = new Editor(game, projectSchemas);
   editor.execute((p) => {
     const id = p.scenes.create('one');
     expect(p.scenes.get(id).name).toBe('one 2');
@@ -160,7 +160,7 @@ test('reads track edits, removal clears the start ID, and failed lookups abort t
   expect(() =>
     editor.execute((p) => {
       p.assets.remove('two');
-      expect(() => p.assets.copy(['one', 'two'], walker)).toThrow();
+      expect(() => p.assets.copy(['one', 'two'])).toThrow();
     }),
   ).toThrow();
   expect(() =>
@@ -309,9 +309,14 @@ test('reconcile addresses scripts without IDs by position and publishes only the
     systems: {},
     globalOptions: {},
   };
-  const published = jest.fn();
+  const published = jest.fn(() => editor.getSnapshot());
+  const dirty = jest.fn();
   editor.subscribe(published);
-  editor.reconcile(reconcileConfig(editor.getSnapshot().game, schemas));
+  editor.subscribe(dirty, { gameOnly: true });
+  editor.reconcile(
+    reconcileConfig(editor.getSnapshot().game, schemas),
+    projectSchemas,
+  );
   const result = editor.getSnapshot();
   const patch = result.scenes.get('one').actors[0].overrides!['']!;
   expect(patch.components).toEqual({ Wire: { door: 'instance/flame' } });
@@ -321,6 +326,9 @@ test('reconcile addresses scripts without IDs by position and publishes only the
   ]);
   expect(reconcileConfig(result.game, schemas)).toEqual([]);
   expect(published).toHaveBeenCalledTimes(1);
+  expect(published).toHaveReturnedWith(result);
+  expect(result.schemas).toBe(projectSchemas);
+  expect(dirty).toHaveBeenCalledTimes(1);
   editor.undo();
   expect(editor.getSnapshot()).toBe(result);
 });

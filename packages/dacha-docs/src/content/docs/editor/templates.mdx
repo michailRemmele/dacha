@@ -36,9 +36,19 @@ an instance.
 Workbench updates actor references in the scene. Check any references to
 child actors you hardcoded in scripts or text fields.
 
-If the house points to the door, the original instance keeps that reference
-as an override. For scripts, the override covers the whole script field.
-New instances start with those references empty. Set them in Inspector.
+### Actor references
+
+In the house template, set a switch's
+[actor field](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors)
+to the door. Each switch opens the door in its own house, even when you
+create the house with `templates.spawn()`.
+
+You can choose any actor in the template, including actors inside nested
+instances. Set references to actors outside the house on individual instances.
+
+When you create a template from a scene actor, the original instance keeps
+external references as overrides. For behaviors, the override covers the
+entire behavior list.
 
 ## Placing instances
 

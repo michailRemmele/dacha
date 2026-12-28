@@ -1,21 +1,14 @@
-import React, {
-  useState,
-  useContext,
-  useMemo,
-  useEffect,
-  FC,
-  ReactElement,
-} from 'react';
+import React, { useContext, useMemo, FC, ReactElement } from 'react';
 import i18next from 'i18next';
-import { ReferenceWalker } from 'dacha';
+import type { ReferenceWalker } from 'dacha';
 
-import { useExtension } from '../../hooks';
+import { useExtension, useProject } from '../../hooks';
 import { EngineContext } from '../engine-provider';
-import { EventType } from '../../../events';
-import type {
-  CollectedSchemas,
-  SchemaEntry,
-} from '../../../schema/collect-schemas';
+import {
+  ProjectSchemas,
+  type CollectedSchemas,
+  type SchemaEntry,
+} from '../../../schema/project-schemas';
 
 import { NAMESPACE_EXTENSION } from './consts';
 
@@ -30,19 +23,12 @@ interface SchemasProviderProps {
   children: ReactElement | ReactElement[];
 }
 
-const INITIAL: CollectedSchemas = {
-  components: [],
-  systems: [],
-  assets: [],
-  behaviors: [],
-  shaders: [],
-  filterEffects: [],
-};
+const initial = new ProjectSchemas();
 
 export const SchemasContext = React.createContext<SchemasData>({
-  ...INITIAL,
+  ...initial.entries,
   isReady: false,
-  walker: new ReferenceWalker([]),
+  walker: initial.walker,
 });
 
 export const SchemasProvider: FC<SchemasProviderProps> = ({
@@ -51,11 +37,7 @@ export const SchemasProvider: FC<SchemasProviderProps> = ({
   const world = useContext(EngineContext)?.world;
   const extension = useExtension();
 
-  const [schemas, setSchemas] = useState<CollectedSchemas>(
-    () => (world?.data.schemas as CollectedSchemas | undefined) ?? INITIAL,
-  );
-
-  const [isReady, setIsReady] = useState(false);
+  const schemas = useProject((project) => project.schemas);
 
   useMemo(() => {
     if (!extension) {
@@ -74,43 +56,9 @@ export const SchemasProvider: FC<SchemasProviderProps> = ({
     });
   }, [extension]);
 
-  useEffect(() => {
-    if (!world) {
-      return;
-    }
-
-    const handleExtensionUpdated = (): void => {
-      setSchemas(
-        (world.data.schemas as CollectedSchemas | undefined) ?? INITIAL,
-      );
-    };
-
-    handleExtensionUpdated();
-    setIsReady(true);
-
-    world.addEventListener(EventType.ExtensionUpdated, handleExtensionUpdated);
-
-    return (): void => {
-      world.removeEventListener(
-        EventType.ExtensionUpdated,
-        handleExtensionUpdated,
-      );
-    };
-  }, [world]);
-
-  const walker = useMemo(
-    () =>
-      new ReferenceWalker(
-        Object.values(schemas).flatMap((entries: SchemaEntry[]) =>
-          entries.map((entry) => entry.class),
-        ),
-      ),
-    [schemas],
-  );
-
   const context = useMemo(
-    () => ({ ...schemas, isReady, walker }),
-    [schemas, isReady, walker],
+    () => ({ ...schemas.entries, isReady: !!world, walker: schemas.walker }),
+    [schemas, world],
   );
 
   return (

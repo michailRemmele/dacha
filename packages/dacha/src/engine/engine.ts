@@ -128,7 +128,6 @@ export class Engine {
     }
 
     const actorCreator = new ActorCreator(components);
-    const templates = new Templates(actorCreator, templateConfigs);
 
     const walker = new ReferenceWalker([
       ...components,
@@ -141,6 +140,7 @@ export class Engine {
       ),
     ]);
 
+    const templates = new Templates(actorCreator, templateConfigs, walker);
     const assets = new Assets({
       assetClasses: availableAssets,
       configs: assetConfigs,

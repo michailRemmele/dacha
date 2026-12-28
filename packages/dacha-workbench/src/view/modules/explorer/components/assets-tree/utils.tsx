@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import type { AssetDefinition } from 'dacha';
 import { FileCode, Folder, FolderOpen } from '@gravity-ui/icons';
 
-import type { SchemaEntry } from '../../../../../schema/collect-schemas';
+import type { SchemaEntry } from '../../../../../schema/project-schemas';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
 import { getRefKey } from '../../../../../project/selection/references';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';

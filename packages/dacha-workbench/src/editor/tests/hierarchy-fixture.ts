@@ -1,4 +1,4 @@
-import { ReferenceWalker, type ActorDefinition } from 'dacha';
+import type { ActorDefinition } from 'dacha';
 
 import type { ActorContext } from '../../project';
 
@@ -41,5 +41,3 @@ export const data = {
   ],
   startSceneId: 'from',
 };
-
-export const walker = new ReferenceWalker([]);

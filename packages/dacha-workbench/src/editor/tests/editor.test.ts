@@ -1,5 +1,6 @@
 import {
   AudioSource,
+  DefineComponent,
   Engine,
   Sprite,
   Transform,
@@ -9,9 +10,11 @@ import {
   TemplateResolver,
 } from 'dacha';
 import { Editor } from '..';
+import { ProjectSchemas } from '../../schema/project-schemas';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
 import type { ActorRef } from '../../project';
+import { createTestSchemas } from './create-test-schemas';
 
 const flame: ActorRef = {
   context: { kind: 'scene', id: 'village' },
@@ -183,13 +186,16 @@ test('an unchanged default creates no local containers and a failed validation p
   editor.subscribe(notify);
 
   expect(() =>
-    editor.reconcile([
-      { path: ['scenes', 'id:village', 'name'], value: 'Renamed' },
-      {
-        path: ['scenes', 'id:village', 'actors'],
-        value: [fixture.scenes[0].actors[0], fixture.scenes[0].actors[0]],
-      },
-    ]),
+    editor.reconcile(
+      [
+        { path: ['scenes', 'id:village', 'name'], value: 'Renamed' },
+        {
+          path: ['scenes', 'id:village', 'actors'],
+          value: [fixture.scenes[0].actors[0], fixture.scenes[0].actors[0]],
+        },
+      ],
+      new ProjectSchemas(),
+    ),
   ).toThrow(/Duplicate/);
   expect(editor.getSnapshot()).toBe(current);
   expect(notify).not.toHaveBeenCalled();
@@ -198,4 +204,77 @@ test('an unchanged default creates no local containers and a failed validation p
   expect(
     editor.getSnapshot().findFields(transform(flame))!.values.offset,
   ).toEqual(offset);
+});
+
+test('reloading schemas refreshes inherited references without changing data or losing redo', () => {
+  @DefineComponent({
+    name: 'Link',
+    fields: [{ name: 'target', type: 'actor' }],
+  })
+  class Link {}
+
+  const game: GameDefinition = structuredClone(fixture);
+  const house = game.templates.find(({ id }) => id === 'house')!;
+  house.components!.push({ name: 'Link', config: { target: 'house/n-stand' } });
+  const owner = {
+    kind: 'component',
+    actor: { context: flame.context, id: 'house-2' },
+    name: 'Link',
+  } as const;
+
+  const editor = new Editor(game);
+  editor.execute((draft) =>
+    draft.actors(flame.context).rename('house-2', 'Renamed'),
+  );
+  editor.undo();
+  const before = editor.getSnapshot();
+  expect(before.findFields(owner)?.values.target).toBe('house/n-stand');
+
+  const dirty = jest.fn();
+  editor.subscribe(dirty, { gameOnly: true });
+  editor.reconcile([], createTestSchemas({ Link }));
+  const known = editor.getSnapshot();
+  expect(known.game).toBe(before.game);
+  expect(known.findFields(owner)?.values.target).toBe('house-2/n-stand');
+  editor.execute((draft) => {
+    const fields = draft.fields(owner, []);
+    expect(fields.get('target')).toBe('house-2/n-stand');
+    fields.set('target', 'house-2/n-stand');
+  });
+
+  editor.reconcile([], before.schemas);
+  expect(editor.getSnapshot().findFields(owner)?.values.target).toBe(
+    'house/n-stand',
+  );
+  expect(known.findFields(owner)?.values.target).toBe('house-2/n-stand');
+  expect(dirty).not.toHaveBeenCalled();
+  editor.redo();
+  expect(
+    editor.getSnapshot().actors(flame.context).get('house-2').actor.name,
+  ).toBe('Renamed');
+});
+
+test('schema-only updates isolate listener errors and block edits during publication', () => {
+  const report = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const editor = new Editor(fixture);
+    const schemas = new ProjectSchemas();
+    const seen = jest.fn(() => editor.getSnapshot().schemas);
+
+    editor.subscribe(() =>
+      editor.execute((draft) => {
+        draft.startSceneId = null;
+      }),
+    );
+    editor.subscribe(seen);
+    editor.reconcile([], schemas);
+
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Cannot write during publication' }),
+    );
+    expect(seen).toHaveReturnedWith(schemas);
+    expect(editor.getSnapshot().game).toEqual(fixture);
+  } finally {
+    report.mockRestore();
+  }
 });

@@ -178,8 +178,13 @@ export class Store {
     this.run('execute', label, action);
   }
 
-  reconcile(action: Action): void {
+  /** A change to derived views may need publication even when no data needs repair. */
+  reconcile(action: Action, { notifyIfUnchanged = false } = {}): void {
+    const before = this.root;
     this.run('reconcile', undefined, action);
+    if (notifyIfUnchanged && before === this.root) {
+      this.publish();
+    }
   }
 
   undo(label?: string): void {

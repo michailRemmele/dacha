@@ -1,8 +1,8 @@
-import { Transform, type GameDefinition, type Point } from 'dacha';
+import { Transform, type Point } from 'dacha';
 import isEqual from 'lodash.isequal';
 
 import type { Draft } from '../../store/store';
-import type { DraftTemplates } from '../collections/draft-templates';
+import type { Project } from '../project';
 
 import { DraftComponents } from './components/edit';
 import {
@@ -10,11 +10,7 @@ import {
   qualifyLocalActorId,
   type ActorContext,
 } from './identity';
-import {
-  requireHierarchy,
-  type ActorBinding,
-  type ActorHierarchy,
-} from './hierarchy';
+import type { ActorBinding, ActorHierarchy } from './hierarchy';
 import { resolveComponentFields } from '../fields/owner';
 import {
   resolveDestination,
@@ -40,16 +36,15 @@ export class DraftActors {
   constructor(
     private draft: Draft,
     private context: ActorContext,
-    private templates: DraftTemplates,
+    private readProject: () => Project,
   ) {}
+
+  private getHierarchy(): ActorHierarchy {
+    return this.readProject().actors(this.context);
+  }
 
   components(id: string): DraftComponents {
     return new DraftComponents(this.draft, () => this.get(id));
-  }
-
-  private getHierarchy(): ActorHierarchy {
-    const game = this.draft.get([]) as GameDefinition;
-    return requireHierarchy(game, this.context);
   }
 
   find(id: string): ActorBinding | undefined {
@@ -74,8 +69,9 @@ export class DraftActors {
 
   place(templateId: string, offset: Readonly<Point>, parentId?: string): void {
     this.draft.guard(() => {
-      const template = this.templates.get(templateId);
-      const target = resolveDestination(this.getHierarchy(), parentId);
+      const project = this.readProject();
+      const template = project.templates.get(templateId);
+      const target = resolveDestination(project.actors(this.context), parentId);
       const instance = createTemplateInstance(template, offset);
 
       appendActors(this.draft, target, [instance]);
@@ -126,14 +122,6 @@ export class DraftActors {
         this.draft.remove(
           parent.owner.savedPath.concat('overrides', target, 'removed'),
         );
-      }
-
-      // Resolve once after all writes, including previously hidden additions.
-      const restored = this.getHierarchy();
-      for (const id of ids) {
-        if (restored.get(id).parentId !== parentId) {
-          throw new Error('Invalid restored parent for ' + id);
-        }
       }
     });
   }

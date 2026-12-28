@@ -52,21 +52,20 @@ export function getRelativeTarget(instanceId: string, id: string): string {
 
 // Only the first local segment belongs to the copied declarations. Nested
 // definitions own the remaining segments, even if a local ID matches one.
-export function remapActorId(
+export const remapActorId = (
   id: string,
   ids: ReadonlyMap<string, string>,
   definition?: string,
-): string | undefined {
-  if (definition && id === definition) {
+): string | undefined => {
+  if (definition && !id.startsWith(definition + '/')) {
     return;
   }
 
-  const prefix =
-    definition && id.startsWith(definition + '/') ? definition + '/' : '';
+  const prefix = definition ? definition + '/' : '';
   const local = id.slice(prefix.length);
   const [root] = local.split('/', 1);
   const next = ids.get(root);
   if (next) {
     return prefix + next + local.slice(root.length);
   }
-}
+};

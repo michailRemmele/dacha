@@ -3,16 +3,16 @@ import type { World, WorldSystemOptions, Time } from 'dacha';
 import * as Events from 'dacha/events';
 
 import { widgetRegistry } from '../../../hocs/widget-registry';
-import { EventType } from '../../../events';
 import type { Editor } from '../../../editor';
 import type { WorkbenchConfig, Extension } from '../../../types/global';
 import { globalOptionsSchema } from '../../../view/modules/inspector/widgets';
 import { reconcileConfig } from '../../../schema';
+import { collectSchemas } from '../../../schema/collect-schemas';
 import {
-  collectSchemas,
+  ProjectSchemas,
   type CollectedSchemas,
   type SchemaEntry,
-} from '../../../schema/collect-schemas';
+} from '../../../schema/project-schemas';
 import type { WidgetSchema } from '../../../types/widget-schema';
 import { saveProject } from '../../../utils/save-project';
 
@@ -76,7 +76,6 @@ export class ProjectLoader extends WorldSystem {
   }
 
   private async loadExtension(): Promise<void> {
-    const updating = this.extensionScript !== undefined;
     const script = document.createElement('script');
     script.src = './extension.js';
     this.extensionScript = script;
@@ -95,9 +94,6 @@ export class ProjectLoader extends WorldSystem {
     }
 
     this.applyExtension(window.extension?.default ?? {});
-    if (updating) {
-      this.world.dispatchEvent(EventType.ExtensionUpdated);
-    }
   }
 
   private applyExtension(extension: Extension): void {
@@ -110,7 +106,6 @@ export class ProjectLoader extends WorldSystem {
       events: [...events, ...Object.values(Events)],
       locales,
     };
-    this.world.data.schemas = schemas;
 
     const rendererApi = this.world.systemApi.get(RendererAPI);
     rendererApi.reloadShaders(schemas.shaders.map((entry) => entry.class));
@@ -132,7 +127,7 @@ export class ProjectLoader extends WorldSystem {
       assets: toMap(schemas.assets),
     });
 
-    this.editor.reconcile(fixes);
+    this.editor.reconcile(fixes, new ProjectSchemas(schemas));
   }
 
   update(): void {

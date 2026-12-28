@@ -102,12 +102,15 @@ describe('reference options', () => {
     });
   });
 
-  it('offers no actors outside a scene', () => {
+  it('offers the current template and its children only in a template', () => {
     expect(
       run(() => useActorOptions({ kind: 'template', id: 'hive' })),
     ).toEqual({
-      available: false,
-      options: [],
+      available: true,
+      options: [
+        { title: 'Hive', value: 'hive' },
+        { title: 'Hive / Core', value: 'hive/hive-core' },
+      ],
     });
   });
 

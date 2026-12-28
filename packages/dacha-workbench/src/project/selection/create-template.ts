@@ -1,7 +1,6 @@
 import type {
   ActorDefinition,
   ReferenceWalker,
-  GameDefinition,
   InlineActorDefinition,
 } from 'dacha';
 
@@ -10,20 +9,20 @@ import type { DataValue } from '../../store/types';
 import { remapActorReferences } from '../copy';
 import { qualifyActorId, remapActorId } from '../actors/identity';
 import { visitDeclarations } from '../actors/declarations';
-import { findHierarchy, type ActorHierarchy } from '../actors/hierarchy';
+import type { Project } from '../project';
 import type { Published } from '../types';
 
 import type { ExplorerRef } from './references';
 
 interface TemplateSource {
-  scene: ActorHierarchy;
+  sceneId: string;
   savedPath: readonly string[];
   declaration: Published<InlineActorDefinition>;
 }
 
 /** Only an inline declaration owned by the scene can become a template. */
 export const resolveTemplateSource = (
-  game: Published<GameDefinition>,
+  project: Project,
   selection: readonly ExplorerRef[],
 ): TemplateSource | undefined => {
   const [item] = selection;
@@ -36,22 +35,32 @@ export const resolveTemplateSource = (
     return;
   }
 
-  const scene = findHierarchy(game, context);
-  const owner = scene?.find(id)?.owner;
-  if (
-    !scene ||
-    !owner ||
-    owner.target ||
-    owner.declaration.templateId !== undefined
-  ) {
+  const owner = project.findActors(context)?.find(id)?.owner;
+  if (!owner || owner.target || owner.declaration.templateId !== undefined) {
     return;
   }
 
   return {
-    scene,
+    sceneId: context.id,
     savedPath: owner.savedPath,
     declaration: owner.declaration,
   };
+};
+
+/** Map saved descendants to their new scene IDs. Inherited paths follow their instance. */
+export const getPlacementIds = (
+  source: TemplateSource,
+): Map<string, string> => {
+  const { id, children } = source.declaration;
+  const ids = new Map<string, string>();
+
+  visitDeclarations(children as ActorDefinition[], [], {
+    actor: (actor) => {
+      ids.set(actor.id, qualifyActorId(id, actor.id));
+    },
+  });
+
+  return ids;
 };
 
 /** Include the new placement's overrides, along with incoming links elsewhere in the scene. */
@@ -59,24 +68,13 @@ export const remapSceneReferences = (
   draft: Draft,
   source: TemplateSource,
   walker: ReferenceWalker,
+  ids: Map<string, string>,
 ): void => {
-  // Local additions, even under inherited parents, move into the root's
-  // scope. A hidden addition may share an ID with a visible actor elsewhere.
-  const ids = new Map<string, string>();
-  visitDeclarations(source.declaration.children as ActorDefinition[], [], {
-    actor: (actor) => {
-      const visible = source.scene.find(actor.id);
-      if (!visible || visible.owner.declaration === actor) {
-        ids.set(actor.id, qualifyActorId(source.declaration.id, actor.id));
-      }
-    },
-  });
-
   if (!ids.size) {
     return;
   }
 
-  const path = ['scenes', 'id:' + source.scene.context.id, 'actors'];
+  const path = ['scenes', 'id:' + source.sceneId, 'actors'];
   for (const root of draft.get(path) as ActorDefinition[]) {
     const targets = walker.collect({ actors: [root] }, 'actor');
     if (![...targets].some((id) => remapActorId(id, ids))) {

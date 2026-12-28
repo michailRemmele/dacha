@@ -32,7 +32,6 @@ export abstract class DraftEntities<
   }
 
   rename(id: string, name: string): void {
-    this.get(id);
     this.changes.set([this.list, 'id:' + id, 'name'], name);
   }
 

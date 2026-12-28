@@ -1,17 +1,5 @@
 import type { FC } from 'react';
-import {
-  getSchema,
-  type Schema,
-  type SchemaKind,
-  type ComponentConstructor,
-  type SystemConstructor,
-  type AssetConstructor,
-  type BehaviorConstructor,
-} from 'dacha';
-import type {
-  ShaderConstructor,
-  FilterEffectConstructor,
-} from 'dacha/renderer';
+import { getSchema, type Schema, type SchemaKind } from 'dacha';
 
 import type {
   WidgetProps,
@@ -24,24 +12,12 @@ import {
 } from '../view/providers/schemas-provider/consts';
 import { widgetRegistry } from '../hocs/widget-registry';
 
+import {
+  createEmptySchemas,
+  type SchemaEntry,
+  type CollectedSchemas,
+} from './project-schemas';
 import { BUILTIN_CANDIDATES, builtinViews } from './builtins';
-
-export interface SchemaEntry<T = unknown> {
-  name: string;
-  schema: WidgetSchema;
-  namespace: string;
-  /** The decorated class. */
-  class: T;
-}
-
-export interface CollectedSchemas {
-  components: SchemaEntry<ComponentConstructor>[];
-  systems: SchemaEntry<SystemConstructor>[];
-  assets: SchemaEntry<AssetConstructor>[];
-  behaviors: SchemaEntry<BehaviorConstructor>[];
-  shaders: SchemaEntry<ShaderConstructor>[];
-  filterEffects: SchemaEntry<FilterEffectConstructor>[];
-}
 
 /** The group of {@link CollectedSchemas} that holds each schema kind. */
 export const SCHEMA_GROUPS: Record<SchemaKind, keyof CollectedSchemas> = {
@@ -93,14 +69,7 @@ export const collectSchemas = (modules: unknown[]): CollectedSchemas => {
   });
   found.sort((a, b) => a.schema.name.localeCompare(b.schema.name));
 
-  const result: CollectedSchemas = {
-    components: [],
-    systems: [],
-    assets: [],
-    behaviors: [],
-    shaders: [],
-    filterEffects: [],
-  };
+  const result = createEmptySchemas();
 
   found.forEach(({ value, namespace, schema }) => {
     (result[SCHEMA_GROUPS[schema.kind]] as SchemaEntry[]).push({

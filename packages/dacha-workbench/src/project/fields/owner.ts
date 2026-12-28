@@ -1,14 +1,13 @@
-import type { GameDefinition } from 'dacha';
+import type { Project } from '../project';
 import type { Draft } from '../../store/store';
 import type { DataValue } from '../../store/types';
 import { getByPath } from '../../utils/get-by-path';
 import type { ActorRef } from '../actors/identity';
-import { findHierarchy, type ActorBinding } from '../actors/hierarchy';
+import type { ActorBinding } from '../actors/hierarchy';
 import {
   resolveComponentStorage,
   prepareComponentFields,
 } from '../actors/components/storage';
-import type { Published } from '../types';
 
 /** Logical identity retained by a form across edits and moves within a scene. */
 export type FieldOwner =
@@ -29,13 +28,14 @@ interface FieldSource extends FieldSnapshot {
   write(draft: Draft, name: string, value: unknown): void;
 }
 
-export function resolveFields(
-  game: Published<GameDefinition>,
+export const resolveFields = (
+  project: Project,
   owner: FieldOwner,
-): FieldSource | undefined {
+): FieldSource | undefined => {
+  const { game } = project;
   if (owner.kind === 'component') {
     const { actor, name } = owner;
-    const binding = findHierarchy(game, actor.context)?.find(actor.id);
+    const binding = project.findActors(actor.context)?.find(actor.id);
     return binding && resolveComponentFields(binding, name);
   }
 
@@ -60,7 +60,7 @@ export function resolveFields(
     write: (draft, field, value) =>
       writeValue(draft, path.concat(field), value),
   };
-}
+};
 
 export function resolveComponentFields(
   binding: ActorBinding,

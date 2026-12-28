@@ -21,7 +21,6 @@ import {
   relocateSelection,
 } from '../../../../../project/selection/references';
 import type { ExplorerSection } from '../../../../../types/tree-node';
-import { SCHEMA_GROUPS } from '../../../../../schema/collect-schemas';
 import { EventType } from '../../../../../events';
 
 import {
@@ -61,7 +60,6 @@ export const useExplorerActions = (
   const [messages, notifications] = message.useMessage();
   const { world } = useContext(EngineContext);
   const schemas = useContext(SchemasContext);
-  const { walker } = schemas;
 
   const selection = useContext(EntitySelectionContext).filter((item) => {
     const context = item.kind === 'actor' ? item.ref.context : item;
@@ -107,12 +105,7 @@ export const useExplorerActions = (
   const createTemplate = (target: ExplorerRef): void => {
     try {
       editor.execute((draft) => {
-        draft.templates.createFromActor([target], {
-          walker,
-          lookup: (kind, name) =>
-            schemas[SCHEMA_GROUPS[kind]].find((entry) => entry.name === name)
-              ?.schema.fields,
-        });
+        draft.templates.createFromActor([target]);
       });
     } catch {
       messages.error(t('explorer.scenes.createTemplate.error'));
@@ -162,7 +155,7 @@ export const useExplorerActions = (
 
     let changes: Relocation[] = [];
     editor.execute((draft) => {
-      changes = draft.transfer(action, refs, target, walker);
+      changes = draft.transfer(action, refs, target);
     });
 
     if (target) {

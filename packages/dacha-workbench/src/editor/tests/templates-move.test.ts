@@ -1,5 +1,4 @@
 import type { TemplateDefinition } from 'dacha';
-import { ReferenceWalker } from 'dacha';
 
 import { createTestEditor } from './create-test-editor';
 
@@ -41,9 +40,7 @@ test('moving within a definition preserves descendants and instances', () => {
   const editor = createTestEditor(project);
   const before = editor.getSnapshot().game;
 
-  editor.execute((draft) =>
-    draft.transfer('move', [weapon], hand, new ReferenceWalker([])),
-  );
+  editor.execute((draft) => draft.transfer('move', [weapon], hand));
 
   const snapshot = editor.getSnapshot();
   expect(snapshot.game.scenes).toEqual(project.scenes);

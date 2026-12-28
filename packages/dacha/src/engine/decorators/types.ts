@@ -265,7 +265,8 @@ export interface SceneField extends AnyField, ReferenceListOptions {
 }
 
 /**
- * A dropdown of the actors of the scene being edited.
+ * A dropdown of actors in the current scene or template. Each template instance
+ * receives the IDs of its own actors.
  *
  * @category Editor Schema
  */

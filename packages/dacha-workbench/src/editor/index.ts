@@ -1,4 +1,5 @@
 import type { GameDefinition } from 'dacha';
+import { ProjectSchemas } from '../schema/project-schemas';
 import { Store } from '../store/store';
 import type { ReconcileFix } from '../schema/reconcile-config';
 import type { Data, DataValue } from '../store/types';
@@ -16,7 +17,10 @@ export class Editor {
   private readonly store: Store;
   private snapshot?: Project;
 
-  constructor(game: GameDefinition) {
+  constructor(
+    game: GameDefinition,
+    private schemas = new ProjectSchemas(),
+  ) {
     this.store = new Store(
       game as unknown as Data,
       console.error,
@@ -24,22 +28,45 @@ export class Editor {
         validateGame(
           next as unknown as GameDefinition,
           previous as unknown as GameDefinition,
+          this.schemas,
         );
       },
     );
   }
 
-  /** Returns the same read-only project until the store publishes a change. */
+  /** Returns the same read-only project until the data or schemas change. */
   getSnapshot = (): Project => {
     const game = this.store.getSnapshot() as unknown as GameDefinition;
-    if (this.snapshot?.game !== game) {
-      this.snapshot = new Project(game);
+    if (
+      this.snapshot?.game !== game ||
+      this.snapshot.schemas !== this.schemas
+    ) {
+      this.snapshot = new Project(game, this.schemas);
     }
     return this.snapshot;
   };
 
-  subscribe = (listener: () => void): (() => void) =>
-    this.store.subscribe(listener);
+  /**
+   * Subscribes to changes in game data and schemas. Set `gameOnly` to skip
+   * schema reloads that leave game data unchanged. Returns an unsubscribe function.
+   */
+  subscribe = (
+    listener: () => void,
+    { gameOnly = false } = {},
+  ): (() => void) => {
+    if (!gameOnly) {
+      return this.store.subscribe(listener);
+    }
+
+    let previous = this.store.getSnapshot();
+    return this.store.subscribe(() => {
+      const current = this.store.getSnapshot();
+      if (current !== previous) {
+        previous = current;
+        listener();
+      }
+    });
+  };
 
   /**
    * Runs synchronous edits as one undoable transaction. The draft expires when
@@ -50,20 +77,28 @@ export class Editor {
     context?: HistoryContext,
   ): void {
     this.store.execute(
-      (draft) => action(new ProjectDraft(draft)),
+      (draft) => action(new ProjectDraft(draft, this.schemas)),
       context?.assetId,
     );
   }
 
-  reconcile(fixes: readonly ReconcileFix[]): void {
-    if (!fixes.length) {
-      return;
+  /** Publish new schemas and any repairs together. Only repairs reset history. */
+  reconcile(fixes: readonly ReconcileFix[], schemas = this.schemas): void {
+    const previous = this.schemas;
+    this.schemas = schemas;
+    try {
+      this.store.reconcile(
+        (draft) => {
+          for (const { path, value } of fixes) {
+            draft.set(path, value as DataValue);
+          }
+        },
+        { notifyIfUnchanged: previous !== schemas },
+      );
+    } catch (error) {
+      this.schemas = previous;
+      throw error;
     }
-    this.store.reconcile((draft) => {
-      for (const { path, value } of fixes) {
-        draft.set(path, value as DataValue);
-      }
-    });
   }
 
   undo(context?: HistoryContext): void {

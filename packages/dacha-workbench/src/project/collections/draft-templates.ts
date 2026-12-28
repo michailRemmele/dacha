@@ -1,9 +1,4 @@
-import type {
-  GameDefinition,
-  InlineActorDefinition,
-  TemplateDefinition,
-  ReferenceWalker,
-} from 'dacha';
+import type { InlineActorDefinition, TemplateDefinition } from 'dacha';
 
 import type { Draft } from '../../store/store';
 import type { DataValue } from '../../store/types';
@@ -14,14 +9,13 @@ import {
 import { getUniqueName } from '../../utils/get-unique-name';
 import { remapTemplateActorId } from '../actors/identity';
 import {
+  getPlacementIds,
   remapSceneReferences,
   resolveTemplateSource,
 } from '../selection/create-template';
 import type { ExplorerRef } from '../selection/references';
-import {
-  extractSceneOverrides,
-  type TemplateReferences,
-} from '../actors/template-fields';
+import { extractSceneOverrides } from '../actors/template-fields';
+import type { Project } from '../project';
 import { allocateCopy, allocateCopies } from '../copy';
 
 import { Collection } from './collection';
@@ -31,7 +25,10 @@ import { Collection } from './collection';
  * IDs under a new template ID.
  */
 export class DraftTemplates extends Collection<TemplateDefinition> {
-  constructor(private changes: Draft) {
+  constructor(
+    private changes: Draft,
+    private readProject: () => Project,
+  ) {
     super(
       () => changes.get(['templates']) as TemplateDefinition[],
       (item) => item.id,
@@ -54,13 +51,10 @@ export class DraftTemplates extends Collection<TemplateDefinition> {
   }
 
   /** Replace the selected declaration in place and redirect scene links in the same edit. */
-  createFromActor(
-    selection: readonly ExplorerRef[],
-    references: TemplateReferences,
-  ): string {
+  createFromActor(selection: readonly ExplorerRef[]): string {
     return this.changes.guard(() => {
-      const game = this.changes.get([]) as GameDefinition;
-      const source = resolveTemplateSource(game, selection);
+      const project = this.readProject();
+      const source = resolveTemplateSource(project, selection);
       if (!source) {
         throw new Error('Expected one local scene actor');
       }
@@ -69,7 +63,14 @@ export class DraftTemplates extends Collection<TemplateDefinition> {
         source.declaration,
         this.all,
       );
-      const overrides = extractSceneOverrides(template, references.lookup);
+      const { walker } = project.schemas;
+      const ids = getPlacementIds(source);
+      const overrides = extractSceneOverrides(
+        template,
+        walker,
+        source.declaration.id,
+        ids,
+      );
       const instance = {
         id: source.declaration.id,
         name: source.declaration.name,
@@ -79,7 +80,7 @@ export class DraftTemplates extends Collection<TemplateDefinition> {
 
       const id = this.append(template);
       this.changes.set(source.savedPath, instance as unknown as DataValue);
-      remapSceneReferences(this.changes, source, references.walker);
+      remapSceneReferences(this.changes, source, walker, ids);
 
       return id;
     });
@@ -92,8 +93,9 @@ export class DraftTemplates extends Collection<TemplateDefinition> {
     });
   }
 
-  copy(keys: readonly string[], walker: ReferenceWalker): string[] {
+  copy(keys: readonly string[]): string[] {
     return this.changes.guard(() => {
+      const { walker } = this.readProject().schemas;
       const { copies, ids } = allocateCopies<TemplateDefinition>(
         keys.map((id) => this.get(id)),
         this.all,
