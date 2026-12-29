@@ -30,10 +30,36 @@ export const getActorItems = (
         const name = inScene
           ? t('explorer.scenes.actionBar.actor.new.title')
           : t('explorer.templates.actionBar.template.new.title');
-        actions.addActor(context, name, parent?.id);
+        actions.addActor(context, { name }, parent?.id);
       },
     },
   ];
+
+  const templates = project.templates.all;
+  const canNest = ({ id }: { id: string }): boolean =>
+    project.canTransfer('drop', [{ kind: 'template', id }], target);
+
+  const addInstance = {
+    key: 'addInstance',
+    icon: <Icon icon={<CopyPlus />} />,
+    label: t('explorer.templates.addInstance'),
+    onClick: (): void => {
+      if (inScene) {
+        openPicker(templates, (templateId) =>
+          actions.addActor(context, { templateId }, parent?.id),
+        );
+        return;
+      }
+
+      openPicker(templates.filter(canNest), (id) =>
+        actions.transfer('drop', [{ kind: 'template', id }], target),
+      );
+    },
+  };
+
+  if (inScene && templates.length) {
+    items.push(addInstance);
+  }
 
   if (project.canCreateTemplateFrom([target])) {
     items.push({
@@ -62,18 +88,8 @@ export const getActorItems = (
     }
   }
 
-  if (context.kind === 'template') {
-    const canNest = ({ id }: { id: string }): boolean =>
-      project.canTransfer('drop', [{ kind: 'template', id }], target);
-    const templates = project.templates.all;
-    if (templates.some(canNest)) {
-      items.push({
-        key: 'addInstance',
-        icon: <Icon icon={<CopyPlus />} />,
-        label: t('explorer.templates.addInstance'),
-        onClick: () => openPicker(target, templates.filter(canNest)),
-      });
-    }
+  if (!inScene && templates.some(canNest)) {
+    items.push(addInstance);
   }
 
   return items;

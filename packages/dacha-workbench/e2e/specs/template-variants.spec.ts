@@ -243,6 +243,63 @@ test('template tool shows the preview on hover and clears it on leave', async ({
   }
 });
 
+test('Scenes places instances at the scene root and under an inherited child', async ({
+  editor,
+}) => {
+  const { explorer, inspector, window } = editor;
+  const template = inspector.root.getByRole('textbox', {
+    name: 'Template',
+    exact: true,
+  });
+
+  const addInstance = async (parent: string, name: string): Promise<void> => {
+    await explorer.nodeTitle(parent).click({ button: 'right' });
+    await window
+      .getByRole('menuitem', { name: 'Add template instance' })
+      .click();
+    await window.getByRole('option', { name, exact: true }).click();
+    await expect(explorer.selectedNodes()).toHaveText(name);
+    await expect(template).toHaveValue(name);
+  };
+
+  await addInstance('Empty scene', 'House');
+  await explorer.expand('House');
+  // A scene can place a variant under an instance of its own base.
+  await addInstance('Stand', 'Lit house');
+
+  const readHouse = async (): Promise<ActorDefinition | undefined> =>
+    (await editor.readProject()).scenes.find((scene) => scene.id === 'empty')
+      ?.actors[0];
+  const placement = { components: { Transform: { offset: { x: 0, y: 0 } } } };
+  await editor.save();
+  await expect.poll(readHouse).toMatchObject({
+    templateId: 'house',
+    overrides: {
+      '': placement,
+      'n-stand': {
+        addedChildren: [
+          { templateId: 'lit-house', overrides: { '': placement } },
+        ],
+      },
+    },
+  });
+  const placed = await readHouse();
+
+  await editor.undo();
+  await expect(explorer.nodes('Lit house')).toHaveCount(0);
+  await editor.save();
+  await expect
+    .poll(async () => (await readHouse())?.overrides)
+    .toEqual({
+      '': placement,
+    });
+
+  await editor.redo();
+  await expect(explorer.nodes('Lit house')).toBeVisible();
+  await editor.save();
+  await expect.poll(readHouse).toEqual(placed);
+});
+
 test('the instance picker excludes cycles and nests a linked template under a child', async ({
   editor,
 }) => {

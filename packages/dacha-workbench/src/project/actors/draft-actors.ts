@@ -67,14 +67,21 @@ export class DraftActors {
     });
   }
 
-  place(templateId: string, offset: Readonly<Point>, parentId?: string): void {
-    this.draft.guard(() => {
+  /** Places an instance at a local offset and returns its resolved ID. */
+  place(
+    templateId: string,
+    offset: Readonly<Point>,
+    parentId?: string,
+  ): string {
+    return this.draft.guard(() => {
       const project = this.readProject();
       const template = project.templates.get(templateId);
       const target = resolveDestination(project.actors(this.context), parentId);
       const instance = createTemplateInstance(template, offset);
 
       appendActors(this.draft, target, [instance]);
+
+      return qualifyLocalActorId(this.context, instance.id);
     });
   }
 

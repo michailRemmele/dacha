@@ -25,8 +25,7 @@ test('restore expands a collapsed inherited parent and keeps the selected parent
     'Linked to a template with local changes Side torch',
   );
   await explorer.collapse('Side torch');
-  await explorer.nodeTitle('Side torch').click({ button: 'right' });
-  await window.getByRole('menuitem', { name: 'Restore child' }).hover();
+  await explorer.openRestoreMenu('Side torch');
   await window.getByRole('menuitem', { name: 'Beacon' }).click();
 
   await expect(explorer.selectedNodes()).toHaveText('Side torch');
@@ -130,10 +129,7 @@ test.describe('two hidden children with the same name', () => {
   overrides['n-side-torch/n-burner'] = { name: 'Beacon', removed: true };
   test.use({ game });
 
-  const openRestoreMenu = async ({
-    explorer,
-    window,
-  }: Editor): Promise<void> => {
+  const openRestoreMenu = async ({ explorer }: Editor): Promise<void> => {
     await explorer.selectBranch([
       'Village',
       'Second house',
@@ -143,8 +139,7 @@ test.describe('two hidden children with the same name', () => {
       'Variant flame',
       'Side torch',
     ]);
-    await explorer.nodeTitle('Side torch').click({ button: 'right' });
-    await window.getByRole('menuitem', { name: 'Restore child' }).hover();
+    await explorer.openRestoreMenu('Side torch');
   };
 
   test('Restore all restores only this parent’s children in a single undo step', async ({
@@ -198,8 +193,7 @@ test.describe('a hidden addition conflicts with a scene actor', () => {
     await editor.undo();
     await expect(explorer.nodes('Actor')).toHaveCount(0);
 
-    await explorer.nodes('First house').click({ button: 'right' });
-    await window.getByRole('menuitem', { name: 'Restore child' }).hover();
+    await explorer.openRestoreMenu('First house');
     await window.getByRole('menuitem', { name: 'Stand' }).click();
     await expect(window.getByText(/Could not restore the child/)).toBeVisible();
     await expect(explorer.selectedNodes()).toHaveText('First house');

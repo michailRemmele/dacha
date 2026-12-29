@@ -48,7 +48,8 @@ Releases made before this file existed are recorded in the
   becomes a linked instance and keeps external actor references as overrides.
 - Choose actors inside templates in Inspector. Each instance references
   its own actors, including in behavior options.
-- Search by name to add a nested template instance in Explorer.
+- In Explorer, search by name to add a template instance to a scene,
+  under an actor or inside another template.
 - Explorer context menus now show icons in Scenes, Templates and Assets.
 - Hover over a field label to read help in Inspector. Workbench uses the
   first paragraph of the field's JSDoc. Set `description` to supply plain

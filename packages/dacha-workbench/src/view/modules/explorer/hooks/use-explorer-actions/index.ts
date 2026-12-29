@@ -28,8 +28,10 @@ import {
   type ClipboardActions,
 } from '../use-explorer-clipboard';
 
+type ActorSource = { name: string } | { templateId: string };
+
 export interface ExplorerActions extends ClipboardActions {
-  addActor(context: ActorContext, name: string, parentId?: string): void;
+  addActor(context: ActorContext, source: ActorSource, parentId?: string): void;
   createTemplate(target: ExplorerRef): void;
   restore(target: ExplorerRef, ids: string[]): void;
   addAsset(kind: string): void;
@@ -87,12 +89,17 @@ export const useExplorerActions = (
 
   const addActor = (
     context: ActorContext,
-    name: string,
+    source: ActorSource,
     parentId?: string,
   ): void => {
     let entity: ExplorerRef | undefined;
     editor.execute((draft) => {
-      const id = draft.actors(context).create(name, parentId);
+      const actors = draft.actors(context);
+      const id =
+        'templateId' in source
+          ? actors.place(source.templateId, { x: 0, y: 0 }, parentId)
+          : actors.create(source.name, parentId);
+
       entity = { kind: 'actor', ref: { context, id } };
     });
 

@@ -17,8 +17,8 @@ import type { ExplorerActions } from '../use-explorer-actions';
 
 interface Picker {
   anchor: MenuAnchor;
-  target: ExplorerRef;
   templates: Project['templates']['all'];
+  onSelect: (id: string) => void;
 }
 
 export const useExplorerMenu = (
@@ -34,8 +34,8 @@ export const useExplorerMenu = (
         project: editor.getSnapshot(),
         actions,
         t,
-        openPicker: (target, templates) =>
-          setPicker({ anchor, target, templates }),
+        openPicker: (templates, onSelect) =>
+          setPicker({ anchor, templates, onSelect }),
       },
       node,
       selection,
@@ -70,13 +70,7 @@ export const useExplorerMenu = (
           <TemplatePicker
             templates={picker.templates}
             onClose={closePicker}
-            onSelect={(id) =>
-              actions.transfer(
-                'drop',
-                [{ kind: 'template', id }],
-                picker.target,
-              )
-            }
+            onSelect={picker.onSelect}
           />
         )}
       />

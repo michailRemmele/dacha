@@ -107,6 +107,24 @@ export class Explorer {
     await this.window.getByTitle('Add New Template').click();
   }
 
+  async openRestoreMenu(parent: string): Promise<void> {
+    await this.nodeTitle(parent).click({ button: 'right' });
+    const restore = this.window.getByRole('menuitem', {
+      name: 'Restore child',
+    });
+
+    // Hovering while the menu scales can move the row out from under the pointer.
+    await expect
+      .poll(() =>
+        restore.evaluate(
+          (row: HTMLElement) =>
+            Math.round(row.getBoundingClientRect().height) === row.offsetHeight,
+        ),
+      )
+      .toBe(true);
+    await restore.hover();
+  }
+
   async addAsset(kind: string): Promise<void> {
     await this.window.getByTitle('Add New Asset').click();
     await this.window.getByRole('menuitem', { name: kind }).click();

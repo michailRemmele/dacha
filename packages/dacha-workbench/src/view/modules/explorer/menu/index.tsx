@@ -16,7 +16,10 @@ export interface MenuContext {
   project: Project;
   actions: ExplorerActions;
   t: TFunction;
-  openPicker(target: ExplorerRef, templates: Project['templates']['all']): void;
+  openPicker(
+    templates: Project['templates']['all'],
+    onSelect: (id: string) => void,
+  ): void;
 }
 
 const getAssetFolderItems = (

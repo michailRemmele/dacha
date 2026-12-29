@@ -216,8 +216,7 @@ test('variant edits, Revert and Restore agree with a fresh engine across history
   const restored = structuredClone(reverted);
   delete restored.scenes[0].actors[1].overrides![burner]!.removed;
 
-  await explorer.nodeTitle('Side torch').click({ button: 'right' });
-  await window.getByRole('menuitem', { name: 'Restore child' }).hover();
+  await explorer.openRestoreMenu('Side torch');
   await window.getByRole('menuitem', { name: 'Spare' }).click();
   await check(restored, 'Mist', 45, true);
   await editor.undo();
