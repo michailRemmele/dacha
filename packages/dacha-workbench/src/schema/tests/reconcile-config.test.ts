@@ -94,7 +94,10 @@ const schemas: ReconcileSchemas = {
   scripts: {
     behavior: {
       Patrol: {
-        fields: [{ name: 'speed', type: 'number', initialValue: 100 }],
+        fields: [
+          { name: 'speed', type: 'number', initialValue: 100 },
+          { name: 'radius', type: 'number', initialValue: 50 },
+        ],
       },
       Carrier: {
         fields: [{ name: 'material', type: 'script', kind: 'shader' }],
@@ -317,9 +320,37 @@ describe('reconcileConfig', () => {
           'id:b1',
           'options',
         ],
-        value: { speed: 100 },
+        value: { speed: 100, radius: 50 },
       },
     ]);
+  });
+
+  it('fills new behavior options only in locally overridden lists', () => {
+    const patrol = { id: 'p', name: 'Patrol', options: { speed: 4 } };
+    const components = {
+      Behaviors: { list: [patrol] },
+      Mesh: { material: null },
+    };
+    const actors = [
+      { id: 'edited', templateId: 'enemy', overrides: { '': { components } } },
+      { id: 'inherited', templateId: 'enemy', overrides: {} },
+    ];
+    const config = {
+      ...emptyConfig,
+      globalOptions: filledGlobalOptions,
+      scenes: [{ id: 'level', actors }],
+    };
+
+    const healed = applyFixes(config, reconcileConfig(config, schemas));
+    const [edited, inherited] = healed.scenes[0].actors;
+    expect(edited.overrides['']?.components).toEqual({
+      Behaviors: {
+        list: [{ ...patrol, options: { speed: 4, radius: 50 } }],
+      },
+      Mesh: { material: null },
+    });
+    expect(inherited.overrides).toEqual({});
+    expect(reconcileConfig(healed, schemas)).toEqual([]);
   });
 
   it('heals mesh material options from the shader schema', () => {
@@ -601,7 +632,7 @@ describe('reconcileConfig', () => {
   });
 });
 
-it('reconciles nested scripts under saved additions, leaving partial patches untouched', () => {
+it('reconciles nested scripts in overrides and additions without filling inherited fields', () => {
   const list = [
     {
       id: 'carrier',
@@ -646,7 +677,10 @@ it('reconciles nested scripts under saved additions, leaving partial patches unt
       overrides[''],
       overrides.gone.addedChildren[0].overrides.missing,
     ]) {
-      expect(patch.components).toEqual(components);
+      expect(patch.components.Camera).toEqual({ zoom: 2 });
+      expect(
+        patch.components.Behaviors.list[0].options.material.options,
+      ).toEqual({ amplitude: 2 });
       expect(
         patch.addedComponents[0].config.list[0].options.material.options,
       ).toEqual({ amplitude: 2 });
