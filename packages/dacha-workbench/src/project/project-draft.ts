@@ -1,8 +1,9 @@
-import type { GameDefinition, ReferenceWalker, Field } from 'dacha';
+import type { GameDefinition, Field } from 'dacha';
 
 import { createFieldDraft, type FieldDraft } from './fields/draft';
 import type { FieldOwner } from './fields/owner';
 
+import type { ProjectSchemas } from '../schema/project-schemas';
 import type { Draft } from '../store/store';
 
 import { Project } from './project';
@@ -36,17 +37,23 @@ export class ProjectDraft {
   readonly systems: DraftSystems;
   readonly settings: DraftSettings;
 
-  constructor(private draft: Draft) {
-    this.templates = new DraftTemplates(draft);
-    this.scenes = new DraftScenes(draft);
-    this.assets = new DraftAssets(draft);
+  constructor(
+    private draft: Draft,
+    private schemas: ProjectSchemas,
+  ) {
+    this.templates = new DraftTemplates(draft, this.readProject);
+    this.scenes = new DraftScenes(draft, this.readProject);
+    this.assets = new DraftAssets(draft, this.readProject);
     this.systems = new DraftSystems(draft);
     this.settings = new DraftSettings(draft);
   }
 
+  private readProject = (): Project =>
+    new Project(this.draft.get([]) as GameDefinition, this.schemas);
+
   /** Supply the owner’s schema so direct edits apply the same dependencies as the form. */
   fields(owner: FieldOwner, schema: Field[]): FieldDraft {
-    return createFieldDraft(this.draft, owner, schema);
+    return createFieldDraft(this.draft, this.readProject, owner, schema);
   }
 
   get startSceneId(): string | null {
@@ -60,10 +67,10 @@ export class ProjectDraft {
     this.draft.set(['startSceneId'], id);
   }
 
-  /** Reuses the context across edits and resolves actors on each lookup. */
+  /** Resolve each lookup against the latest edits in this transaction. */
   actors(context: ActorContext): DraftActors {
     return this.draft.guard(
-      () => new DraftActors(this.draft, context, this.templates),
+      () => new DraftActors(this.draft, context, this.readProject),
     );
   }
 
@@ -75,15 +82,10 @@ export class ProjectDraft {
     action: TransferAction,
     refs: ExplorerRef[],
     target: ExplorerRef | undefined,
-    walker: ReferenceWalker,
   ): Relocation[] {
     return this.draft.guard(() => {
-      const plan = planTransfer(
-        new Project(this.draft.get([]) as GameDefinition),
-        action,
-        refs,
-        target,
-      );
+      const project = this.readProject();
+      const plan = planTransfer(project, action, refs, target);
       if (!plan) {
         throw new Error('Invalid ' + action + ' ' + JSON.stringify(refs));
       }
@@ -91,17 +93,17 @@ export class ProjectDraft {
       if (plan.kind === 'collection') {
         const { kind, ids } = plan.group;
         if (kind === 'asset') {
-          this.assets.copy(ids, walker);
+          this.assets.copy(ids);
         } else if (kind === 'scene') {
-          this.scenes.copy(ids, walker);
+          this.scenes.copy(ids);
         } else {
-          this.templates.copy(ids, walker);
+          this.templates.copy(ids);
         }
 
         return [];
       }
 
-      return transferActors(this.draft, plan, walker);
+      return transferActors(this.draft, plan, project);
     });
   }
 
@@ -111,7 +113,7 @@ export class ProjectDraft {
    */
   remove(refs: ExplorerRef[], confirmation?: RemovalPreview): void {
     this.draft.guard(() => {
-      const project = new Project(this.draft.get([]) as GameDefinition);
+      const project = this.readProject();
       const plan = planRemoval(project, refs);
       const stale =
         confirmation &&

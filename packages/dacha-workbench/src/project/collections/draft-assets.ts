@@ -1,8 +1,9 @@
-import type { AssetDefinition, Field, ReferenceWalker } from 'dacha';
+import type { AssetDefinition, Field } from 'dacha';
 import { buildInitialState } from '../../schema/initial-state';
 import type { Draft } from '../../store/store';
 import { getUniqueName } from '../../utils/get-unique-name';
 import { uuid } from '../../utils/uuid';
+import type { Project } from '../project';
 import { allocateCopies } from '../copy';
 import { DraftEntities } from './draft-entities';
 
@@ -11,7 +12,10 @@ import { DraftEntities } from './draft-entities';
  * together.
  */
 export class DraftAssets extends DraftEntities<AssetDefinition> {
-  constructor(changes: Draft) {
+  constructor(
+    changes: Draft,
+    private readProject: () => Project,
+  ) {
     super(changes, 'assets');
   }
 
@@ -24,12 +28,13 @@ export class DraftAssets extends DraftEntities<AssetDefinition> {
     });
   }
 
-  copy(ids: readonly string[], walker: ReferenceWalker): string[] {
+  copy(ids: readonly string[]): string[] {
     return this.changes.guard(() => {
       const { copies, ids: assetIds } = allocateCopies<AssetDefinition>(
         ids.map((id) => this.get(id)),
         this.all,
       );
+      const { walker } = this.readProject().schemas;
       walker.visit({ assets: copies }, ({ type, id }) =>
         type === 'asset' ? assetIds.get(id) : undefined,
       );

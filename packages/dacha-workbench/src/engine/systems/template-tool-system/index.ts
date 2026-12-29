@@ -64,11 +64,11 @@ export class TemplateToolSystem extends SceneSystem {
       this.handleAddFromTemplate,
     );
     this.world.addEventListener(EventType.SelectTool, this.handleSelectTool);
-    let previous = this.editor.getSnapshot().templates.all;
+    let previous = this.editor.getSnapshot().resolver;
     this.unsubscribeTemplates = this.editor.subscribe(() => {
-      const templates = this.editor.getSnapshot().templates.all;
-      if (previous !== templates) {
-        previous = templates;
+      const resolver = this.editor.getSnapshot().resolver;
+      if (previous !== resolver) {
+        previous = resolver;
         this.handleTemplatesUpdate();
       }
     });

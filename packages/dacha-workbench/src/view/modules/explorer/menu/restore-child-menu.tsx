@@ -2,27 +2,22 @@ import { ArrowRotateLeft } from '@gravity-ui/icons';
 import type { SubMenuType } from 'antd/es/menu/interface';
 import type { TFunction } from 'i18next';
 
-import type { RemovedChild } from '../../../../../project/actors/overrides';
+import { Icon } from '../../../components';
+import type { RemovedChild } from '../../../../project/actors/overrides';
 
-import * as styles from './tree.module.css';
+import { getDuplicateNames } from '../duplicate-names';
+import * as styles from './restore-child-menu.module.css';
 
 export const getRestoreChildMenu = (
   children: readonly RemovedChild[],
   restore: (ids: string[]) => void,
   t: TFunction,
 ): SubMenuType => {
-  const names = new Set<string>();
-  const duplicates = new Set<string>();
-  for (const { name } of children) {
-    if (names.has(name)) {
-      duplicates.add(name);
-    }
-    names.add(name);
-  }
-
+  const icon = <Icon icon={<ArrowRotateLeft />} />;
+  const duplicates = getDuplicateNames(children);
   const items: SubMenuType['children'] = children.map(({ id, name }) => ({
-    key: id,
-    icon: <ArrowRotateLeft />,
+    key: 'restore:' + id,
+    icon,
     label: (
       <span className={styles.childName}>
         {name}
@@ -37,7 +32,7 @@ export const getRestoreChildMenu = (
       { type: 'divider' },
       {
         key: 'restoreAll',
-        icon: <ArrowRotateLeft />,
+        icon,
         label: t('explorer.actor.restoreAll'),
         onClick: () => restore(children.map(({ id }) => id)),
       },
@@ -46,6 +41,7 @@ export const getRestoreChildMenu = (
 
   return {
     key: 'restoreChild',
+    icon,
     label: t('explorer.actor.restoreChild'),
     children: items,
   };

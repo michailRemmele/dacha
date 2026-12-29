@@ -1,3 +1,4 @@
+import type { ReferenceWalker } from '../reference';
 import type { ActorCreator } from '../actor/actor-creator';
 import type { Actor } from '../actor/actor';
 import type { ActorDefinition, TemplateDefinition } from '../types';
@@ -15,13 +16,14 @@ export class Templates {
   constructor(
     private readonly creator: ActorCreator,
     templates: TemplateDefinition[] = [],
+    private readonly walker?: ReferenceWalker,
   ) {
-    this.resolver = new TemplateResolver(templates);
+    this.resolver = new TemplateResolver(templates, this.walker);
   }
 
   /** @internal Replaces the graph once all definitions have been validated. */
   replaceAll(templates: TemplateDefinition[]): void {
-    this.resolver = new TemplateResolver(templates);
+    this.resolver = new TemplateResolver(templates, this.walker);
   }
 
   /** Checks whether the project defines a root template with this ID. */

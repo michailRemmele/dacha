@@ -1,4 +1,4 @@
-import type { ActorDefinition, ReferenceWalker } from 'dacha';
+import type { ActorDefinition } from 'dacha';
 
 import type { Project } from '../project';
 import type { Draft } from '../../store/store';
@@ -58,7 +58,12 @@ type ActorTransfer =
       bindings: ActorBinding[];
       changes: Relocation[];
     }
-  | { kind: 'copy'; list: Destination; bindings: ActorBinding[] }
+  | {
+      kind: 'copy';
+      list: Destination;
+      bindings: ActorBinding[];
+      context: ActorContext;
+    }
   | { kind: 'nest'; list: Destination; templates: Project['templates']['all'] };
 
 /**
@@ -123,10 +128,11 @@ export function resolveSources(
   return { roots, kind: 'actor', bindings };
 }
 
-function copyBranches(
+const copyBranches = (
+  project: Project,
   bindings: ActorBinding[],
-  walker: ReferenceWalker,
-): ActorDefinition[] {
+  destination: ActorContext,
+): ActorDefinition[] => {
   const groups = new Map<string, ActorDefinition[]>();
   const copies = bindings.map(({ ref, owner }) => {
     const copy = structuredClone(owner.declaration) as ActorDefinition;
@@ -137,24 +143,16 @@ function copyBranches(
     return copy;
   });
 
-  const maps = [...groups].map(([scope, actors]) => ({
-    scope,
-    actors,
-    ids: renewActorIds(actors),
-  }));
-
-  for (const { scope, actors, ids } of maps) {
-    remapActorReferences(
-      walker,
-      actors,
-      ids,
-      undefined,
-      bindings[0].ref.context.kind === 'template' ? scope : undefined,
-    );
+  for (const [id, actors] of groups) {
+    const ids = renewActorIds(actors);
+    remapActorReferences(project.schemas.walker, actors, ids, {
+      scope: destination.kind === 'template' ? id : undefined,
+      clearExternal: destination.id !== id,
+    });
   }
 
   return copies;
-}
+};
 
 function planRelocations(
   bindings: ActorBinding[],
@@ -258,7 +256,7 @@ export function planTransfer(
   }
 
   if (action === 'copy') {
-    return { kind: 'copy', list, bindings };
+    return { kind: 'copy', list, bindings, context };
   }
 
   const changes = planRelocations(bindings, context, tree);
@@ -269,11 +267,11 @@ export function planTransfer(
   return { kind: 'move', list, bindings, changes };
 }
 
-export function transferActors(
+export const transferActors = (
   draft: Draft,
   plan: ActorTransfer,
-  walker: ReferenceWalker,
-): Relocation[] {
+  project: Project,
+): Relocation[] => {
   const { list } = plan;
   if (plan.kind === 'nest') {
     appendActors(
@@ -286,7 +284,11 @@ export function transferActors(
   }
 
   if (plan.kind === 'copy') {
-    appendActors(draft, list, copyBranches(plan.bindings, walker));
+    appendActors(
+      draft,
+      list,
+      copyBranches(project, plan.bindings, plan.context),
+    );
     return [];
   }
 
@@ -310,4 +312,4 @@ export function transferActors(
   }
 
   return plan.changes;
-}
+};

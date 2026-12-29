@@ -6,7 +6,7 @@ import { Modal } from '../../../../components';
 import { useEditor, useProject } from '../../../../hooks';
 import type { RemovalPreview } from '../../../../../project';
 
-import * as styles from './tree.module.css';
+import * as styles from './removal-confirmation.module.css';
 
 interface RemovalConfirmationProps {
   pending: RemovalPreview;

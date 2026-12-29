@@ -46,7 +46,6 @@ declare module 'dacha' {
     [EventType.SelectEntities]: SelectEntitiesEvent;
     [EventType.SelectEntitiesChange]: SelectEntitiesEvent;
     [EventType.ProjectSaved]: WorldEvent;
-    [EventType.ExtensionUpdated]: WorldEvent;
   }
 
   export interface ActorEventMap {

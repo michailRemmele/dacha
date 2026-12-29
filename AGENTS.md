@@ -302,7 +302,7 @@ watches the engine.
   `toolbar`, `bottom-bar`, `settings-modal`); `providers/` the React contexts; `hooks/`
   (`useExtension`, `useProject`, `useEditor`, `useSchemas`), plus
   `components/`, `themes/`, `locales/`, `common-styles/`. Styling via
-  **@emotion** (`*.style.ts`) and **antd**, drag and drop via **@dnd-kit**.
+  **CSS Modules** and **antd**, drag and drop via **@dnd-kit**.
 - **Extension schemas** — `ProjectLoader` loads the extension bundle.
   `src/schema/collect-schemas.ts` calls `getSchema` from `dacha` on built-ins and
   project exports. It pairs each schema with a built-in view or a custom view
@@ -316,9 +316,13 @@ watches the engine.
 
 ## Conventions
 
-- **Renderer (`src/`)**: TypeScript strict, React function components, emotion + antd,
+- **Renderer (`src/`)**: TypeScript strict, React function components, CSS Modules + antd,
   i18n via `react-i18next` — never hardcode user-facing strings, add them to
   `src/view/locales/`.
+- **Styles** — keep static styles in colocated `*.module.css` files. Reserve inline
+  styles for dynamic values. For Ant Design overrides, check the component's
+  supported props, semantic `classNames` and theme tokens first. Avoid selectors
+  that depend on internal markup or generated class names.
 - **Hooks** — give each new hook in a `hooks/` directory its own kebab-case
   folder with an `index.ts` entry point, for example `hooks/use-clipboard-commands/index.ts`.
   Put its tests in that folder's `tests/` directory. Follow the neighboring hooks

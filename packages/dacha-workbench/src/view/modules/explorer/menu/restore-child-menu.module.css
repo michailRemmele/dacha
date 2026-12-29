@@ -1,0 +1,6 @@
+.childName {
+  display: block;
+  max-width: min(320px, 35vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

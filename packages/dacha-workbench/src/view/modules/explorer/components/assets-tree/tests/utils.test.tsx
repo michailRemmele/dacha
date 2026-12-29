@@ -14,11 +14,9 @@ jest.mock('../../../../../components', () => ({
 
 jest.mock('@gravity-ui/icons', () => ({
   FileCode: (): ReactElement => <span>file-icon</span>,
+  Folder: (): ReactElement => <span>folder-icon</span>,
+  FolderOpen: (): ReactElement => <span>open-folder-icon</span>,
   Star: (): ReactElement => <span>star-icon</span>,
-}));
-
-jest.mock('../../tree/render-folder-icon', () => ({
-  renderFolderIcon: (): ReactElement => <span>folder-icon</span>,
 }));
 
 import type { ExplorerDataNode } from '../../../../../../types/tree-node';
@@ -63,6 +61,9 @@ describe('parseAssets', () => {
         class: class Item {},
       },
     ]);
+    expect(nodes[0].assetKind).toBeUndefined();
+    expect(nodes[1].assetKind).toBe('item');
+
     const icons = nodes.map((node) => node.children?.[0].icon as ReactElement);
     const { container } = render(
       <>

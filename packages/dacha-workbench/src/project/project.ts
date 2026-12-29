@@ -8,7 +8,7 @@ import type {
   GlobalOption,
 } from 'dacha';
 
-import { getTemplateResolver } from '../utils/get-template-resolver';
+import type { ProjectSchemas } from '../schema/project-schemas';
 import {
   resolveFields,
   type FieldOwner,
@@ -20,17 +20,14 @@ import { Collection } from './collections/collection';
 
 import type { RemovedChild } from './actors/overrides';
 import type { ActorContext, ActorRef } from './actors/identity';
-import {
-  findHierarchy,
-  requireHierarchy,
-  type ActorHierarchy,
-} from './actors/hierarchy';
+import type { ActorHierarchy, HierarchyResolver } from './actors/hierarchy';
 import type { ExplorerRef } from './selection/references';
 import {
   resolveSources,
   planTransfer,
   type TransferAction,
 } from './selection/transfer';
+import { resolveTemplateSource } from './selection/create-template';
 import { planRemoval, type RemovalPreview } from './selection/removal';
 
 /**
@@ -59,7 +56,14 @@ export class Project {
     (group) => group.name,
   );
 
-  constructor(readonly game: Published<GameDefinition>) {}
+  constructor(
+    readonly game: Published<GameDefinition>,
+    readonly schemas: ProjectSchemas,
+  ) {}
+
+  get resolver(): HierarchyResolver {
+    return this.schemas.getResolver(this.game.templates);
+  }
 
   get startSceneId(): string | null {
     return this.game.startSceneId;
@@ -67,25 +71,32 @@ export class Project {
 
   /** Returns the visible tree, or undefined if the scene or template is gone. */
   findActors(context: ActorContext): ActorHierarchy | undefined {
-    return findHierarchy(this.game, context);
+    if (context.kind === 'scene') {
+      const scene = this.scenes.find(context.id);
+      return scene && this.resolver.resolveScene(scene);
+    }
+
+    return this.resolver.findDefinition(context.id);
   }
 
   /** Returns the visible tree. Throws if the scene or template is missing. */
   actors(context: ActorContext): ActorHierarchy {
-    return requireHierarchy(this.game, context);
+    const tree = this.findActors(context);
+    if (!tree) {
+      throw new Error('Missing ' + context.kind + ' ' + context.id);
+    }
+
+    return tree;
   }
 
   /** Resolve a temporary instance without inserting it into a scene. */
   resolveInstance(templateId: string, id: string): ResolvedActorDefinition {
-    return getTemplateResolver(this.templates.all).resolveInstance(
-      templateId,
-      id,
-    );
+    return this.resolver.templates.resolveInstance(templateId, id);
   }
 
   /** Effective fields and local authorship in this revision, if the owner still exists. */
   findFields(owner: FieldOwner): FieldSnapshot | undefined {
-    const source = resolveFields(this.game, owner);
+    const source = resolveFields(this, owner);
     if (!source) {
       return;
     }
@@ -102,6 +113,11 @@ export class Project {
 
   getRemovedComponents({ context, id }: ActorRef): string[] {
     return [...this.actors(context).get(id).removedComponents];
+  }
+
+  /** Whether the selection is one local scene actor that can become a linked instance. */
+  canCreateTemplateFrom(selection: readonly ExplorerRef[]): boolean {
+    return !!resolveTemplateSource(this, selection);
   }
 
   canTransfer(

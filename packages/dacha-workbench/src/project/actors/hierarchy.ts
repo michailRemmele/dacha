@@ -1,14 +1,13 @@
+import { TemplateResolver } from 'dacha';
 import type {
-  GameDefinition,
   SceneDefinition,
   ActorDefinition,
   ResolvedActorDefinition,
   TemplateDefinition,
-  TemplateResolver,
+  ReferenceWalker,
 } from 'dacha';
 
 import type { Published } from '../types';
-import { getTemplateResolver } from '../../utils/get-template-resolver';
 import { freezeTree } from '../../store/changes';
 
 import {
@@ -89,7 +88,7 @@ export class ActorHierarchy {
     readonly roots: Published<ResolvedActorDefinition[]>,
     sources: Published<ActorDefinition[]>,
     path: string[],
-    private readonly templates: Published<TemplateDefinition[]>,
+    private readonly resolver: HierarchyResolver,
   ) {
     freezeTree(roots);
 
@@ -123,7 +122,7 @@ export class ActorHierarchy {
       return;
     }
 
-    const base = findDefinition(source.templateId, this.templates);
+    const base = this.resolver.findDefinition(source.templateId);
     if (!base) {
       throw new Error('Missing template ' + source.templateId);
     }
@@ -238,99 +237,62 @@ export class ActorHierarchy {
   }
 }
 
-const sceneHierarchies = new WeakMap<
-  Published<SceneDefinition['actors']>,
-  WeakMap<TemplateResolver, ActorHierarchy>
->();
-
-const templateHierarchies = new WeakMap<
-  TemplateResolver,
-  Map<string, ActorHierarchy>
->();
-
 /**
- * Resolves a scene's instances and reuses the hierarchy across snapshots
- * while the scene ID, actor list and template resolver stay the same.
+ * Reuse bindings while the template definitions and schemas stay the same.
+ * Only a change to a scene's actor list or ID invalidates its own tree.
  */
-export function resolveScene(
-  scene: Published<SceneDefinition>,
-  templates?: Published<TemplateDefinition[]>,
-): ActorHierarchy {
-  const resolver = getTemplateResolver(templates);
-  let entries = sceneHierarchies.get(scene.actors);
-  if (!entries) {
-    entries = new WeakMap();
-    sceneHierarchies.set(scene.actors, entries);
-  }
+export class HierarchyResolver {
+  readonly templates: TemplateResolver;
+  private readonly scenes = new WeakMap<
+    Published<SceneDefinition['actors']>,
+    ActorHierarchy
+  >();
+  private readonly definitions = new Map<string, ActorHierarchy>();
 
-  let tree = entries.get(resolver);
-  if (tree?.context.id !== scene.id) {
-    tree = new ActorHierarchy(
-      { kind: 'scene', id: scene.id },
-      resolver.resolveActors(scene.actors as SceneDefinition['actors']),
-      scene.actors,
-      ['scenes', 'id:' + scene.id, 'actors'],
-      templates ?? [],
+  constructor(
+    private readonly sources: Published<TemplateDefinition[]>,
+    walker: ReferenceWalker,
+  ) {
+    this.templates = new TemplateResolver(
+      sources as TemplateDefinition[],
+      walker,
     );
-    entries.set(resolver, tree);
   }
 
-  return tree;
-}
-
-function findDefinition(
-  id: string,
-  templates: Published<TemplateDefinition[]>,
-): ActorHierarchy | undefined {
-  const resolver = getTemplateResolver(templates);
-  let entries = templateHierarchies.get(resolver);
-  if (!entries) {
-    entries = new Map();
-    templateHierarchies.set(resolver, entries);
-  }
-
-  let tree = entries.get(id);
-  if (!tree) {
-    const source = templates.find((item) => item.id === id);
-    if (!source) {
-      return;
+  resolveScene(scene: Published<SceneDefinition>): ActorHierarchy {
+    let tree = this.scenes.get(scene.actors);
+    if (tree?.context.id !== scene.id) {
+      tree = new ActorHierarchy(
+        { kind: 'scene', id: scene.id },
+        this.templates.resolveActors(scene.actors as SceneDefinition['actors']),
+        scene.actors,
+        ['scenes', 'id:' + scene.id, 'actors'],
+        this,
+      );
+      this.scenes.set(scene.actors, tree);
     }
 
-    tree = new ActorHierarchy(
-      { kind: 'template', id },
-      [resolver.resolveTemplate(id)],
-      [source],
-      ['templates'],
-      templates,
-    );
-    entries.set(id, tree);
+    return tree;
   }
 
-  return tree;
-}
+  findDefinition(id: string): ActorHierarchy | undefined {
+    let tree = this.definitions.get(id);
+    if (!tree) {
+      const source = this.sources.find((item) => item.id === id);
+      if (!source) {
+        return;
+      }
 
-/** Use for references whose scene or template may have been deleted. */
-export function findHierarchy(
-  game: Published<GameDefinition>,
-  context: ActorContext,
-): ActorHierarchy | undefined {
-  if (context.kind === 'scene') {
-    const scene = game.scenes?.find((item) => item.id === context.id);
-    return scene && resolveScene(scene, game.templates);
+      tree = new ActorHierarchy(
+        { kind: 'template', id },
+        [this.templates.resolveTemplate(id)],
+        [source],
+        ['templates'],
+        this,
+      );
+      this.definitions.set(id, tree);
+    }
+
+    return tree;
   }
-
-  return findDefinition(context.id, game.templates);
-}
-
-/** Use when the operation must fail if its scene or template no longer exists. */
-export function requireHierarchy(
-  game: Published<GameDefinition>,
-  context: ActorContext,
-): ActorHierarchy {
-  const hierarchy = findHierarchy(game, context);
-  if (!hierarchy) {
-    throw new Error('Missing ' + context.kind + ' ' + context.id);
-  }
-
-  return hierarchy;
 }

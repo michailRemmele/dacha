@@ -1,11 +1,17 @@
-import { DefineComponent, ReferenceWalker } from 'dacha';
-import type { ActorDefinition, SceneDefinition } from 'dacha';
+import { DefineComponent } from 'dacha';
+import type {
+  ActorDefinition,
+  InlineActorDefinition,
+  SceneDefinition,
+} from 'dacha';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
 import type { ProjectDraft } from '../../project';
 import type { Published } from '../../project/types';
+import { createTestSchemas } from './create-test-schemas';
 import { createTestEditor } from './create-test-editor';
 import { expectHistoryRoundTrip } from './expect-history';
+import { actor, from, instance, to } from './hierarchy-fixture';
 
 @DefineComponent({
   name: 'Wire',
@@ -18,12 +24,12 @@ import { expectHistoryRoundTrip } from './expect-history';
 })
 class Wire {}
 
-const context = { walker: new ReferenceWalker([Wire]) };
+const projectSchemas = createTestSchemas({ Wire });
 
 const wired = (
   id: string,
   config: Record<string, unknown>,
-): ActorDefinition => ({
+): InlineActorDefinition => ({
   id,
   name: id,
   children: [],
@@ -48,14 +54,13 @@ const wire = (actor: Published<ActorDefinition>): Record<string, unknown> =>
   actor.components?.[0].config ?? {};
 
 const copyActors = (ids: string[]): Published<ActorDefinition>[] => {
-  const editor = createTestEditor(project);
+  const editor = createTestEditor(project, projectSchemas);
   const level = { kind: 'scene', id: 'level' } as const;
   editor.execute((draft) =>
     draft.transfer(
       'copy',
       ids.map((id) => ({ kind: 'actor', ref: { context: level, id } })),
       level,
-      context.walker,
     ),
   );
   return editor.getSnapshot().scenes.get(level.id).actors.slice(2);
@@ -83,10 +88,13 @@ describe('scenes copy', () => {
       { name: 'Wire', config: { doors } },
     ];
 
-    const editor = createTestEditor({
-      scenes: [scene],
-      templates: fixture.templates,
-    });
+    const editor = createTestEditor(
+      {
+        scenes: [scene],
+        templates: fixture.templates,
+      },
+      projectSchemas,
+    );
     const village = { kind: 'scene', id: scene.id } as const;
     const before = editor.getSnapshot();
     const copyHouse = jest.fn((draft: ProjectDraft) =>
@@ -94,7 +102,6 @@ describe('scenes copy', () => {
         'copy',
         [{ kind: 'actor', ref: { context: village, id: 'house-1' } }],
         village,
-        context.walker,
       ),
     );
 
@@ -138,7 +145,7 @@ test('one copy allocates independent IDs for identical branches in two scenes', 
         ? []
         : [wired('lever', { door: 'door' }), wired('door', { door: 'lever' })],
   }));
-  const editor = createTestEditor({ templates: [], scenes });
+  const editor = createTestEditor({ templates: [], scenes }, projectSchemas);
   const target = { kind: 'scene', id: 'c' } as const;
   const refs = ['a', 'b'].flatMap((scene) =>
     ['lever', 'door'].map(
@@ -150,9 +157,7 @@ test('one copy allocates independent IDs for identical branches in two scenes', 
     ),
   );
 
-  editor.execute((draft) =>
-    draft.transfer('copy', refs, target, context.walker),
-  );
+  editor.execute((draft) => draft.transfer('copy', refs, target));
   const copies = editor.getSnapshot().actors(target).roots;
   expect(new Set(copies.map((c) => c.id)).size).toBe(4);
   for (const i of [0, 1, 2, 3]) {
@@ -185,15 +190,16 @@ test('copying a definition preserves local IDs, copying a branch renews them in 
       doors: ['tree', 'tree/tree', 'tree/tree/nested', 'outside/tree'],
     }),
   );
-  const editor = createTestEditor({ templates: [tree], scenes: [] });
+  const editor = createTestEditor(
+    { templates: [tree], scenes: [] },
+    projectSchemas,
+  );
   const target = { kind: 'template', id: 'tree' } as const;
   const source = {
     kind: 'actor',
     ref: { context: target, id: 'tree/tree' },
   } as const;
-  editor.execute((draft) =>
-    draft.transfer('copy', [source], target, context.walker),
-  );
+  editor.execute((draft) => draft.transfer('copy', [source], target));
   const copy = editor.getSnapshot().actors(target).roots[0].children[1];
   expect(copy.id).not.toBe('tree/tree');
   expect(copy.components[0].config.doors).toEqual([
@@ -203,10 +209,57 @@ test('copying a definition preserves local IDs, copying a branch renews them in 
     'outside/tree',
   ]);
   editor.undo();
-  editor.execute((draft) =>
-    draft.transfer('copy', [target], undefined, context.walker),
-  );
+  editor.execute((draft) => draft.transfer('copy', [target], undefined));
   const cloned = editor.getSnapshot().templates.all[1];
   expect(cloned.children?.[0].id).toBe('tree');
   expect(cloned.components?.[0].config.door).toBe(cloned.id + '/tree');
+  const placed = editor.getSnapshot().resolveInstance(cloned.id, 'placed');
+  expect(placed.components[0].config.door).toBe('placed/tree');
+  expect(placed.children[0].components[0].config.doors).toEqual([
+    'placed',
+    'placed/tree',
+    'placed/tree/nested',
+    'outside/tree',
+  ]);
+});
+
+test('copying across scenes clears external links and preserves links to hidden children', () => {
+  const host = instance('host', 'base', {
+    '': {
+      components: {
+        Wire: {
+          door: 'outside',
+          doors: ['host', 'outside', 'host/lamp', 'bulb'],
+        },
+      },
+    },
+    lamp: { removed: true, addedChildren: [wired('bulb', {})] },
+  });
+  const editor = createTestEditor(
+    {
+      templates: [
+        {
+          ...wired('base', {}),
+          children: [wired('lamp', {})],
+        },
+      ],
+      scenes: [
+        { id: from.id, name: 'From', actors: [host, wired('outside', {})] },
+        { id: to.id, name: 'To', actors: [] },
+      ],
+    },
+    projectSchemas,
+  );
+
+  editor.execute((draft) => draft.transfer('copy', [actor(from, 'host')], to));
+  const [copy] = editor.getSnapshot().actors(to).roots;
+  const lamp = copy.id + '/lamp';
+  editor.execute((draft) => draft.actors(to).restore(copy.id, [lamp]));
+
+  const [bulb] = editor.getSnapshot().actors(to).get(lamp).actor.children;
+  expect(bulb.id).not.toBe('bulb');
+  expect(copy.components.find((c) => c.name === 'Wire')?.config).toEqual({
+    door: '',
+    doors: [copy.id, lamp, bulb.id],
+  });
 });

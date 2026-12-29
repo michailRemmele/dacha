@@ -73,7 +73,7 @@ export const useSceneOptions = (): ReferenceOptions => {
 
 export const useActorOptions = (context?: ActorContext): ReferenceOptions => {
   const hierarchy = useProject((project) =>
-    context?.kind === 'scene' ? project.findActors(context) : undefined,
+    context ? project.findActors(context) : undefined,
   );
   return useMemo(
     () =>

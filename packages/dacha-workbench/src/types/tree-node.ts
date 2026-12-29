@@ -9,14 +9,14 @@ export interface ItemNode<T> extends DataNode {
   'data-testid'?: string;
 }
 
-export type ExplorerDataNode = ItemNode<ExplorerRef>;
+export type ExplorerSection = 'scenes' | 'templates' | 'assets';
+
+export interface ExplorerDataNode extends ItemNode<ExplorerRef> {
+  /** Only asset folders with a registered schema offer Add Asset. */
+  assetKind?: string;
+}
 
 export type TreeMenuItems = NonNullable<MenuProps['items']>;
-
-export type GetMenuItemsFn<T = ExplorerRef> = (
-  node: ItemNode<T> | undefined,
-  selection: T[],
-) => TreeMenuItems;
 
 export type SelectFn<T extends DataNode = DataNode> = Required<
   TreeProps<T>

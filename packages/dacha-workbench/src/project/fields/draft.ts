@@ -1,4 +1,5 @@
-import type { Field, GameDefinition } from 'dacha';
+import type { Field } from 'dacha';
+import type { Project } from '../project';
 import isEqual from 'lodash.isequal';
 import { checkDependency } from '../../schema/check-dependency';
 import { resolveFieldInitialValue } from '../../schema/initial-state';
@@ -49,11 +50,12 @@ function validateDependencies(schema: Field[]): void {
 /** Reads resolve the current draft. Removing a local value may reveal a base value. */
 export const createFieldDraft = (
   draft: Draft,
+  readProject: () => Project,
   owner: FieldOwner,
   schema: Field[],
 ): FieldDraft => {
   return bindDraft(draft.guard, schema, () => {
-    const source = resolveFields(draft.get([]) as GameDefinition, owner);
+    const source = resolveFields(readProject(), owner);
     if (!source) {
       throw new Error('Missing field owner');
     }

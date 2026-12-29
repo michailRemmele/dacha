@@ -1,7 +1,7 @@
 import { useMemo, FC } from 'react';
 
 import { useProject } from '../../../../hooks';
-import { Tree } from '../tree';
+import { ExplorerTree } from '../explorer-tree';
 
 import { parseTemplates } from './utils';
 
@@ -12,5 +12,5 @@ export const TemplatesTree: FC = () => {
   );
   const treeData = useMemo(() => parseTemplates(project), [project]);
 
-  return <Tree treeData={treeData} section="templates" draggable />;
+  return <ExplorerTree treeData={treeData} section="templates" draggable />;
 };

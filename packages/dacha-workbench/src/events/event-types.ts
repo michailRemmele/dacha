@@ -27,5 +27,3 @@ export const SelectEntities = 'SelectEntities'
 export const SelectEntitiesChange = 'SelectEntitiesChange'
 
 export const ProjectSaved = 'ProjectSaved'
-
-export const ExtensionUpdated = 'ExtensionUpdated'

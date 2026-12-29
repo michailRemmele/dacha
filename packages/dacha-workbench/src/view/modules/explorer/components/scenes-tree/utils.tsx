@@ -1,7 +1,7 @@
 import { Boxes3 } from '@gravity-ui/icons';
 
 import type { Project } from '../../../../../project';
-import { parseActor } from '../tree/parse-actor';
+import { parseActor } from '../explorer-tree/parse-actor';
 import type { ExplorerDataNode } from '../../../../../types/tree-node';
 import { getRefKey } from '../../../../../project/selection/references';
 import { Icon } from '../../../../components';

@@ -1,4 +1,5 @@
-import type { ReferenceWalker, SceneDefinition } from 'dacha';
+import type { SceneDefinition } from 'dacha';
+import type { Project } from '../project';
 import type { Draft } from '../../store/store';
 import { getUniqueName } from '../../utils/get-unique-name';
 import { uuid } from '../../utils/uuid';
@@ -10,7 +11,10 @@ import { DraftEntities } from './draft-entities';
  * mapping from original actor IDs to copies.
  */
 export class DraftScenes extends DraftEntities<SceneDefinition> {
-  constructor(changes: Draft) {
+  constructor(
+    changes: Draft,
+    private readProject: () => Project,
+  ) {
     super(changes, 'scenes');
   }
 
@@ -29,15 +33,19 @@ export class DraftScenes extends DraftEntities<SceneDefinition> {
     super.remove(id);
   }
 
-  copy(ids: readonly string[], walker: ReferenceWalker): string[] {
+  copy(ids: readonly string[]): string[] {
     return this.changes.guard(() => {
+      const { walker } = this.readProject().schemas;
       const { copies, ids: sceneIds } = allocateCopies<SceneDefinition>(
         ids.map((id) => this.get(id)),
         this.all,
       );
-      const actorIds = copies.map((scene) => renewActorIds(scene.actors));
-      return copies.map((scene, index) => {
-        remapActorReferences(walker, scene.actors, actorIds[index], sceneIds);
+
+      return copies.map((scene) => {
+        const actorIds = renewActorIds(scene.actors);
+        remapActorReferences(walker, scene.actors, actorIds, {
+          scenes: sceneIds,
+        });
         return this.append(scene);
       });
     });

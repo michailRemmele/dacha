@@ -64,6 +64,7 @@ export class DraftComponents {
       if (!binding.removedComponents.includes(name)) {
         throw new Error('Cannot restore ' + name);
       }
+
       const { owner } = binding;
       const path = owner.savedPath.concat(
         'overrides',
@@ -74,13 +75,6 @@ export class DraftComponents {
         path,
         (this.draft.get(path) as string[]).filter((item) => item !== name),
       );
-      if (
-        !this.resolve().actor.components.some(
-          (component) => component.name === name,
-        )
-      ) {
-        throw new Error('Missing component ' + name);
-      }
     });
   }
 }

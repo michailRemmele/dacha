@@ -4,7 +4,7 @@ import { EngineContext, EntitySelectionContext } from '../../../../providers';
 import { useProject, useEditor } from '../../../../hooks';
 import { EventType } from '../../../../../events';
 import type { SelectSceneEvent } from '../../../../../events';
-import { Tree } from '../tree';
+import { ExplorerTree } from '../explorer-tree';
 import { getSavedSelectedSceneId } from '../../../../../utils/get-saved-selected-scene-id';
 
 import { parseScenes } from './utils';
@@ -54,7 +54,7 @@ export const ScenesTree: FC<ScenesTreeProps> = ({ className }) => {
   );
 
   return (
-    <Tree
+    <ExplorerTree
       className={className}
       treeData={treeData}
       section="scenes"

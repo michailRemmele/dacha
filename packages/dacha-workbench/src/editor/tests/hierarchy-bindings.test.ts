@@ -11,7 +11,6 @@ import {
   template,
   to,
   torch,
-  walker,
 } from './hierarchy-fixture';
 
 test('a local addition starts its own scope below an inherited target', () => {
@@ -169,7 +168,7 @@ test('a hidden branch changes only its current parent until the base drops it', 
   expect(tree().find('v/hidden')).toBeUndefined();
 
   editor.execute((draft) =>
-    draft.transfer('drop', [branch], actor(context, 'base/right'), walker),
+    draft.transfer('drop', [branch], actor(context, 'base/right')),
   );
   expect(tree().get('v/left').removedChildren).toEqual([]);
   expect(tree().get('v/left').status).toBe('linked');
@@ -184,6 +183,25 @@ test('a hidden branch changes only its current parent until the base drops it', 
 
   editor.undo();
   expect(tree().get('v/right').status).toBe('modified');
+});
+
+test('scene edits reuse other trees while a template edit refreshes its instances', () => {
+  const editor = createTestEditor(data);
+  const base = template('torch');
+  const before = editor.getSnapshot();
+  const scene = before.actors(to);
+  const definition = before.actors(base);
+
+  editor.execute((draft) => draft.actors(from).rename('leaf', 'New leaf'));
+  const renamed = editor.getSnapshot();
+  expect(renamed.actors(to)).toBe(scene);
+  expect(renamed.actors(base)).toBe(definition);
+
+  editor.execute((draft) => draft.actors(base).rename('torch/torch', 'Flame'));
+  const edited = editor.getSnapshot();
+  expect(edited.actors(to).get('host/torch').actor.name).toBe('Flame');
+  expect(edited.actors(base).get('torch/torch').actor.name).toBe('Flame');
+  expect(scene.get('host/torch').actor.name).toBe('Actor');
 });
 
 test('a draft lookup sees edits while an earlier binding keeps its values', () => {

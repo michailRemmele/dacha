@@ -26,6 +26,30 @@ In Explorer, open **Templates** and click **Add New Template**. Name it
 **House** in Inspector and add components. To give the house a door,
 right-click **House** and choose **Add child**.
 
+### From a scene actor
+
+If you already built the house in **Scenes**, right-click the local actor and
+choose **Create template from actor**. The house becomes a linked instance
+and stays in place. You can also use this command on a child you added to
+an instance.
+
+Workbench updates actor references in the scene. Check any references to
+child actors you hardcoded in scripts or text fields.
+
+### Actor references
+
+In the house template, set a switch's
+[actor field](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors)
+to the door. Each switch opens the door in its own house, even when you
+create the house with `templates.spawn()`.
+
+You can choose any actor in the template, including actors inside nested
+instances. Set references to actors outside the house on individual instances.
+
+When you create a template from a scene actor, the original instance keeps
+external references as overrides. For behaviors, the override covers the
+entire behavior list.
+
 ## Placing instances
 
 Select the template tool in the toolbar, pick a template, then click in the viewport.
@@ -42,6 +66,9 @@ Select the template tool in the toolbar, pick a template, then click in the view
 
 **Snap to Grid** aligns instances by their bounds so tiles meet edge to edge.
 **Nesting** places the new instance under the selected actor.
+
+In **Scenes**, right-click a scene or an actor and choose **Add template instance**.
+Pick a template or variant to place it at `(0, 0)` relative to the parent.
 
 Select a house in the scene. In Inspector, click the arrow beside **Template**
 to open the template it came from.
@@ -63,6 +90,13 @@ place either kind of house in the scene. Changes to the roof on **House**
 apply to both.
 
 Click the arrow beside **Base template** on **Lit house** to open **House**.
+
+## Nesting a template
+
+In **Templates**, right-click a template, a variant or a child and choose
+**Add template instance**. You can search by name or drag a template
+directly onto its new parent. Workbench excludes templates that would
+create a cycle.
 
 ## Finding local changes
 

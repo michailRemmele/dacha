@@ -2,13 +2,13 @@ import type { MouseEventHandler, RefObject } from 'react';
 import type { TreeProps } from 'antd';
 
 import type { ItemNode } from '../../../types/tree-node';
-import type { MenuAnchor } from '../context-menu';
+import type { MenuAnchor } from '../context-popup';
 
-export type TreeMenuHandler<T> = (
+export type TreeMenuHandler<T, Result = void> = (
   node: ItemNode<T> | undefined,
   selection: T[],
   anchor: MenuAnchor,
-) => void;
+) => Result;
 
 export interface TreeSelectionProps<T> {
   onContextMenu?: TreeMenuHandler<T>;

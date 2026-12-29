@@ -1,5 +1,6 @@
 import { DEFAULT_TRANSFORM } from '../../contrib/components/transform/defaults';
 import { Transform } from '../../contrib/components/transform';
+import type { ReferenceWalker, ReferenceVisitor } from '../reference';
 import type {
   ActorDefinition,
   ActorOverride,
@@ -46,30 +47,35 @@ const resolveComponents = (
   override?: ActorOverride,
 ): ComponentConfig[] => {
   const components = new Map(source.map(({ name, config }) => [name, config]));
+
   for (const name of override?.removedComponents ?? []) {
     if (name === Transform.componentName) {
       throw new Error(`Cannot remove ${Transform.componentName}`);
     }
     components.delete(name);
   }
+
   for (const [name, fields] of Object.entries(override?.components ?? {})) {
     const inherited = components.get(name);
     if (inherited) {
-      components.set(name, { ...inherited, ...fields });
+      components.set(name, { ...inherited, ...structuredClone(fields) });
     }
   }
+
   for (const { name, config } of override?.addedComponents ?? []) {
     components.delete(name);
-    components.set(name, config);
+    components.set(name, structuredClone(config));
   }
+
   const transform = components.get(Transform.componentName);
   components.set(Transform.componentName, {
-    ...DEFAULT_TRANSFORM,
+    ...structuredClone(DEFAULT_TRANSFORM),
     ...transform,
   });
+
   return Array.from(components, ([name, config]) => ({
     name,
-    config: structuredClone(config),
+    config,
   }));
 };
 
@@ -83,7 +89,10 @@ export class TemplateResolver {
   private readonly sources = new Map<string, TemplateDefinition>();
   private readonly compiled = new Map<string, ResolvedActorDefinition>();
 
-  constructor(templates: readonly TemplateDefinition[]) {
+  constructor(
+    templates: readonly TemplateDefinition[],
+    private readonly walker?: ReferenceWalker,
+  ) {
     for (const source of structuredClone(templates)) {
       if (this.sources.has(source.id)) {
         throw new Error(`Duplicate template ID "${source.id}"`);
@@ -184,44 +193,73 @@ export class TemplateResolver {
    */
   private expand(
     actor: ActorDefinition,
-    id: string,
+    instanceId: string,
     scopeId?: string,
   ): ResolvedActorDefinition {
-    if (actor.templateId === undefined) {
+    const { templateId } = actor;
+    if (templateId === undefined) {
       return {
-        id,
+        id: instanceId,
         name: actor.name,
-        components: resolveComponents(actor.components),
+        components: resolveComponents(structuredClone(actor.components)),
         children: actor.children.map((child) =>
           this.resolveActor(child, scopeId),
         ),
       };
     }
-    this.requireSource(actor.templateId, actor.id);
-    const base = this.compiled.get(actor.templateId)!;
+
+    this.requireSource(templateId, actor.id);
+    const base = this.compiled.get(templateId)!;
+
+    const mapActorReference: ReferenceVisitor = ({ type, id }) => {
+      if (type !== 'actor') {
+        return;
+      }
+
+      if (id === templateId) {
+        return instanceId;
+      }
+
+      if (id.startsWith(templateId + '/')) {
+        return instanceId + id.slice(templateId.length);
+      }
+    };
+
     // Cached IDs start with the template root ID. The root itself has an empty key.
     const getOverridePath = (node: ResolvedActorDefinition): string =>
-      node.id.slice(base.id.length + 1);
-    const apply = (node: ResolvedActorDefinition): ResolvedActorDefinition => {
+      node.id.slice(templateId.length + 1);
+
+    const resolveInheritedActor = (
+      node: ResolvedActorDefinition,
+    ): ResolvedActorDefinition => {
       const path = getOverridePath(node);
       const override = getOverride(actor.overrides, path);
+
+      // Local overrides already refer to actors in the enclosing template or scene.
+      const inherited = structuredClone(node.components);
+      this.walker?.visitComponents(inherited, mapActorReference);
+      const components = resolveComponents(inherited, override);
+
       const children = node.children
         .filter(
           (child) =>
             !getOverride(actor.overrides, getOverridePath(child))?.removed,
         )
-        .map(apply);
+        .map(resolveInheritedActor);
+
       for (const added of override?.addedChildren ?? []) {
         children.push(this.resolveActor(added, scopeId));
       }
+
       return {
         ...node,
-        id: path ? `${id}/${path}` : id,
+        id: path ? `${instanceId}/${path}` : instanceId,
         name: override?.name ?? node.name,
-        components: resolveComponents(node.components, override),
+        components,
         children,
       };
     };
-    return { ...apply(base), name: actor.name, templateId: actor.templateId };
+
+    return { ...resolveInheritedActor(base), name: actor.name, templateId };
   }
 }

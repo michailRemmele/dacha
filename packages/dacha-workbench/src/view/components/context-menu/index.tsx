@@ -1,74 +1,41 @@
-import { createPortal } from 'react-dom';
-import { Dropdown, type MenuProps } from 'antd';
-import { useCallback, type FC } from 'react';
+import type { FC } from 'react';
+import type { MenuProps } from 'antd';
+
+import { ContextPopup, type MenuAnchor } from '../context-popup';
 
 import * as styles from './context-menu.module.css';
 
-export interface MenuAnchor {
-  x: number;
-  y: number;
-  returnFocus: () => void;
-}
-
-interface ContextMenuProps extends MenuAnchor {
+interface ContextMenuProps {
+  anchor: MenuAnchor;
   items: MenuProps['items'];
   onClose: () => void;
 }
 
 export const ContextMenu: FC<ContextMenuProps> = ({
-  x,
-  y,
+  anchor,
   items,
   onClose,
-  returnFocus,
 }) => {
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) {
-        onClose();
-      }
-    },
-    [onClose],
-  );
-
-  const closeAndFocus = useCallback(() => {
+  const closeAndFocus = (): void => {
     onClose();
-    returnFocus();
-  }, [onClose, returnFocus]);
+    anchor.returnFocus();
+  };
 
-  const handleKeyDown = useCallback<NonNullable<MenuProps['onKeyDown']>>(
-    (event) => {
-      if (event.key === 'Escape') {
-        closeAndFocus();
-      }
-    },
-    [closeAndFocus],
-  );
-
-  return createPortal(
-    <Dropdown
-      open
+  return (
+    <ContextPopup
+      anchor={anchor}
       autoFocus
-      trigger={['click']}
-      onOpenChange={handleOpenChange}
+      onClose={onClose}
       menu={{
         items,
         onClick: closeAndFocus,
-        onKeyDown: handleKeyDown,
+        onKeyDown: (event) => {
+          if (event.key === 'Escape') {
+            closeAndFocus();
+          }
+        },
         rootClassName: styles.menu,
       }}
-    >
-      <span
-        style={{
-          position: 'fixed',
-          left: x,
-          top: y,
-          width: 1,
-          height: 1,
-          pointerEvents: 'none',
-        }}
-      />
-    </Dropdown>,
-    document.body,
+    />
   );
 };

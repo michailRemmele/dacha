@@ -5,27 +5,25 @@ import type { RemovalPreview } from '../../../../../project';
 import { getRefKey } from '../../../../../project/selection/references';
 import type {
   ExplorerDataNode,
-  GetMenuItemsFn,
+  ExplorerSection,
 } from '../../../../../types/tree-node';
 import { EventType } from '../../../../../events';
 import { useEditor } from '../../../../hooks';
 import { EngineContext, InspectedEntityContext } from '../../../../providers';
 import { Tree as BaseTree, useTreeKeys } from '../../../../components';
 
-import { useExplorerActions, type Section } from './use-explorer-actions';
-import { useExplorerMenu } from './use-explorer-menu';
-import { RemovalConfirmation } from './removal-confirmation';
+import { useExplorerActions } from '../../hooks/use-explorer-actions';
+import { useExplorerMenu } from '../../hooks/use-explorer-menu';
+import { RemovalConfirmation } from '../removal-confirmation';
 
 interface TreeProps {
-  getContextMenuItems?: GetMenuItemsFn;
   className?: string;
   treeData: ExplorerDataNode[];
-  section: Section;
+  section: ExplorerSection;
   draggable?: boolean;
 }
 
-export const Tree: FC<TreeProps> = ({
-  getContextMenuItems,
+export const ExplorerTree: FC<TreeProps> = ({
   className,
   treeData,
   section,
@@ -42,9 +40,13 @@ export const Tree: FC<TreeProps> = ({
     `explorer.tab.${section}.expandedKeys`,
   );
 
-  const actions = useExplorerActions(section, inspected, setPending, expand);
-  const { selection, cutKeys, transfer } = actions;
-  const { menu, onContextMenu } = useExplorerMenu(actions, getContextMenuItems);
+  const { actions, selection, cutKeys, notifications } = useExplorerActions(
+    section,
+    inspected,
+    setPending,
+    expand,
+  );
+  const { menu, onContextMenu } = useExplorerMenu(actions);
 
   const allowDrop: AntTreeProps<ExplorerDataNode>['allowDrop'] = ({
     dragNode,
@@ -64,6 +66,7 @@ export const Tree: FC<TreeProps> = ({
 
   return (
     <>
+      {notifications}
       {menu}
       {pending?.counts && (
         <RemovalConfirmation
@@ -85,7 +88,7 @@ export const Tree: FC<TreeProps> = ({
           world.dispatchEvent(EventType.InspectEntity, { entity })
         }
         allowDrop={draggable ? allowDrop : undefined}
-        onDrop={(refs, target) => transfer('drop', refs, target)}
+        onDrop={(refs, target) => actions.transfer('drop', refs, target)}
         onClickOutside={() => {
           world.dispatchEvent(EventType.SelectEntities, { entities: [] });
           world.dispatchEvent(EventType.InspectEntity, { entity: undefined });

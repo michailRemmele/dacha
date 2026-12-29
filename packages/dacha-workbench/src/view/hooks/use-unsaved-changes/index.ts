@@ -18,7 +18,9 @@ export function useUnsavedChanges(): boolean {
     };
 
     window.addEventListener('beforeunload', handleUnload);
-    const unsubscribe = editor.subscribe(() => setUnsaved(true));
+    const unsubscribe = editor.subscribe(() => setUnsaved(true), {
+      gameOnly: true,
+    });
 
     return (): void => {
       unsubscribe();

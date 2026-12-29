@@ -10,7 +10,6 @@ import {
   plain,
   root,
   to,
-  walker,
 } from './hierarchy-fixture';
 
 test('moving an actor and editing it at its destination undo separately across two cycles', () => {
@@ -30,9 +29,7 @@ test('moving an actor and editing it at its destination undo separately across t
     name: 'Health',
   } as const;
 
-  editor.execute((draft) =>
-    draft.transfer('move', [root], actor(to, 'host'), walker),
-  );
+  editor.execute((draft) => draft.transfer('move', [root], actor(to, 'host')));
   const moved = editor.getSnapshot();
   expect(moved.actors(to).get('root').actor.name).toBe('Actor 2');
   expect(moved.findFields(health)?.values.points).toBe(0);
@@ -57,9 +54,7 @@ test('rejects a collision, missing source or inherited source as a group', () =>
 
     expect(project.canTransfer('move', [root, extra], target)).toBe(false);
     expect(() =>
-      editor.execute((draft) =>
-        draft.transfer('move', [root, extra], target, walker),
-      ),
+      editor.execute((draft) => draft.transfer('move', [root, extra], target)),
     ).toThrow();
     expect(editor.getSnapshot()).toBe(project);
   }
@@ -84,7 +79,7 @@ test('a drop moves local additions in selection order, preserves subtrees and ma
   );
 
   editor.execute((draft) => {
-    const changes = draft.transfer('drop', selection, target, walker);
+    const changes = draft.transfer('drop', selection, target);
 
     expect(changes).toEqual(
       ['root', 'leaf'].map((id) => ({

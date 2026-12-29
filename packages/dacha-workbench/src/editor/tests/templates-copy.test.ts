@@ -1,8 +1,9 @@
-import { DefineComponent, ReferenceWalker } from 'dacha';
+import { DefineComponent } from 'dacha';
 import type { TemplateDefinition } from 'dacha';
 
 import fixture from '../../../../../tests/fixtures/template-overrides.json';
 import type { Published } from '../../project/types';
+import { createTestSchemas } from './create-test-schemas';
 import { createTestEditor } from './create-test-editor';
 
 @DefineComponent({
@@ -11,7 +12,7 @@ import { createTestEditor } from './create-test-editor';
 })
 class Spawner {}
 
-const walker = new ReferenceWalker([Spawner]);
+const projectSchemas = createTestSchemas({ Spawner });
 
 const project = {
   templates: [
@@ -27,8 +28,8 @@ const project = {
 };
 
 const copy = (ids: string[]): Published<TemplateDefinition>[] => {
-  const editor = createTestEditor(project);
-  editor.execute((draft) => draft.templates.copy(ids, walker));
+  const editor = createTestEditor(project, projectSchemas);
+  editor.execute((draft) => draft.templates.copy(ids));
   return editor.getSnapshot().templates.all.slice(2);
 };
 
@@ -44,10 +45,8 @@ describe('templates copy', () => {
   });
 
   it('copies a variant and its base together while preserving relative override targets', () => {
-    const editor = createTestEditor(fixture);
-    editor.execute((draft) =>
-      draft.templates.copy(['lit-house', 'house'], walker),
-    );
+    const editor = createTestEditor(fixture, projectSchemas);
+    editor.execute((draft) => draft.templates.copy(['lit-house', 'house']));
     const [variant, base] = editor
       .getSnapshot()
       .templates.all.slice(fixture.templates.length);
