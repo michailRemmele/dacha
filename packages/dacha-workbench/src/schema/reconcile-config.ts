@@ -1,6 +1,6 @@
-import { visitDeclarations } from '../project/actors/declarations';
 import type {
   GameDefinition,
+  ActorDefinition,
   ComponentConfig,
   GlobalOption,
   SystemConfig,
@@ -9,6 +9,7 @@ import type {
   ScriptFieldKind,
 } from 'dacha';
 
+import { visitDeclarations } from '../project/actors/declarations';
 import type { WidgetSchema } from '../types/widget-schema';
 
 import { fillMissingFields, buildInitialState } from './initial-state';
@@ -44,6 +45,16 @@ const reconcileFields = (
     fixes.push({ path, value: filled });
   }
 
+  reconcileScripts(filled, fields, path, schemas, fixes);
+};
+
+const reconcileScripts = (
+  values: Record<string, unknown>,
+  fields: Field[],
+  path: string[],
+  schemas: ReconcileSchemas,
+  fixes: ReconcileFix[],
+): void => {
   fields.forEach((field) => {
     if (field.type !== 'script') {
       return;
@@ -69,7 +80,7 @@ const reconcileFields = (
     };
 
     if (field.multiple) {
-      const entries = filled[field.name];
+      const entries = values[field.name];
       if (!Array.isArray(entries)) {
         return;
       }
@@ -85,7 +96,7 @@ const reconcileFields = (
         ]);
       });
     } else {
-      reconcileEntry(filled[field.name] as ScriptEntry | null | undefined, [
+      reconcileEntry(values[field.name] as ScriptEntry | null | undefined, [
         ...path,
         field.name,
         'options',
@@ -218,14 +229,31 @@ export const reconcileConfig = (
   const components = (items: ComponentConfig[], path: string[]): void => {
     reconcileComponents(path, items, schemas, fixes);
   };
+
+  const reconcileOverrides = (actor: ActorDefinition, path: string[]): void => {
+    for (const [target, patch] of Object.entries(actor.overrides ?? {})) {
+      for (const [name, values] of Object.entries(patch?.components ?? {})) {
+        const fields = schemas.components[name]?.fields;
+        if (!fields) {
+          continue;
+        }
+
+        // Script options are complete even when the component override is partial.
+        const patchPath = path.concat('overrides', target, 'components', name);
+        reconcileScripts(values, fields, patchPath, schemas, fixes);
+      }
+    }
+  };
+
+  const visit = { actor: reconcileOverrides, components };
   for (const scene of game.scenes ?? []) {
     visitDeclarations(
       scene.actors ?? [],
       ['scenes', 'id:' + scene.id, 'actors'],
-      { components },
+      visit,
     );
   }
-  visitDeclarations(game.templates, ['templates'], { components });
+  visitDeclarations(game.templates, ['templates'], visit);
 
   reconcileSystems(game.systems, schemas, fixes);
 

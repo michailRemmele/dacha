@@ -40,7 +40,8 @@ Releases made before this file existed are recorded in the
   scene and its start setting.
 - Workbench fills missing schema defaults in components and children added
   to template instances, including saved overrides whose targets are gone.
-  Partial component overrides keep only their authored fields.
+- Workbench fills new script options with their defaults in overridden
+  behavior lists and other script fields. Other fields keep their inheritance.
 
 ### Added
 
