@@ -29,6 +29,7 @@ npm run build        # tsc -b (both packages) + webpack app build for the editor
 npm run clean        # remove all build output and incremental state
 npm test             # tsc -b (via pretest), then Jest in both packages
 npm run test:e2e     # build, pull screenshot baselines, run the Playwright suite
+npm run test:installed # pack both packages and test the installed CLI in a new game
 npm run lint         # eslint across the whole repo — there is no package-level lint
 npm run dev          # tsc -b --watch + the editor's dev server, together
 npm run pack:local   # build and produce installable .tgz archives in packs/
@@ -64,6 +65,24 @@ renames the section to the version being published.
 (`x.y.z-local.<timestamp>`) by rewriting `package.json` **inside the tarball**,
 never in the working tree — otherwise npm treats a reinstall of the same version as a
 no-op and the test project keeps the old code. Pass `--to <project>` to install into a project directly.
+
+**Installed packages.** Both modes of `npm run test:installed` create a game
+outside the workspace with `create-dacha`, install the two archives together,
+add a custom widget and build the game. They run the game's typecheck and check
+public declarations again with `--strict --skipLibCheck false`.
+
+- `npm run test:installed -- --no-editor` skips Electron packaging and launch.
+  Use this mode for a faster local check.
+- `npm run test:installed` also runs the full postinstall and opens the installed
+  CLI. The hidden Playwright suite in `packages/dacha-workbench/e2e/installed/`
+  checks the Inspector, save and reload with classic JSX followed by automatic JSX.
+  It needs no S3 access. The CI `installed` job runs this on macOS for every
+  pull request and manual workflow run.
+
+By default, both modes run `npm run pack:local -- --to <game>` to replace
+`packs/` and install the fresh archives. To reuse a saved pair, pass
+`npm run test:installed -- [--no-editor] <engine.tgz> <workbench.tgz>`.
+The runner prints the temporary game path and keeps the game on failure.
 
 **Documentation media.** The docs site's video is not in git — the clips are megabytes
 each and are replaced wholesale. Pages link to it through `MEDIA_BASE_URL` in

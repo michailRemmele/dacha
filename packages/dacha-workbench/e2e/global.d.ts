@@ -10,6 +10,7 @@ declare global {
       onUndo: (callback: () => void) => () => void;
       triggerUndo: () => void;
       triggerRedo: () => void;
+      triggerSave: () => void;
       openSettings: (type: string) => void;
       loadPersistentStorage: () => Record<string, unknown>;
     };

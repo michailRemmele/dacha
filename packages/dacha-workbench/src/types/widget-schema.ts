@@ -1,8 +1,9 @@
 import type { FC } from 'react';
-import type * as GravityIcons from '@gravity-ui/icons';
 import type { Field, SchemaSection } from 'dacha';
 
-export type IconName = keyof typeof GravityIcons;
+import type { IconName } from './icon-name';
+
+export type { IconName };
 
 export interface WidgetProps {
   fields: import('../project/fields').Fields;

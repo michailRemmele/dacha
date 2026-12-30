@@ -33,6 +33,12 @@ Releases made before this file existed are recorded in the
 - The animation editor clears the initial state when you delete it. Frames
   and transitions stay individually selectable when moved into a copied state.
 - The starter project's TypeScript configuration supports TSX widgets.
+- TypeScript 6 can check widget types in the starter game without extra UI
+  dependencies. Both packages use PixiJS 8.21.0 to avoid duplicate WebGPU
+  declarations.
+- Extensions can import `react/jsx-runtime` from the same React build as Workbench.
+- `useExtension()` now returns the loaded project modules alongside events
+  and translations.
 - Workbench keeps actor selection when you move a branch. Copy and move
   check the entire selection, including actors added under inherited parents.
   Template deletion skips dependencies inside branches it already removes.

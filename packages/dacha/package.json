@@ -27,7 +27,7 @@
     }
   },
   "dependencies": {
-    "pixi.js": "8.20.1"
+    "pixi.js": "8.21.0"
   },
   "devDependencies": {
     "typedoc": "^0.28.13"
