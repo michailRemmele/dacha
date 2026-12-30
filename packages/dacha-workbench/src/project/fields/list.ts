@@ -1,35 +1,52 @@
 import isEqual from 'lodash.isequal';
 
+import { FieldResolutionError } from './owner';
+
 export type ItemKey = string | number;
 
 export function requireList(value: unknown): unknown[] {
   if (!Array.isArray(value)) {
-    throw new Error('Expected list');
+    throw new FieldResolutionError('Expected list');
   }
   return value;
 }
 
 /** A resolver may clone an unchanged array when a sibling field changes. */
-export function resolveIndex(
+export const resolveIndex = (
   items: unknown[],
   key: ItemKey,
   snapshot: unknown,
-): number {
+  unique = false,
+): number => {
   let index: number;
   if (typeof key === 'number') {
     if (!isEqual(items, snapshot)) {
-      throw new Error('Stale list index');
+      throw new FieldResolutionError('Stale list index');
     }
     index = key;
   } else {
-    index = items.findIndex((item) => (item as { id?: string })?.id === key);
+    const matches = (item: unknown): boolean =>
+      (item as { id?: string })?.id === key;
+    index = items.findIndex(matches);
+
+    if (
+      unique &&
+      index >= 0 &&
+      items.some((item, i) => i > index && matches(item))
+    ) {
+      throw new FieldResolutionError(
+        'Duplicate list item ID ' +
+          key +
+          '. Use a unique string ID or open the parent.',
+      );
+    }
   }
 
   if (!Number.isInteger(index) || index < 0 || index >= items.length) {
-    throw new Error('Missing list item ' + key);
+    throw new FieldResolutionError('Missing list item ' + key);
   }
   return index;
-}
+};
 
 export interface ListActions {
   /** Append to the current list. An absent list starts empty. */

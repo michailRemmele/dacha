@@ -1,16 +1,17 @@
-import type { Field, SchemaSection } from 'dacha';
+import type { Field, SchemaSection, ScriptFieldKind } from 'dacha';
 import type { WidgetSchema } from '../../types/widget-schema';
+import type { Project } from '../project';
 import type { ProjectDraft } from '../project-draft';
 import { read, type FieldDraft } from './draft';
-import type { FieldOwner, FieldSnapshot, Values } from './owner';
-import { nestedDraft } from './nested';
+import { bindList, type ItemKey, type ListActions } from './list';
+import { editChild, selectChild, selectEntry, type Step } from './nested';
 import {
-  bindList,
-  requireList,
-  resolveIndex,
-  type ItemKey,
-  type ListActions,
-} from './list';
+  FieldResolutionError,
+  type FieldOwner,
+  type FieldSnapshot,
+  type Values,
+} from './owner';
+import { findScript, resolveTarget, targetKey, type Binding } from './target';
 
 /** Snapshot of one field. A string identifies a row by ID. An index is valid only for the rendered list. */
 export interface WidgetField extends ListActions {
@@ -23,8 +24,17 @@ export interface WidgetField extends ListActions {
   item(key: ItemKey, schema?: WidgetSchema): Fields;
   /** Nested edits replace the entire enclosing field on the current owner. */
   object(schema?: WidgetSchema): Fields;
-  /** Edit the selected script's options. Writes check the current class name. */
-  script(schema: WidgetSchema, id?: string): Fields;
+  /**
+   * Edit the selected script's options. Writes check the current class name.
+   * Pass the entry ID for a list, or undefined for a single script.
+   * The third argument supplies the script kind when the schema omits it
+   * and can override the inherited context for this branch.
+   */
+  script(
+    schema: WidgetSchema,
+    id?: string,
+    options?: { kind: ScriptFieldKind; context?: Values },
+  ): Fields;
 }
 
 /** One widget's published values. Actions resolve the owner again in the current draft. */
@@ -46,98 +56,118 @@ export interface Fields {
   revertAll(): void;
 }
 
-type Edit = Fields['edit'];
+type Execute = (action: (project: ProjectDraft) => void) => void;
 
-export function createFields(
+const bindings = new WeakMap<Fields, Binding>();
+
+export const createFields = (
   source: FieldSnapshot,
   owner: FieldOwner,
   schema: WidgetSchema,
-  execute: (action: (project: ProjectDraft) => void) => void,
-): Fields {
-  const edit: Edit = (action) =>
-    execute((project) => action(project.fields(owner, schema.fields ?? [])));
-  return bindFields(
-    source.values,
-    schema,
-    edit,
-    Object.keys(source.overrides ?? {}),
-    source.added,
+  execute: Execute,
+): Fields =>
+  bindFields(source, { owner, schema, steps: [] }, (action) =>
+    execute((draft) => action(draft.fields(owner, schema.fields ?? []))),
   );
+
+export interface FieldTarget {
+  readonly key: string;
+  find(project: Project): FieldSnapshot | undefined;
+  bind(project: Project, execute: Execute): Fields | undefined;
 }
 
-function requireRecord(value: unknown): Values {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error('Expected object');
-  }
-  return value as Values;
-}
-
-interface SelectedEntry {
-  row: Values;
-  replace(entry: Values): unknown;
-}
-
-function selectEntry(
-  value: unknown,
-  key: ItemKey | undefined,
-  snapshot: unknown,
-): SelectedEntry {
-  if (key === undefined) {
-    return { row: requireRecord(value), replace: (entry: Values) => entry };
+/** Keep the path and form settings, leaving the Inspector's values and executor behind. */
+export const openFieldTarget = (
+  fields: Fields,
+  project: Project,
+): FieldTarget => {
+  const binding = bindings.get(fields);
+  if (!binding) {
+    throw new Error('Open fields supplied by Workbench.');
   }
 
-  const items = requireList(value);
-  const index = resolveIndex(items, key, snapshot);
-  return {
-    row: requireRecord(items[index]),
-    replace(entry: Values): unknown[] {
-      const next = items.slice();
-      next[index] = entry;
-      return next;
-    },
+  resolveTarget(project, binding);
+
+  const resolve = (
+    current: Project,
+  ): ReturnType<typeof resolveTarget> | undefined => {
+    try {
+      return resolveTarget(current, binding);
+    } catch (error) {
+      if (!(error instanceof FieldResolutionError)) {
+        throw error;
+      }
+    }
   };
-}
 
-function bindFields(
-  values: Values,
-  schema: WidgetSchema,
-  edit: Edit,
-  overridden: string[] = [],
-  isAdded = false,
-): Fields {
-  function get(name: string): WidgetField {
-    const value = read(values, name);
-
-    function bindChild(
-      widget: WidgetSchema,
-      key?: ItemKey,
-      script = false,
-    ): Fields {
-      const { row } = selectEntry(value, key, value);
-
-      function readChild(entry: Values): Values {
-        if (!script) {
-          return entry;
-        }
-        if (entry.name !== row.name) {
-          throw new Error('Script changed');
-        }
-        return requireRecord(entry.options ?? {});
+  return {
+    key: targetKey(binding),
+    find: (current) => resolve(current)?.source,
+    bind: (current, execute): Fields | undefined => {
+      const target = resolve(current);
+      if (!target) {
+        return;
       }
 
-      const editChild: Edit = (action) =>
-        edit((parent) => {
-          const current = selectEntry(parent.get(name), key, value);
-          const previous = readChild(current.row);
-          const nested = nestedDraft(previous, widget.fields ?? [], action);
-          if (nested !== previous) {
-            const next = script ? { ...current.row, options: nested } : nested;
-            parent.set(name, current.replace(next));
+      return bindFields(target.source, binding, (action) =>
+        execute((draft) => {
+          const latest = resolve(draft.readProject());
+          if (!latest) {
+            return;
           }
-        });
 
-      return bindFields(readChild(row), widget, editChild);
-    }
+          const root = draft.fields(binding.owner, binding.schema.fields ?? []);
+          return latest.edit(root, action);
+        }),
+      );
+    },
+  };
+};
+
+const bindFields = (
+  source: FieldSnapshot,
+  binding: Binding,
+  edit: Fields['edit'],
+): Fields => {
+  const { schemas } = source;
+  const { steps } = binding;
+  const parent = steps.at(-1);
+  const schema = parent?.schema ?? binding.schema;
+  const overridden = Object.keys(source.overrides ?? {});
+
+  const get = (name: string): WidgetField => {
+    const value = read(source.values, name);
+
+    const bindChild = (
+      widget: WidgetSchema,
+      key?: ItemKey,
+      script?: { kind?: ScriptFieldKind; context?: Values },
+    ): Fields => {
+      const entry = selectEntry(value, key, value);
+      const step: Step = { name, schema: widget, key };
+
+      if (script) {
+        const className = entry.values.name;
+        if (typeof className !== 'string') {
+          throw new Error('Expected script class name');
+        }
+
+        step.script = {
+          name: className,
+          kind: script.kind ?? findScript(schemas, binding, parent, name)?.kind,
+        };
+      }
+
+      const context = script?.context ?? binding.context;
+      const next = { ...binding, steps: [...steps, step], context };
+      const { values } = selectChild(entry, step);
+      return bindFields({ values, schemas }, next, (action) =>
+        edit((draft) => {
+          const current = selectEntry(draft.get(name), key, value);
+          editChild(draft, step, selectChild(current, step), action);
+        }),
+      );
+    };
 
     return {
       value,
@@ -149,18 +179,22 @@ function bindFields(
       ),
       item: (key, widget = {}) => bindChild(widget, key),
       object: (widget = {}) => bindChild(widget),
-      script: (widget, id) => bindChild(widget, id, true),
+      script: (widget, id, options) => bindChild(widget, id, options ?? {}),
     };
-  }
+  };
 
-  return {
-    values,
+  const fields: Fields = {
+    values: source.values,
     schema: schema.fields ?? [],
     sections: schema.sections,
+    context: binding.context,
     overridden,
-    isAdded,
+    isAdded: source.added ?? false,
     get,
     edit,
     revertAll: () => edit((draft) => draft.revertAll()),
   };
-}
+
+  bindings.set(fields, binding);
+  return fields;
+};

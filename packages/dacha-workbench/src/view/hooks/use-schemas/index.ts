@@ -2,7 +2,7 @@ import { useContext, useMemo } from 'react';
 import type { SchemaKind } from 'dacha';
 
 import { SchemasContext } from '../../providers';
-import { SCHEMA_GROUPS } from '../../../schema/collect-schemas';
+import { SCHEMA_GROUPS } from '../../../schema/project-schemas';
 import type { WidgetSchema } from '../../../types/widget-schema';
 
 /**

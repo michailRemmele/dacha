@@ -1,3 +1,4 @@
+import type { ProjectSchemas } from '../../schema/project-schemas';
 import type { Project } from '../project';
 import type { Draft } from '../../store/store';
 import type { DataValue } from '../../store/types';
@@ -15,6 +16,8 @@ export type FieldOwner =
   | { kind: 'asset'; id: string; assetKind: string }
   | { kind: 'system' | 'setting'; name: string };
 
+export class FieldResolutionError extends Error {}
+
 export type Values = Readonly<Record<string, unknown>>;
 
 /** Effective values and the partial record authored here, from the same revision. */
@@ -22,6 +25,7 @@ export interface FieldSnapshot {
   readonly values: Values;
   readonly overrides?: Values;
   readonly added?: boolean;
+  readonly schemas?: ProjectSchemas;
 }
 
 interface FieldSource extends FieldSnapshot {

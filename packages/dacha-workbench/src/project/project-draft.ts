@@ -48,7 +48,8 @@ export class ProjectDraft {
     this.settings = new DraftSettings(draft);
   }
 
-  private readProject = (): Project =>
+  /** Read the project with all edits made so far in this transaction. */
+  readonly readProject = (): Project =>
     new Project(this.draft.get([]) as GameDefinition, this.schemas);
 
   /** Supply the owner’s schema so direct edits apply the same dependencies as the form. */

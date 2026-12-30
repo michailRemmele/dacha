@@ -2,8 +2,6 @@ import { useMemo, useCallback, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScriptFieldKind } from 'dacha';
 
-import type { WidgetField } from '../../../../../../../project/fields';
-
 import { useSchemas } from '../../../../../../hooks';
 import { buildInitialState } from '../../../../../../../schema/initial-state';
 import { uuid } from '../../../../../../../utils/uuid';
@@ -20,25 +18,21 @@ import * as styles from './script-field.module.css';
 interface ScriptListFieldProps {
   entries: ListEntry[];
   onCommit: (entries: ListEntry[]) => void;
-  field: WidgetField;
   kind: ScriptFieldKind;
   label: string;
   'aria-describedby'?: string;
   unique?: boolean;
   sortable?: boolean;
-  context?: Record<string, unknown>;
 }
 
 export const ScriptListField: FC<ScriptListFieldProps> = ({
   entries,
   onCommit,
-  field,
   kind,
   label,
   'aria-describedby': describedBy,
   unique,
   sortable,
-  context,
 }) => {
   const { t } = useTranslation();
   const schemas = useSchemas(kind);
@@ -79,9 +73,8 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
       {sortable ? (
         <SortableEntries
           entries={entries}
-          field={field}
+          kind={kind}
           schemas={schemas}
-          context={context}
           onDelete={handleDelete}
           onMove={handleMove}
         />
@@ -91,9 +84,8 @@ export const ScriptListField: FC<ScriptListFieldProps> = ({
             <ScriptEntryPanel
               key={entry.id}
               entry={entry}
-              field={field}
+              kind={kind}
               schema={schemas[entry.name]}
-              context={context}
               onDelete={handleDelete}
             />
           ))}

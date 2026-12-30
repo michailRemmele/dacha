@@ -1,6 +1,5 @@
+import type { ScriptFieldKind } from 'dacha';
 import { useCallback, type FC, type ReactNode } from 'react';
-
-import type { WidgetField } from '../../../../../../../project/fields';
 
 import type { WidgetSchema } from '../../../../../../../types/widget-schema';
 import { SortableList } from '../../../sortable-list';
@@ -15,9 +14,8 @@ export interface ListEntry {
 
 interface SortableEntriesProps {
   entries: ListEntry[];
-  field: WidgetField;
+  kind: ScriptFieldKind;
   schemas: Record<string, WidgetSchema>;
-  context?: Record<string, unknown>;
   onDelete: (id: string) => void;
   onMove: (from: number, to: number) => void;
 }
@@ -26,9 +24,8 @@ const getKey = (entry: ListEntry): string => entry.id;
 
 export const SortableEntries: FC<SortableEntriesProps> = ({
   entries,
-  field,
+  kind,
   schemas,
-  context,
   onDelete,
   onMove,
 }) => {
@@ -36,14 +33,13 @@ export const SortableEntries: FC<SortableEntriesProps> = ({
     (entry: ListEntry, _index: number, handle: ReactNode) => (
       <ScriptEntryPanel
         entry={entry}
-        field={field}
+        kind={kind}
         schema={schemas[entry.name]}
-        context={context}
         extra={handle}
         onDelete={onDelete}
       />
     ),
-    [field, schemas, context, onDelete],
+    [kind, schemas, onDelete],
   );
 
   return (

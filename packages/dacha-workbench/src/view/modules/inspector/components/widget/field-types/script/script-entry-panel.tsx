@@ -1,7 +1,6 @@
-import { useCallback, type FC, type ReactNode } from 'react';
+import type { ScriptFieldKind } from 'dacha';
+import { useCallback, useContext, type FC, type ReactNode } from 'react';
 import { useTranslation, I18nextProvider } from 'react-i18next';
-
-import type { WidgetField } from '../../../../../../../project/fields';
 
 import type { WidgetSchema } from '../../../../../../../types/widget-schema';
 import { formatWidgetName } from '../../../../../../../utils/format-widget-name';
@@ -9,24 +8,20 @@ import { cx } from '../../../../../../../utils/cx';
 import { NAMESPACE_EXTENSION } from '../../../../../../providers/schemas-provider/consts';
 import { Section } from '../../../section';
 import { Widget } from '../..';
+import { WidgetFieldContext } from '../../widget-field-context';
 
 import type { ListEntry } from './sortable-entries';
 import * as styles from './script-field.module.css';
 
 interface ScriptOptionsProps {
   id?: string;
-  field: WidgetField;
+  kind: ScriptFieldKind;
   schema?: WidgetSchema;
-  context?: Record<string, unknown>;
 }
 
-export const ScriptOptions: FC<ScriptOptionsProps> = ({
-  field,
-  id,
-  schema,
-  context,
-}) => {
+export const ScriptOptions: FC<ScriptOptionsProps> = ({ kind, id, schema }) => {
   const { t, i18n } = useTranslation();
+  const { field, data } = useContext(WidgetFieldContext);
 
   if (!schema) {
     return (
@@ -34,29 +29,27 @@ export const ScriptOptions: FC<ScriptOptionsProps> = ({
     );
   }
   const View = schema.view ?? Widget;
-  const fields = field.script(schema, id);
+  const fields = field.script(schema, id, { kind, context: data });
   return (
     <I18nextProvider i18n={i18n} defaultNS={NAMESPACE_EXTENSION}>
-      <View fields={{ ...fields, context }} />
+      <View fields={fields} />
     </I18nextProvider>
   );
 };
 
 export interface ScriptEntryPanelProps {
   entry: ListEntry;
-  field: WidgetField;
+  kind: ScriptFieldKind;
   schema?: WidgetSchema;
   extra?: ReactNode;
-  context?: Record<string, unknown>;
   onDelete: (id: string) => void;
 }
 
 export const ScriptEntryPanel: FC<ScriptEntryPanelProps> = ({
   entry,
-  field,
+  kind,
   schema,
   extra,
-  context,
   onDelete,
 }) => {
   const handleDelete = useCallback(() => {
@@ -70,12 +63,7 @@ export const ScriptEntryPanel: FC<ScriptEntryPanelProps> = ({
       onDelete={handleDelete}
       extra={extra}
     >
-      <ScriptOptions
-        field={field}
-        id={entry.id}
-        schema={schema}
-        context={context}
-      />
+      <ScriptOptions kind={kind} id={entry.id} schema={schema} />
     </Section>
   );
 };

@@ -1,5 +1,6 @@
 import {
   ReferenceWalker,
+  type SchemaKind,
   type TemplateDefinition,
   type ComponentConstructor,
   type SystemConstructor,
@@ -31,6 +32,16 @@ export interface CollectedSchemas {
   filterEffects: SchemaEntry<FilterEffectConstructor>[];
 }
 
+/** The group of {@link CollectedSchemas} that holds each schema kind. */
+export const SCHEMA_GROUPS: Record<SchemaKind, keyof CollectedSchemas> = {
+  component: 'components',
+  system: 'systems',
+  asset: 'assets',
+  behavior: 'behaviors',
+  shader: 'shaders',
+  filterEffect: 'filterEffects',
+};
+
 const emptyTemplates: TemplateDefinition[] = [];
 
 export const createEmptySchemas = (): CollectedSchemas => ({
@@ -56,6 +67,12 @@ export class ProjectSchemas {
         group.map((entry) => entry.class),
       ),
     );
+  }
+
+  find(kind: SchemaKind, name: string): WidgetSchema | undefined {
+    return this.entries[SCHEMA_GROUPS[kind]].find(
+      (entry) => entry.name === name,
+    )?.schema;
   }
 
   getResolver(

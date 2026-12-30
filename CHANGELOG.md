@@ -14,6 +14,8 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Nested fields in Workbench script widgets inherit the nearest `Field`
+  context. A custom context now applies only to that branch of the form.
 - Workbench keeps Undo and Redo in the active window. After pressing Enter
   in an inspector field or choosing an option, you can undo the edit without
   clicking elsewhere. Each change to a list of tags or selected options is a
@@ -51,6 +53,9 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Custom widgets can pass `{ kind, context }` as the third argument to
+  `WidgetField.script()` to specify the script kind and set a context
+  for its nested fields.
 - Create a template from a scene actor and its children. The original actor
   becomes a linked instance and keeps external actor references as overrides.
 - Choose actors inside templates in Inspector. Each instance references

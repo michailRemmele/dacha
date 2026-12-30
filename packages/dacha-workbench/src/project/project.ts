@@ -101,7 +101,7 @@ export class Project {
       return;
     }
     const { values, overrides, added } = source;
-    return { values, overrides, added };
+    return { values, overrides, added, schemas: this.schemas };
   }
 
   /**

@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { getSchema, type Schema, type SchemaKind } from 'dacha';
+import { getSchema, type Schema } from 'dacha';
 
 import type {
   WidgetProps,
@@ -13,21 +13,12 @@ import {
 import { widgetRegistry } from '../hocs/widget-registry';
 
 import {
+  SCHEMA_GROUPS,
   createEmptySchemas,
   type SchemaEntry,
   type CollectedSchemas,
 } from './project-schemas';
 import { BUILTIN_CANDIDATES, builtinViews } from './builtins';
-
-/** The group of {@link CollectedSchemas} that holds each schema kind. */
-export const SCHEMA_GROUPS: Record<SchemaKind, keyof CollectedSchemas> = {
-  component: 'components',
-  system: 'systems',
-  asset: 'assets',
-  behavior: 'behaviors',
-  shader: 'shaders',
-  filterEffect: 'filterEffects',
-};
 
 const resolveView = ({ kind, name }: Schema): FC<WidgetProps> | undefined =>
   builtinViews[kind]?.[name] ?? widgetRegistry.getWidget(name);

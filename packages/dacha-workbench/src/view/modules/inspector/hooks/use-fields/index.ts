@@ -21,6 +21,7 @@ export const useFields = (
   const source = useProject(
     (project) => project.findFields(owner),
     (a, b) =>
+      a?.schemas === b?.schemas &&
       a?.values === b?.values &&
       a?.overrides === b?.overrides &&
       a?.added === b?.added,
