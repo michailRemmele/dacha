@@ -14,6 +14,8 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Workbench ignores late widget edits when the field owner is missing or
+  the project has reloaded its schemas since the widget opened.
 - Nested fields in Workbench script widgets inherit the nearest `Field`
   context. A custom context now applies only to that branch of the form.
 - Workbench keeps Undo and Redo in the active window. After pressing Enter

@@ -308,11 +308,14 @@ watches the engine.
   the project or repairing its data during reconciliation clears them.
 - **Keyboard commands** — `HotkeysScopeProvider` selects project history,
   blocks it in ordinary dialogs or restricts it to a widget editor. The
-  Animation Editor passes the same `{ assetId }` to its scope and to `useFields`.
+  Animation Editor passes the same target key to its scope and to `useFields`.
   It stops if the next step in that direction belongs to the project or
-  another asset. Focus controls text editing. It never labels project edits.
+  another target. Focus controls text editing. It never labels project edits.
 - **Project model** — `src/project/` resolves actor references, hierarchy, selection,
   collections and settings. Widgets read and edit schema fields through `props.fields`.
+  `useFields` relies on `useProject` for updates and checks the owner and schemas
+  before writing. A target that disappears and returns between renders can keep
+  its binding. Avoid a second subscription to track intermediate revisions.
   Keep physical addresses out of React and engine tools.
 - **Storage** — `src/store/` applies reversible changes, validates the result and
   publishes one snapshot per transaction. The project keeps the last 100 edits

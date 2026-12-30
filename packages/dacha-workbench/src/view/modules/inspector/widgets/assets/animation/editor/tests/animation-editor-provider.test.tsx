@@ -18,6 +18,8 @@ interface AnimationFixture {
   open(): AnimationWindow;
 }
 
+const history = { key: 'animation-target' };
+
 const createAnimation = (states: object[]): AnimationFixture => {
   const schema = getSchema(Animation)!.fields;
   const editor = createTestEditor({
@@ -35,8 +37,8 @@ const createAnimation = (states: object[]): AnimationFixture => {
     renderHook(() => useContext(AnimationEditorContext), {
       wrapper: ({ children }) => (
         <EditorContext.Provider value={editor}>
-          <HotkeysScopeProvider history={{ assetId: 'player' }}>
-            <AnimationEditorProvider schema={schema}>
+          <HotkeysScopeProvider history={history}>
+            <AnimationEditorProvider assetId="player" schema={schema}>
               <>{children}</>
             </AnimationEditorProvider>
           </HotkeysScopeProvider>
@@ -63,7 +65,7 @@ test('a closed window cannot edit a reopened animation or clear its redo', () =>
   const edited = editor.getSnapshot().game;
 
   first.unmount();
-  editor.undo({ assetId: 'player' });
+  editor.undo(history);
 
   const next = open();
   expect(next.result.current.fields.values.states).toEqual([state]);
@@ -75,7 +77,7 @@ test('a closed window cannot edit a reopened animation or clear its redo', () =>
   });
   expect(editor.getSnapshot()).toBe(before);
 
-  act(() => editor.redo({ assetId: 'player' }));
+  act(() => editor.redo(history));
   expect(editor.getSnapshot().game).toEqual(edited);
   expect(next.result.current.fields.values.states).toEqual([
     { ...state, name: 'Sprint', speed: 2 },

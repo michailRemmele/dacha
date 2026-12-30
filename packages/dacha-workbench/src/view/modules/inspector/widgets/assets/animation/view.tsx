@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 
 import type { HistoryContext } from '../../../../../../editor';
+import { openFieldTarget } from '../../../../../../project/fields';
+import { useEditor } from '../../../../../hooks/use-editor';
 import { InspectedEntityContext } from '../../../../../providers/entity-explorer-provider/inspected';
 import { Modal } from '../../../../../components';
 import type { WidgetProps } from '../../../../../../types/widget-schema';
@@ -13,11 +15,15 @@ import { AnimationEditorProvider } from './editor/providers';
 export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
   const asset = useContext(InspectedEntityContext);
   const { t } = useTranslation();
-  const [history, setHistory] = useState<HistoryContext>();
+  const editor = useEditor();
+  const [session, setSession] = useState<{
+    assetId: string;
+    history: HistoryContext;
+  }>();
   const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!history) {
+    if (!session) {
       return;
     }
 
@@ -29,7 +35,7 @@ export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
         target?.focus();
       }
     };
-  }, [history]);
+  }, [session]);
 
   if (asset?.kind !== 'asset') {
     return null;
@@ -39,20 +45,26 @@ export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
     <div>
       <Button
         ref={trigger}
-        onClick={() => setHistory({ assetId: asset.id })}
+        onClick={() => {
+          const { key } = openFieldTarget(fields, editor.getSnapshot());
+          setSession({ assetId: asset.id, history: { key } });
+        }}
         block
       >
         {t('assets.animation.openEditorButton.title')}
       </Button>
-      {history && (
+      {session && (
         <Modal
-          history={history}
+          history={session.history}
           title={t('assets.animation.editor.title')}
           open
-          onCancel={() => setHistory(undefined)}
+          onCancel={() => setSession(undefined)}
           width="90%"
         >
-          <AnimationEditorProvider schema={fields.schema}>
+          <AnimationEditorProvider
+            assetId={session.assetId}
+            schema={fields.schema}
+          >
             <Editor />
           </AnimationEditorProvider>
         </Modal>

@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import { createTestEditor } from '../../../../../../editor/tests/create-test-editor';
 import type { WidgetField } from '../../../../../../project/fields';
+import { ProjectSchemas } from '../../../../../../schema/project-schemas';
 import { useFields } from '..';
 
 jest.mock('../../../../../hooks/use-editor', () => ({
@@ -37,16 +38,32 @@ test('fields expire when the schema, owner or mounted target changes', () => {
   rerender({ name: 'Second', schema: replacement });
   expectExpired(first);
 
-  const second = result.current!.get('mode');
-  act(() => mockEditor.execute((draft) => draft.systems.remove('Second')));
+  const second = result.current!;
+  const edit = jest.fn();
+  act(() => {
+    mockEditor.execute((draft) => draft.systems.remove('Second'));
+    second.edit(edit);
+  });
+  expect(edit).not.toHaveBeenCalled();
   expect(result.current).toBeUndefined();
   act(() => mockEditor.undo());
-  expectExpired(second);
+  expectExpired(second.get('mode'));
+
+  const previous = result.current!;
+  act(() => {
+    mockEditor.reconcile([], new ProjectSchemas());
+    previous.edit(edit);
+  });
+  expect(edit).not.toHaveBeenCalled();
+  expectExpired(previous.get('mode'));
+
+  act(() => mockEditor.redo());
+  expect(mockEditor.getSnapshot().systems.find('Second')).toBeUndefined();
+  act(() => mockEditor.undo());
 
   const restored = result.current!.get('mode');
+  act(() => restored.set('updated'));
+  expect(result.current!.values.mode).toBe('updated');
   unmount();
   expectExpired(restored);
-
-  mockEditor.redo();
-  expect(mockEditor.getSnapshot().systems.find('Second')).toBeUndefined();
 });

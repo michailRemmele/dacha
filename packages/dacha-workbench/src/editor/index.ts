@@ -7,10 +7,10 @@ import { Project, ProjectDraft, validateGame } from '../project';
 
 /**
  * Omit the context to record a project edit or replay any next step.
- * An asset editor can only replay the next step for its own asset.
+ * A widget editor can only replay the next step for its logical target.
  */
 export interface HistoryContext {
-  readonly assetId: string;
+  readonly key: string;
 }
 
 export class Editor {
@@ -78,7 +78,7 @@ export class Editor {
   ): void {
     this.store.execute(
       (draft) => action(new ProjectDraft(draft, this.schemas)),
-      context?.assetId,
+      context?.key,
     );
   }
 
@@ -102,10 +102,10 @@ export class Editor {
   }
 
   undo(context?: HistoryContext): void {
-    this.store.undo(context?.assetId);
+    this.store.undo(context?.key);
   }
 
   redo(context?: HistoryContext): void {
-    this.store.redo(context?.assetId);
+    this.store.redo(context?.key);
   }
 }

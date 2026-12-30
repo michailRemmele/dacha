@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import type { HistoryContext } from '../../../../../editor';
 import { createFields, type Fields } from '../../../../../project/fields';
 import type { FieldOwner } from '../../../../../project/fields/owner';
+import { targetKey } from '../../../../../project/fields/target';
 import type { WidgetSchema } from '../../../../../types/widget-schema';
 import { useEditor } from '../../../../hooks/use-editor';
 import { useProject } from '../../../../hooks/use-project';
@@ -27,10 +28,10 @@ export const useFields = (
       a?.added === b?.added,
   );
 
-  const key = JSON.stringify(owner);
+  const key = targetKey(owner);
   const lifetime = useMemo(
     () => ({ active: false }),
-    [editor, key, schema, context?.assetId, !!source],
+    [editor, key, schema, context?.key, source?.schemas],
   );
 
   useLayoutEffect(() => {
@@ -46,7 +47,13 @@ export const useFields = (
   }
 
   return createFields(source, owner, schema, (action) => {
-    if (lifetime.active) {
+    if (!lifetime.active) {
+      return;
+    }
+
+    // A picker can finish before React commits a removal or schema reload.
+    const project = editor.getSnapshot();
+    if (project.schemas === source.schemas && project.findFields(owner)) {
       editor.execute(action, context);
     }
   });

@@ -19,7 +19,7 @@ export interface Binding {
   context?: Values;
 }
 
-export const targetKey = ({ owner, steps }: Binding): string => {
+export const targetKey = (owner: FieldOwner, steps: Step[] = []): string => {
   let root: string[];
   if (owner.kind === 'component') {
     const { context, id } = owner.actor;

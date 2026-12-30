@@ -138,7 +138,9 @@ const open = (editor: Editor, form: Fields): FieldTarget =>
   openFieldTarget(form, editor.getSnapshot());
 
 const rebind = (editor: Editor, target: FieldTarget): Fields =>
-  target.bind(editor.getSnapshot(), editor.execute.bind(editor))!;
+  target.bind(editor.getSnapshot(), (action) =>
+    editor.execute(action, target),
+  )!;
 
 const expectUnavailable = (
   editor: Editor,
@@ -193,7 +195,7 @@ test('script options appear on edit and follow the same ID and class', () => {
   expectUnavailable(editor, target, fields);
 });
 
-test('a nested target checks the class, schema and kind of its ancestors', () => {
+test('a nested target checks the class and schema of its ancestors', () => {
   const editor = setupScripts();
   const form = shader(editor);
   const target = open(editor, form);
@@ -214,7 +216,9 @@ test('a nested target checks the class, schema and kind of its ancestors', () =>
     expectUnavailable(editor, target, fields);
     expect(() => open(editor, form)).toThrow(/Missing shader schema/);
   }
+});
 
+test('a script of another kind cannot replay either step after a schema reload', () => {
   @DefineComponent({
     name: 'Mesh',
     fields: [{ type: 'script', name: 'material', kind: 'behavior' }],
@@ -227,6 +231,16 @@ test('a nested target checks the class, schema and kind of its ancestors', () =>
   })
   class ChangedMaterial {}
 
+  const editor = setupScripts();
+  const form = shader(editor);
+  const target = open(editor, form);
+  const fields = rebind(editor, target);
+  const speed = fields.get('speed');
+  speed.set(2);
+  speed.set(3);
+  editor.undo(target);
+  const before = editor.getSnapshot();
+
   const schemas = createTestSchemas({
     ChangedMesh,
     ChangedMaterial,
@@ -236,7 +250,22 @@ test('a nested target checks the class, schema and kind of its ancestors', () =>
   editor.reconcile([], schemas);
   expectUnavailable(editor, target, fields);
   expect(() => open(editor, form)).toThrow(/script kind/);
-  expect(open(editor, shader(editor)).key).not.toBe(target.key);
+  const changed = open(editor, shader(editor));
+  expect(changed.key).not.toBe(target.key);
+  const current = editor.getSnapshot();
+  expect(current.game).toBe(before.game);
+  editor.undo(changed);
+  expect(editor.getSnapshot()).toBe(current);
+  editor.redo(changed);
+  expect(editor.getSnapshot()).toBe(current);
+
+  editor.reconcile([], before.schemas);
+  const restored = open(editor, shader(editor));
+  editor.redo(restored);
+  expect(shader(editor).values.speed).toBe(3);
+  editor.undo(restored);
+  editor.undo(restored);
+  expect(shader(editor).values.speed).toBe(1);
 });
 
 test('ordinary objects follow replacements without inferring a script kind', () => {

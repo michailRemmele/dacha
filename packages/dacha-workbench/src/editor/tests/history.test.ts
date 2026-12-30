@@ -1,9 +1,16 @@
 import { Animation, getSchema } from 'dacha';
 
-import { createFields, type Fields } from '../../project/fields';
+import {
+  createFields,
+  openFieldTarget,
+  type Fields,
+  type FieldTarget,
+  type WidgetField,
+} from '../../project/fields';
+import { targetKey } from '../../project/fields/target';
 import { createTestEditor } from './create-test-editor';
 
-test('asset history stops at project edits, including edits to the same field', () => {
+test('animation history stops at project edits and survives restoring the asset', () => {
   const editor = createTestEditor({
     templates: [
       {
@@ -29,11 +36,11 @@ test('asset history stops at project edits, including edits to the same field', 
   });
   const { id } = editor.getSnapshot().assets.all[0];
   const owner = { kind: 'asset', id, assetKind: Animation.assetName } as const;
-  const context = { assetId: id };
+  const context = { key: targetKey(owner) };
 
   const bind = (): Fields =>
     createFields(editor.getSnapshot().findFields(owner)!, owner, {}, (action) =>
-      editor.execute(action, { assetId: id }),
+      editor.execute(action, context),
     );
 
   const run = { id: 'run', name: 'Run', speed: 1, timeline: { frames: [] } };
@@ -53,20 +60,9 @@ test('asset history stops at project edits, including edits to the same field', 
   timeline.get('frames').append(frame);
   const final = editor.getSnapshot().game;
 
-  editor.undo({ assetId: 'enemy' });
-  expect(editor.getSnapshot().game).toBe(final);
   editor.undo(context);
   expect(editor.getSnapshot().game).toEqual(faded);
-
-  const boundary = editor.getSnapshot();
-  editor.undo(context);
-  editor.redo({ assetId: 'enemy' });
-  expect(editor.getSnapshot()).toBe(boundary);
-
   editor.undo();
-  expect(editor.getSnapshot().game).toEqual(initial);
-
-  editor.redo(context);
   expect(editor.getSnapshot().game).toEqual(initial);
 
   editor.undo(context);
@@ -89,42 +85,76 @@ test('asset history stops at project edits, including edits to the same field', 
   expect(bind().values).toEqual({ states: [run], initialState: '' });
   editor.redo(context);
   expect(editor.getSnapshot().game).toEqual(initial);
-  editor.redo(context);
-  expect(editor.getSnapshot().game).toEqual(initial);
 
   editor.redo();
   expect(editor.getSnapshot().game).toEqual(faded);
   editor.redo();
   expect(editor.getSnapshot().game).toEqual(final);
+});
 
-  editor.undo(context);
-  bind().get('states').item(run.id).get('speed').set(2);
-  editor.redo();
-  expect(bind().values.states).toEqual([{ ...run, speed: 2 }]);
+test('graph and table share one target but stop at Inspector edits to the same data', () => {
+  const branch = { id: 'start', x: 0, text: 'Hello' };
+  const editor = createTestEditor({
+    systems: [
+      { name: 'Dialogue', options: { intro: { nodes: [branch] }, outro: {} } },
+    ],
+  });
+  const owner = { kind: 'system', name: 'Dialogue' } as const;
 
-  const source = editor.getSnapshot().findFields(owner)!;
-  const inspector = createFields(source, owner, {}, (action) =>
-    editor.execute(action),
-  );
-  const animation = bind();
+  const inspector = (name: string): Fields => {
+    const source = editor.getSnapshot().findFields(owner)!;
+    const fields = createFields(source, owner, {}, (action) =>
+      editor.execute(action),
+    );
+    return fields.get(name).object();
+  };
 
-  inspector.get('states').item(run.id).get('speed').set(3);
-  animation.get('states').item(run.id).get('speed').set(4);
-  expect(bind().values.states).toEqual([{ ...run, speed: 4 }]);
+  const open = (name: string): FieldTarget =>
+    openFieldTarget(inspector(name), editor.getSnapshot());
 
-  editor.undo(context);
-  expect(bind().values.states).toEqual([{ ...run, speed: 3 }]);
+  const nodes = (target: FieldTarget): WidgetField =>
+    target
+      .bind(editor.getSnapshot(), (action) => editor.execute(action, target))!
+      .get('nodes');
 
-  const projectEdit = editor.getSnapshot();
-  editor.undo(context);
-  expect(editor.getSnapshot()).toBe(projectEdit);
+  const graph = open('intro');
+  nodes(graph).item(branch.id).get('x').set(10);
+  const moved = { ...branch, x: 10 };
+
+  inspector('intro').get('nodes').item(branch.id).get('text').set('Hi');
+  const edited = { ...moved, text: 'Hi' };
+
+  const table = open('intro');
+  nodes(table).remove(branch.id);
+  expect(nodes(table).value).toEqual([]);
+
+  editor.undo(table);
+  const boundary = editor.getSnapshot();
+  expect(nodes(table).value).toEqual([edited]);
+  editor.undo(table);
+  expect(editor.getSnapshot()).toBe(boundary);
+  editor.redo(open('outro'));
+  expect(editor.getSnapshot()).toBe(boundary);
 
   editor.undo();
-  expect(bind().values.states).toEqual([{ ...run, speed: 2 }]);
-  editor.redo(context);
-  expect(bind().values.states).toEqual([{ ...run, speed: 2 }]);
+  expect(nodes(graph).value).toEqual([moved]);
+  editor.undo(graph);
+  expect(nodes(graph).value).toEqual([branch]);
+  editor.redo(graph);
+  const projectEdit = editor.getSnapshot();
+  expect(nodes(graph).value).toEqual([moved]);
+  editor.redo(graph);
+  expect(editor.getSnapshot()).toBe(projectEdit);
 
   editor.redo();
-  editor.redo(context);
-  expect(bind().values.states).toEqual([{ ...run, speed: 4 }]);
+  expect(nodes(table).value).toEqual([edited]);
+  editor.redo(table);
+  expect(nodes(table).value).toEqual([]);
+
+  editor.undo(graph);
+  nodes(graph).item(branch.id).get('x').set(20);
+  const changed = editor.getSnapshot();
+  expect(nodes(graph).value).toEqual([{ ...edited, x: 20 }]);
+  editor.redo();
+  expect(editor.getSnapshot()).toBe(changed);
 });

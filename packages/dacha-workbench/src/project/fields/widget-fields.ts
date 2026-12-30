@@ -101,7 +101,7 @@ export const openFieldTarget = (
   };
 
   return {
-    key: targetKey(binding),
+    key: targetKey(binding.owner, binding.steps),
     find: (current) => resolve(current)?.source,
     bind: (current, execute): Fields | undefined => {
       const target = resolve(current);

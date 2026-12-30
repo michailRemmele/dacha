@@ -39,8 +39,8 @@ export const AnimationEditorContext = createContext<AnimationEditorData>(
 );
 
 export const AnimationEditorProvider: FC<
-  PropsWithChildren<{ schema: Field[] }>
-> = ({ schema, children }) => {
+  PropsWithChildren<{ assetId: string; schema: Field[] }>
+> = ({ assetId, schema, children }) => {
   const { history } = useContext(HotkeysScopeContext);
   if (typeof history === 'string') {
     throw new Error('Animation Editor requires an asset scope');
@@ -48,7 +48,7 @@ export const AnimationEditorProvider: FC<
 
   const widget = useMemo(() => ({ fields: schema }), [schema]);
   const fields = useFields(
-    { kind: 'asset', id: history.assetId, assetKind: Animation.assetName },
+    { kind: 'asset', id: assetId, assetKind: Animation.assetName },
     widget,
     history,
   );
