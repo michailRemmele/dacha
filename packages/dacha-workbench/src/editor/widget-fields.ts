@@ -78,32 +78,26 @@ export interface FieldForm {
 }
 
 interface Origin {
-  form: FieldForm;
-  schemas: FieldSnapshot['schemas'];
-  root: FieldTarget;
-  local: readonly FieldStep[];
+  readonly form: FieldForm;
+  readonly schemas: FieldSnapshot['schemas'];
+  readonly path: FieldPath;
 }
 
 const origins = new WeakMap<Fields, Origin>();
 
-/** The Inspector's local steps become the path to the window root. */
+const describeTarget = (fields: Fields, path: FieldPath): FieldTarget => ({
+  key: targetKey(path.owner, path.steps),
+  path,
+  sections: fields.sections,
+  context: fields.context,
+});
+
+/** Describe the trigger during render, before the Inspector form mounts. */
 export const getFieldTarget = (fields: Fields): FieldTarget | undefined => {
   const origin = origins.get(fields);
-  if (!origin) {
-    return;
+  if (origin) {
+    return describeTarget(fields, origin.path);
   }
-
-  const { root, local } = origin;
-  if (!local.length) {
-    return root;
-  }
-
-  return {
-    key: targetKey(root.path.owner, local),
-    path: { ...root.path, steps: local },
-    sections: fields.sections,
-    context: fields.context,
-  };
 };
 
 /** Validate a live form before reserving the window. Keep only its description. */
@@ -121,15 +115,17 @@ export const openFieldTarget = (
     );
   }
 
-  const target = getFieldTarget(fields)!;
-  project.requireFields(target.path);
-  return target;
+  project.requireFields(origin.path);
+  return describeTarget(fields, origin.path);
 };
 
-type Edit = (
-  local: readonly FieldStep[],
-  action: (draft: FieldDraft) => void,
-) => void;
+interface FieldWrite {
+  readonly editor: Editor;
+  readonly path: FieldPath;
+  readonly history?: HistoryContext;
+}
+
+type ResolveWrite = () => FieldWrite | undefined;
 
 export const createFields = (
   source: FieldSnapshot,
@@ -138,39 +134,34 @@ export const createFields = (
   form: FieldForm,
   history?: HistoryContext,
 ): Fields => {
-  const target = {
-    key: targetKey(owner),
-    path: { owner, ownerFields: schema.fields ?? [], steps: [] },
-    sections: schema.sections,
+  const path: FieldPath = {
+    owner,
+    ownerFields: schema.fields ?? [],
+    steps: [],
   };
 
   return bindFields(
     source,
-    target,
-    (local, action) => {
+    { path, sections: schema.sections },
+    () => {
       const editor = form.current;
-      if (!editor || editor.getSnapshot().schemas !== source.schemas) {
-        return;
+      if (editor) {
+        return { editor, path, history };
       }
-
-      return editor.execute(
-        (draft) => draft.editFields(target.path, action, local),
-        history,
-      );
     },
     form,
   );
 };
 
-/** Build snapshots for one root. Every child passes its local path to the same writer. */
+/** Bind a snapshot to its live root. Only Inspector fields can open a widget. */
 export const bindFields = (
   source: FieldSnapshot,
-  target: FieldTarget,
-  write: Edit,
+  root: Omit<FieldTarget, 'key'>,
+  resolveWrite: ResolveWrite,
   form?: FieldForm,
 ): Fields => {
   const { schemas } = source;
-  const { path } = target;
+  const { path } = root;
 
   const bind = (
     snapshot: FieldSnapshot,
@@ -181,7 +172,18 @@ export const bindFields = (
     const parent = local.at(-1) ?? path.steps.at(-1);
     const schema = parent?.fields ?? path.ownerFields;
     const overridden = Object.keys(snapshot.overrides ?? {});
-    const edit: Fields['edit'] = (action) => write(local, action);
+
+    const edit: Fields['edit'] = (action) => {
+      const current = resolveWrite();
+      if (!current || current.editor.getSnapshot().schemas !== schemas) {
+        return;
+      }
+
+      return current.editor.execute(
+        (draft) => draft.editFields(current.path, action, local),
+        current.history,
+      );
+    };
 
     const get = (name: string): WidgetField => {
       const value = read(snapshot.values, name);
@@ -232,11 +234,16 @@ export const bindFields = (
     };
 
     if (form) {
-      origins.set(fields, { form, schemas, root: target, local });
+      // The Inspector's local steps become the path to the window root.
+      origins.set(fields, {
+        form,
+        schemas,
+        path: local.length ? { ...path, steps: local } : path,
+      });
     }
 
     return fields;
   };
 
-  return bind(source, target.sections, target.context, []);
+  return bind(source, root.sections, root.context, []);
 };

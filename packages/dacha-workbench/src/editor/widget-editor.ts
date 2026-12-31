@@ -49,17 +49,15 @@ export class WidgetEditor {
       return;
     }
 
-    return bindFields(source, target, (local, action) => {
-      // A retained handler belongs to this opening, but its form may have changed.
-      const current = this.target;
-      if (!current || this.editor.getSnapshot().schemas !== this.schemas) {
-        return;
+    return bindFields(source, target, () => {
+      // Saved handlers use the last form accepted by this opening.
+      if (this.target) {
+        return {
+          editor: this.editor,
+          path: this.target.path,
+          history: this.history,
+        };
       }
-
-      return this.editor.execute(
-        (draft) => draft.editFields(current.path, action, local),
-        this.history,
-      );
     });
   }
 

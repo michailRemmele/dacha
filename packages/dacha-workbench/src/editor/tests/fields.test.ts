@@ -5,9 +5,7 @@ import {
   openFieldTarget,
   type Fields,
   type FieldForm,
-  type FieldTarget,
 } from '../widget-fields';
-import { WidgetEditor } from '../widget-editor';
 import type { FieldDraft } from '../../project/fields/draft';
 import type { FieldOwner } from '../../project/fields/owner';
 import { createTestEditor } from './create-test-editor';
@@ -146,7 +144,7 @@ test('revert reads the latest base and undo preserves the previous override', ()
   expect(bind(editor, 'Health').values.points).toBe(40);
 });
 
-test('a root target keeps its schema and uses only the new executor', () => {
+test('an open root keeps its schema when the Inspector binding expires', () => {
   const editor = createTestEditor({
     systems: [{ name: 'game', options: { type: 'box' } }],
     globalOptions: [{ name: 'game', options: {} }],
@@ -154,32 +152,41 @@ test('a root target keeps its schema and uses only the new executor', () => {
   });
   const project = editor.getSnapshot();
   const inspector: FieldForm = { current: editor };
-  const open = (owner: FieldOwner): FieldTarget => {
+  const bindOwner = (owner: FieldOwner): Fields => {
     const source = project.findFields(owner)!;
-    const fields = createFields(source, owner, { fields: collider }, inspector);
-    return openFieldTarget(fields, project);
+    return createFields(source, owner, { fields: collider }, inspector);
   };
 
-  const system = open({ kind: 'system', name: 'game' });
-  const setting = open({ kind: 'setting', name: 'game' });
-  const asset = open({ kind: 'asset', assetKind: 'dialogue', id: 'game' });
-  expect(new Set([system.key, setting.key, asset.key]).size).toBe(3);
-  expect(open({ id: 'game', kind: 'asset', assetKind: 'dialogue' }).key).toBe(
-    asset.key,
+  const system = { kind: 'system', name: 'game' } as const;
+  const setting = { kind: 'setting', name: 'game' } as const;
+  const asset = { kind: 'asset', assetKind: 'dialogue', id: 'game' } as const;
+  const key = (owner: FieldOwner): string =>
+    openFieldTarget(bindOwner(owner), project).key;
+
+  expect(new Set([key(system), key(setting), key(asset)]).size).toBe(3);
+  expect(key({ id: 'game', kind: 'asset', assetKind: 'dialogue' })).toBe(
+    key(asset),
   );
 
-  const fields = new WidgetEditor(editor, system).getFields(project)!;
+  const source = bindOwner(system);
+  const widget = editor.openWidget(source)!;
+  const fields = widget.getFields(project)!;
+  expect(() => openFieldTarget(fields, project)).toThrow(/current Inspector/);
+
   inspector.current = undefined;
+  source.get('type').set('circle');
+  expect(editor.getSnapshot()).toBe(project);
+
   fields.get('type').set('circle');
-  expect(editor.getSnapshot().findFields(system.path)?.values.radius).toBe(5);
+  expect(editor.getSnapshot().findFields(system)?.values.radius).toBe(5);
   expect(fields.values.type).toBe('box');
 
   editor.execute((draft) => draft.systems.remove('game'));
   const action = jest.fn();
   fields.edit(action);
   expect(action).not.toHaveBeenCalled();
-  expect(editor.getSnapshot().findFields(system.path)).toBeUndefined();
-  expect(editor.getSnapshot().findFields(setting.path)).toBeDefined();
+  expect(editor.getSnapshot().findFields(system)).toBeUndefined();
+  expect(editor.getSnapshot().findFields(setting)).toBeDefined();
 });
 
 test('keys distinguish paths with the same row ID and ignore form details', () => {

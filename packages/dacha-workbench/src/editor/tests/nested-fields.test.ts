@@ -9,12 +9,13 @@ import {
 
 import type { Editor } from '..';
 import {
+  getFieldTarget,
   openFieldTarget,
   type Fields,
   type FieldTarget,
   type WidgetField,
 } from '../widget-fields';
-import { WidgetEditor } from '../widget-editor';
+import type { WidgetEditor } from '../widget-editor';
 import type { FieldDraft } from '../../project/fields/draft';
 import { createTestSchemas } from './create-test-schemas';
 import { expectHistoryRoundTrip } from './expect-history';
@@ -160,21 +161,25 @@ const material = (editor: Editor): WidgetField =>
 const shader = (editor: Editor): Fields =>
   material(editor).script({}).get('shader').script({});
 
-const open = (editor: Editor, form: Fields): FieldTarget =>
-  openFieldTarget(form, editor.getSnapshot());
+interface Opening {
+  target: FieldTarget;
+  widget: WidgetEditor;
+  fields: Fields;
+}
 
-const rebind = (editor: Editor, target: FieldTarget): Fields =>
-  new WidgetEditor(editor, target).getFields(editor.getSnapshot())!;
+const open = (editor: Editor, form: Fields): Opening => {
+  const widget = editor.openWidget(form)!;
+  const fields = widget.getFields(editor.getSnapshot())!;
+  return { target: getFieldTarget(form)!, widget, fields };
+};
 
-const expectUnavailable = (
-  editor: Editor,
-  target: FieldTarget,
-  fields: Fields,
-): void => {
+const expectUnavailable = (editor: Editor, opening: Opening): void => {
+  const { target, widget, fields } = opening;
   const project = editor.getSnapshot();
   const action = jest.fn();
   expect(project.findFields(target.path)).toBeUndefined();
-  expect(new WidgetEditor(editor, target).getFields(project)).toBeUndefined();
+  expect(widget.getFields(project)).toBeUndefined();
+  expect(widget.getHistory()).toBeUndefined();
   fields.edit(action);
   expect(action).not.toHaveBeenCalled();
   expect(editor.getSnapshot()).toBe(project);
@@ -186,7 +191,7 @@ test('incomplete forms cannot bypass script declarations at any level', () => {
   const nested = root.script({}).get('shader');
   for (const field of [root, nested]) {
     const options = field.object().get('options').object();
-    expect(() => open(editor, options)).toThrow(/script\(schema\)/);
+    expect(() => editor.openWidget(options)).toThrow(/script\(schema\)/);
   }
 });
 
@@ -196,11 +201,11 @@ test('script options appear on edit and follow the same ID and class', () => {
   const fx = { id: 'fx', name: 'B' };
   effects().set([fx]);
   const project = editor.getSnapshot();
-  expect(() => open(editor, effects().item('fx'))).toThrow(
+  expect(() => editor.openWidget(effects().item('fx'))).toThrow(
     /script\(schema, id\)/,
   );
-  const target = open(editor, effects().script({}, 'fx'));
-  const fields = rebind(editor, target);
+  const opening = open(editor, effects().script({}, 'fx'));
+  const { target, fields } = opening;
   expect(fields.values).toEqual({});
   fields.edit(() => {});
   expect(editor.getSnapshot()).toBe(project);
@@ -209,27 +214,27 @@ test('script options appear on edit and follow the same ID and class', () => {
 
   const other = { ...fx, id: 'other' };
   effects().set([other, { ...fx, options: { fresh: 5 } }]);
-  expect(open(editor, effects().script({}, 'other')).key).not.toBe(target.key);
+  expect(getFieldTarget(effects().script({}, 'other'))!.key).not.toBe(
+    target.key,
+  );
   fields.get('speed').set(4);
   expect(effects().value).toEqual([
     other,
     { ...fx, options: { fresh: 5, speed: 4 } },
   ]);
   effects().set([{ ...fx, name: 'Other' }]);
-  expectUnavailable(editor, target, fields);
+  expectUnavailable(editor, opening);
 });
 
 test('a nested target checks the class and schema of its ancestors', () => {
   const editor = setupScripts();
-  const form = shader(editor);
-  const target = open(editor, form);
-  const fields = rebind(editor, target);
+  const opening = open(editor, shader(editor));
   material(editor).set(null);
-  expectUnavailable(editor, target, fields);
+  expectUnavailable(editor, opening);
   editor.undo();
 
   material(editor).set({ name: 'B', options: { shader: { name: 'B' } } });
-  expectUnavailable(editor, target, fields);
+  expectUnavailable(editor, opening);
   editor.undo();
 
   for (const classes of [
@@ -237,10 +242,10 @@ test('a nested target checks the class and schema of its ancestors', () => {
     { Mesh, Material, Behavior },
   ]) {
     editor.reconcile([], createTestSchemas(classes));
-    expectUnavailable(editor, target, fields);
-    expect(() => editor.getSnapshot().requireFields(target.path)).toThrow(
-      /Missing shader schema/,
-    );
+    expectUnavailable(editor, opening);
+    expect(() =>
+      editor.getSnapshot().requireFields(opening.target.path),
+    ).toThrow(/Missing shader schema/);
   }
 });
 
@@ -258,9 +263,8 @@ test('a script of another kind cannot replay either step after a schema reload',
   class ChangedMaterial {}
 
   const editor = setupScripts();
-  const form = shader(editor);
-  const target = open(editor, form);
-  const fields = rebind(editor, target);
+  const opening = open(editor, shader(editor));
+  const { target, fields } = opening;
   const speed = fields.get('speed');
   speed.set(2);
   speed.set(3);
@@ -274,11 +278,12 @@ test('a script of another kind cannot replay either step after a schema reload',
     Shader,
   });
   editor.reconcile([], schemas);
-  expectUnavailable(editor, target, fields);
+  expectUnavailable(editor, opening);
   expect(() => editor.getSnapshot().requireFields(target.path)).toThrow(
     /script kind/,
   );
-  const changed = open(editor, shader(editor));
+  editor.releaseWidget(opening.widget);
+  const changed = openFieldTarget(shader(editor), editor.getSnapshot());
   expect(changed.key).not.toBe(target.key);
   const current = editor.getSnapshot();
   expect(current.game).toBe(before.game);
@@ -288,7 +293,7 @@ test('a script of another kind cannot replay either step after a schema reload',
   expect(editor.getSnapshot()).toBe(current);
 
   editor.reconcile([], before.schemas);
-  const restored = open(editor, shader(editor));
+  const restored = openFieldTarget(shader(editor), editor.getSnapshot());
   editor.redo(restored);
   expect(shader(editor).values.speed).toBe(3);
   editor.undo(restored);
@@ -300,23 +305,24 @@ test('ordinary objects follow replacements without inferring a script kind', () 
   const editor = setupScripts();
   const data = (): WidgetField => bind(editor, 'Health').get('data');
   data().set({ name: 'B', options: {} });
-  expect(() => open(editor, data().script({}))).toThrow(/script kind/);
+  expect(() => editor.openWidget(data().script({}))).toThrow(/script kind/);
   const context = { language: 'en' };
   const script = data().script({}, undefined, { kind: 'shader', context });
-  expect(rebind(editor, open(editor, script)).context).toBe(context);
+  const first = open(editor, script);
+  expect(first.fields.context).toBe(context);
+  editor.releaseWidget(first.widget);
 
   const options = data().object().get('options').object();
-  const target = open(editor, options);
-  const fields = rebind(editor, target);
+  const opening = open(editor, options);
 
   data().set({ name: 'C', options: { language: 'en' } });
-  fields.get('text').set('hello');
-  expect(rebind(editor, target).values).toEqual({
+  opening.fields.get('text').set('hello');
+  expect(opening.widget.getFields(editor.getSnapshot())!.values).toEqual({
     language: 'en',
     text: 'hello',
   });
   data().revert();
-  expectUnavailable(editor, target, fields);
+  expectUnavailable(editor, opening);
   expect(() => data().object()).toThrow(/Expected object/);
 });
 
@@ -325,9 +331,9 @@ test('indices are local to the rendered parent even after rebinding', () => {
   const owner = bind(editor, 'KeyboardControl');
   const row = owner.get('inputEventBindings').item(0);
   const nested = row.get('attrs').item('k');
-  expect(() => open(editor, nested)).toThrow(/item\(id\).*parent/);
+  expect(() => editor.openWidget(nested)).toThrow(/item\(id\).*parent/);
 
-  const list = rebind(editor, open(editor, owner)).get('inputEventBindings');
+  const list = open(editor, owner).fields.get('inputEventBindings');
   const child = list.item(0);
   child.get('key').set('Space');
   expect(() => child.get('key').set('Enter')).toThrow(/Stale list index/);
@@ -342,7 +348,7 @@ test('a duplicate script ID blocks opening but local edits use the first match',
 
   const list = material(editor).script({}).get('effects');
   const local = list.script({}, 'fx');
-  expect(() => open(editor, local)).toThrow(/Duplicate/);
+  expect(() => editor.openWidget(local)).toThrow(/Duplicate/);
   local.get('speed').set(2);
   expect(material(editor).script({}).values.effects).toEqual([
     { ...first, options: { speed: 2 } },
@@ -354,8 +360,7 @@ test('a nested target follows reordered rows while each ID is unique in its list
   const editor = setup();
   const list = bind(editor, 'KeyboardControl').get('inputEventBindings');
   const form = list.item('x').get('attrs').item('k');
-  const target = open(editor, form);
-  const fields = rebind(editor, target);
+  const opening = open(editor, form);
   const attr = { id: 'k', value: 1 };
   const x = { id: 'x', attrs: [attr] };
   const y = { ...x, id: 'y' };
@@ -367,7 +372,7 @@ test('a nested target follows reordered rows while each ID is unique in its list
     attrs: [sibling, { ...attr, value: 3 }],
   };
   list.set([y, changed]);
-  fields.edit((draft) => {
+  opening.fields.edit((draft) => {
     expect(draft.get('value')).toBe(3);
     draft.set('value', 4);
   });
@@ -384,8 +389,10 @@ test('a nested target follows reordered rows while each ID is unique in its list
     [{ ...x, attrs: [attr, attr] }],
   ]) {
     list.set(rows);
-    expectUnavailable(editor, target, fields);
-    expect(() => open(editor, form)).toThrow(/Missing|Duplicate/);
+    expectUnavailable(editor, opening);
+    expect(() => openFieldTarget(form, editor.getSnapshot())).toThrow(
+      /Missing|Duplicate/,
+    );
   }
 });
 
@@ -421,14 +428,14 @@ test('a field path reads and edits the current row directly in the draft', () =>
 test('Undo and Redo restore both creation and update of the outer override', () => {
   const editor = setupScripts();
   const before = editor.getSnapshot();
-  const target = open(editor, shader(editor));
+  const { fields } = open(editor, shader(editor));
 
-  rebind(editor, target).get('speed').set(2);
+  fields.get('speed').set(2);
   const first = editor.getSnapshot();
   expect(shader(editor).values.speed).toBe(2);
   expect(bind(editor, 'Mesh').overridden).toEqual(['material']);
 
-  rebind(editor, target).get('speed').set(9);
+  fields.get('speed').set(9);
   const second = editor.getSnapshot();
   expect(shader(editor).values.speed).toBe(9);
   expect(second.scenes.get('s').actors[1]).toEqual(
@@ -444,8 +451,7 @@ test('a failed operation rolls back and keeps nested dependencies usable', () =>
   bind(editor, 'Health').get('shape').set({ type: 'box' });
   const project = editor.getSnapshot();
   const shape = bind(editor, 'Health').get('shape').object(schema);
-  const target = open(editor, shape);
-  const fields = rebind(editor, target);
+  const { fields, widget } = open(editor, shape);
   expect(() =>
     fields.edit((draft) => {
       draft.set('type', 'circle');
@@ -454,5 +460,5 @@ test('a failed operation rolls back and keeps nested dependencies usable', () =>
   ).toThrow(/Missing field owner/);
   expect(editor.getSnapshot()).toBe(project);
   fields.get('type').set('circle');
-  expect(rebind(editor, target).values.radius).toBe(5);
+  expect(widget.getFields(editor.getSnapshot())!.values.radius).toBe(5);
 });

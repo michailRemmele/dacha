@@ -1,13 +1,7 @@
 import { Animation, getSchema } from 'dacha';
 
-import {
-  createFields,
-  openFieldTarget,
-  type Fields,
-  type FieldTarget,
-  type WidgetField,
-} from '../widget-fields';
-import { WidgetEditor } from '../widget-editor';
+import { createFields, type Fields, type WidgetField } from '../widget-fields';
+import type { WidgetEditor } from '../widget-editor';
 import { targetKey } from '../../project/fields/target';
 import { createTestEditor } from './create-test-editor';
 
@@ -112,52 +106,61 @@ test('graph and table share one target but stop at Inspector edits to the same d
     return fields.get(name).object();
   };
 
-  const open = (name: string): FieldTarget =>
-    openFieldTarget(inspector(name), editor.getSnapshot());
+  const nodes = (widget: WidgetEditor): WidgetField =>
+    widget.getFields(editor.getSnapshot())!.get('nodes');
 
-  const nodes = (target: FieldTarget): WidgetField =>
-    new WidgetEditor(editor, target)
-      .getFields(editor.getSnapshot())!
-      .get('nodes');
-
-  const graph = open('intro');
-  nodes(graph).item(branch.id).get('x').set(10);
+  const graph = editor.openWidget(inspector('intro'))!;
+  const graphNodes = nodes(graph);
+  graphNodes.item(branch.id).get('x').set(10);
   const moved = { ...branch, x: 10 };
+  editor.releaseWidget(graph);
 
   inspector('intro').get('nodes').item(branch.id).get('text').set('Hi');
   const edited = { ...moved, text: 'Hi' };
 
-  const table = open('intro');
+  const table = editor.openWidget(inspector('intro'))!;
   nodes(table).remove(branch.id);
   expect(nodes(table).value).toEqual([]);
 
-  editor.undo(table);
+  const history = table.getHistory()!;
+  editor.undo(history);
   const boundary = editor.getSnapshot();
   expect(nodes(table).value).toEqual([edited]);
-  editor.undo(table);
+
+  graphNodes.remove(branch.id);
   expect(editor.getSnapshot()).toBe(boundary);
-  editor.redo(open('outro'));
+  editor.undo(history);
   expect(editor.getSnapshot()).toBe(boundary);
+  editor.releaseWidget(table);
+
+  const outro = editor.openWidget(inspector('outro'))!;
+  editor.redo(outro.getHistory());
+  expect(editor.getSnapshot()).toBe(boundary);
+  editor.releaseWidget(outro);
 
   editor.undo();
-  expect(nodes(graph).value).toEqual([moved]);
-  editor.undo(graph);
-  expect(nodes(graph).value).toEqual([branch]);
-  editor.redo(graph);
+  const reopened = editor.openWidget(inspector('intro'))!;
+  const current = reopened.getHistory()!;
+  expect(current).toEqual(history);
+  expect(nodes(reopened).value).toEqual([moved]);
+  editor.undo(current);
+  expect(nodes(reopened).value).toEqual([branch]);
+  editor.redo(current);
   const projectEdit = editor.getSnapshot();
-  expect(nodes(graph).value).toEqual([moved]);
-  editor.redo(graph);
+  expect(nodes(reopened).value).toEqual([moved]);
+  editor.redo(current);
   expect(editor.getSnapshot()).toBe(projectEdit);
 
   editor.redo();
-  expect(nodes(table).value).toEqual([edited]);
-  editor.redo(table);
-  expect(nodes(table).value).toEqual([]);
+  expect(nodes(reopened).value).toEqual([edited]);
+  editor.redo(current);
+  expect(nodes(reopened).value).toEqual([]);
 
-  editor.undo(graph);
-  nodes(graph).item(branch.id).get('x').set(20);
+  editor.undo(current);
+  nodes(reopened).item(branch.id).get('x').set(20);
   const changed = editor.getSnapshot();
-  expect(nodes(graph).value).toEqual([{ ...edited, x: 20 }]);
+  expect(nodes(reopened).value).toEqual([{ ...edited, x: 20 }]);
   editor.redo();
   expect(editor.getSnapshot()).toBe(changed);
+  editor.releaseWidget(reopened);
 });

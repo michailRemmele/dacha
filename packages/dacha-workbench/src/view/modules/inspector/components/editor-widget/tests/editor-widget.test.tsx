@@ -369,7 +369,12 @@ test.each(['removal', 'schema reload'])(
     }
     act(() => widget.editor.undo());
     if (reason === 'schema reload') {
-      act(() => widget.editor.reconcile([], new ProjectSchemas()));
+      const edit = jest.fn();
+      act(() => {
+        widget.editor.reconcile([], new ProjectSchemas());
+        fields.edit(edit);
+      });
+      expect(edit).not.toHaveBeenCalled();
     }
     expect(screen.queryByRole('dialog')).toBeNull();
 
