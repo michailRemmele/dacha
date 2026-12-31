@@ -4,8 +4,10 @@ import {
   createFields,
   openFieldTarget,
   type Fields,
+  type FieldForm,
   type FieldTarget,
-} from '../../project/fields';
+} from '../widget-fields';
+import { WidgetEditor } from '../widget-editor';
 import type { FieldDraft } from '../../project/fields/draft';
 import type { FieldOwner } from '../../project/fields/owner';
 import { createTestEditor } from './create-test-editor';
@@ -151,7 +153,7 @@ test('a root target keeps its schema and uses only the new executor', () => {
     assets: [{ id: 'game', name: 'Game', kind: 'dialogue', data: {} }],
   });
   const project = editor.getSnapshot();
-  const inspector = jest.fn();
+  const inspector: FieldForm = { current: editor };
   const open = (owner: FieldOwner): FieldTarget => {
     const source = project.findFields(owner)!;
     const fields = createFields(source, owner, { fields: collider }, inspector);
@@ -166,18 +168,18 @@ test('a root target keeps its schema and uses only the new executor', () => {
     asset.key,
   );
 
-  const fields = system.bind(project, editor.execute.bind(editor))!;
+  const fields = new WidgetEditor(editor, system).getFields(project)!;
+  inspector.current = undefined;
   fields.get('type').set('circle');
-  expect(inspector).not.toHaveBeenCalled();
-  expect(system.find(editor.getSnapshot())?.values.radius).toBe(5);
+  expect(editor.getSnapshot().findFields(system.ref)?.values.radius).toBe(5);
   expect(fields.values.type).toBe('box');
 
   editor.execute((draft) => draft.systems.remove('game'));
   const action = jest.fn();
   fields.edit(action);
   expect(action).not.toHaveBeenCalled();
-  expect(system.find(editor.getSnapshot())).toBeUndefined();
-  expect(setting.find(editor.getSnapshot())).toBeDefined();
+  expect(editor.getSnapshot().findFields(system.ref)).toBeUndefined();
+  expect(editor.getSnapshot().findFields(setting.ref)).toBeDefined();
 });
 
 test('keys distinguish paths with the same row ID and ignore form details', () => {

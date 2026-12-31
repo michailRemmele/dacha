@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 import { uuid } from '../../../../../utils/uuid';
 
-import type { WidgetField } from '../../../../../project/fields';
+import type { WidgetField } from '../../../../../editor/widget-fields';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 
 import { NewItemTracker } from '../new-item-tracker';

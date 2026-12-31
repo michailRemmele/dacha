@@ -7,7 +7,7 @@ import { MultiField } from '../../../components/multi-field';
 import { Field } from '../../../components/field';
 import { Section } from '../../../components/section';
 import { useExtension } from '../../../../../hooks';
-import type { WidgetField } from '../../../../../../project/fields';
+import type { WidgetField } from '../../../../../../editor/widget-fields';
 
 import { KeyPicker } from './key-picker';
 import * as styles from './keyboard-control.module.css';

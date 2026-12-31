@@ -1,5 +1,7 @@
 import type { GameDefinition } from 'dacha';
 import { ProjectSchemas } from '../schema/project-schemas';
+import { WidgetEditor } from './widget-editor';
+import { openFieldTarget, type Fields } from './widget-fields';
 import { Store } from '../store/store';
 import type { ReconcileFix } from '../schema/reconcile-config';
 import type { Data, DataValue } from '../store/types';
@@ -16,6 +18,7 @@ export interface HistoryContext {
 export class Editor {
   private readonly store: Store;
   private snapshot?: Project;
+  private widget?: WidgetEditor;
 
   constructor(
     game: GameDefinition,
@@ -32,6 +35,25 @@ export class Editor {
         );
       },
     );
+  }
+
+  /** Reserve the project's only widget window before React mounts its content. */
+  openWidget(fields: Fields): WidgetEditor | undefined {
+    if (this.widget) {
+      return;
+    }
+
+    const target = openFieldTarget(fields, this.getSnapshot());
+    this.widget = new WidgetEditor(this, target);
+    return this.widget;
+  }
+
+  /** Keep a closing window's commands blocked until its scope unmounts. */
+  releaseWidget(widget: WidgetEditor): void {
+    if (this.widget === widget) {
+      widget.close();
+      this.widget = undefined;
+    }
   }
 
   /** Returns the same read-only project until the data or schemas change. */

@@ -7,7 +7,7 @@ import type {
   TransitionConfig,
 } from 'dacha/animation';
 import { t } from 'i18next';
-import type { Fields } from '../../../../../../../project/fields';
+import type { Fields } from '../../../../../../../editor/widget-fields';
 import {
   getByPath,
   findIndexByKey,

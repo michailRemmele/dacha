@@ -10,7 +10,7 @@ import * as styles from './sorting.module.css';
 const ACTIVE_ENTITY_OPACITY = 0.5;
 
 export interface SortingLayerProps {
-  list: import('../../../../../../project/fields').WidgetField;
+  list: import('../../../../../../editor/widget-fields').WidgetField;
   id: string;
 }
 

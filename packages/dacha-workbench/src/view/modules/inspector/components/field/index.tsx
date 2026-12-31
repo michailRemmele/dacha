@@ -2,7 +2,7 @@ import { useId, type FC } from 'react';
 import type { FieldType, FieldDependency } from 'dacha';
 
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
-import type { Fields } from '../../../../../project/fields';
+import type { Fields } from '../../../../../editor/widget-fields';
 import { InputField } from '../input-field';
 import { DependencyField } from '../dependency-field';
 import { fieldTypes } from '../widget/field-types';

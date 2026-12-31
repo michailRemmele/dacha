@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 
-import type { Fields } from '../../../../../../../../../project/fields';
+import type { Fields } from '../../../../../../../../../editor/widget-fields';
 import { AnimationEditorContext } from '../../providers';
 
 /** Bind the inspector to the fields of the animation item at this path. */

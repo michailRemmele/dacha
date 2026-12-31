@@ -2,7 +2,7 @@ import type { Field, GameDefinition } from 'dacha';
 
 import { Editor } from '..';
 import type { ActorRef } from '../../project';
-import { createFields, type Fields } from '../../project/fields';
+import { createFields, type Fields } from '../widget-fields';
 
 export const context = { kind: 'scene', id: 's' } as const;
 export const actor = { context, id: 'a' };
@@ -76,7 +76,5 @@ export function bind(
   if (!source) {
     throw new Error('Missing component');
   }
-  return createFields(source, owner, { fields: schema }, (action) =>
-    editor.execute(action),
-  );
+  return createFields(source, owner, { fields: schema }, { current: editor });
 }

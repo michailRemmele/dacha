@@ -1,7 +1,11 @@
 import { useLayoutEffect, useMemo } from 'react';
 
 import type { HistoryContext } from '../../../../../editor';
-import { createFields, type Fields } from '../../../../../project/fields';
+import {
+  createFields,
+  type FieldForm,
+  type Fields,
+} from '../../../../../editor/widget-fields';
 import type { FieldOwner } from '../../../../../project/fields/owner';
 import { targetKey } from '../../../../../project/fields/target';
 import type { WidgetSchema } from '../../../../../types/widget-schema';
@@ -29,32 +33,19 @@ export const useFields = (
   );
 
   const key = targetKey(owner);
-  const lifetime = useMemo(
-    () => ({ active: false }),
+  const form = useMemo<FieldForm>(
+    () => ({}),
     [editor, key, schema, context?.key, source?.schemas],
   );
 
   useLayoutEffect(() => {
-    lifetime.active = true;
-
+    form.current = editor;
     return (): void => {
-      lifetime.active = false;
+      form.current = undefined;
     };
-  }, [lifetime]);
+  }, [editor, form]);
 
-  if (!source) {
-    return;
+  if (source) {
+    return createFields(source, owner, schema, form, context);
   }
-
-  return createFields(source, owner, schema, (action) => {
-    if (!lifetime.active) {
-      return;
-    }
-
-    // A picker can finish before React commits a removal or schema reload.
-    const project = editor.getSnapshot();
-    if (project.schemas === source.schemas && project.findFields(owner)) {
-      editor.execute(action, context);
-    }
-  });
 };

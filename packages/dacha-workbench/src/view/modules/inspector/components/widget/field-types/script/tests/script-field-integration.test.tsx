@@ -45,13 +45,15 @@ import { initReactI18next } from 'react-i18next';
 
 import { Field } from '../../../../field';
 import { useFields } from '../../../../../hooks/use-fields';
+import { EditorWidget } from '../../../../editor-widget';
+import { useEditorWidget } from '../../../../../../../hooks/use-editor-widget';
 import { EditorContext } from '../../../../../../../providers/editor-provider/editor-provider';
 import type { Editor } from '../../../../../../../../editor';
 import { createTestSchemas } from '../../../../../../../../editor/tests/create-test-schemas';
 import {
   openFieldTarget,
   type Fields,
-} from '../../../../../../../../project/fields';
+} from '../../../../../../../../editor/widget-fields';
 import type { WidgetProps } from '../../../../../../../../types/widget-schema';
 import { createTestEditor } from '../../../../../../../../editor/tests/create-test-editor';
 
@@ -202,18 +204,44 @@ test('explicit script controls pass their kind and scope context to one branch',
     createTestSchemas({ Patrol, Wave }),
   );
   const project = editor.getSnapshot();
+
+  const { getComputedStyle } = window;
+  jest
+    .spyOn(window, 'getComputedStyle')
+    .mockImplementation((element) => getComputedStyle(element));
   const local = { language: 'local' };
   let entry: Fields;
-  let effect: Fields;
+  let effect!: Fields;
+  let root: Fields;
+
+  const Options: FC = () => {
+    const { fields } = useEditorWidget();
+    const [selected, select] = React.useState(false);
+    return (
+      <>
+        <button onClick={() => select(true)}>
+          {selected ? 'Selected' : 'Select'}
+        </button>
+        <Field {...fields.schema[0]} fields={fields} context={local} />
+      </>
+    );
+  };
+
   mockSchemas.Patrol = {
     fields: [{ type: 'script', name: 'effect', kind: 'shader' }],
     view: ({ fields }: WidgetProps): ReactElement => {
       entry = fields;
-      return <Field {...fields.schema[0]} fields={fields} context={local} />;
+      return (
+        <EditorWidget fields={fields} title="Options" editor={Options}>
+          {({ open }) => <button onClick={open}>Show options</button>}
+        </EditorWidget>
+      );
     },
   };
+  mockSchemas.Other = mockSchemas.Patrol;
   mockSchemas.Wave = {
     view: ({ fields }: WidgetProps): null => {
+      root = useEditorWidget().fields;
       effect = fields;
       return null;
     },
@@ -225,21 +253,37 @@ test('explicit script controls pass their kind and scope context to one branch',
     </EditorContext.Provider>
   );
   const { rerender } = render(form('en'));
+  fireEvent.click(screen.getByText('Show options'));
+  fireEvent.click(screen.getByText('Select'));
+
   const check = (language: string): string => {
     const target = openFieldTarget(entry, project);
-    const fields = target.bind(project, jest.fn())!;
-    expect(fields.context).toEqual({ language });
-    const intro = fields.get('intro').object();
+    expect(root.context).toEqual({ language });
+    const intro = root.get('intro').object();
     expect(intro.get('rows').item('a').context).toBe(entry.context);
-    expect(fields.get('effect').script({}).context).toBe(entry.context);
-    expect(
-      openFieldTarget(effect, project).bind(project, jest.fn())!.context,
-    ).toBe(local);
+    expect(root.get('effect').script({}).context).toBe(entry.context);
+    expect(effect.context).toBe(local);
+    expect(() => openFieldTarget(effect, project)).toThrow(/Inspector/);
     return target.key;
   };
 
   const key = check('en');
   rerender(form('fr'));
   expect(check('fr')).toBe(key);
+  expect(screen.getByText('Selected')).toBeInTheDocument();
   expect(editor.getSnapshot()).toBe(project);
+
+  act(() => effect.get('level').set(2));
+  expect(effect.values.level).toBe(2);
+  act(() => editor.undo({ key }));
+  expect(effect.values.level).toBeUndefined();
+
+  act(() =>
+    editor.execute((draft) => {
+      draft
+        .fields({ kind: 'system', name: 'Test' }, [])
+        .set('list', [{ ...list[0], name: 'Other' }]);
+    }),
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

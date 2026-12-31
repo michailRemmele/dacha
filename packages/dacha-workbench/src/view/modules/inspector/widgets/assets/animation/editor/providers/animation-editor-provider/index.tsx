@@ -9,7 +9,7 @@ import {
 import { Animation, type Field } from 'dacha';
 import type { StateConfig } from 'dacha/animation';
 
-import type { Fields } from '../../../../../../../../../project/fields';
+import type { Fields } from '../../../../../../../../../editor/widget-fields';
 import { HotkeysScopeContext } from '../../../../../../../../providers/hotkeys-provider';
 import { useFields } from '../../../../../../hooks/use-fields';
 import { getByPath } from '../../../../../../../../../utils/get-by-path';
@@ -41,8 +41,8 @@ export const AnimationEditorContext = createContext<AnimationEditorData>(
 export const AnimationEditorProvider: FC<
   PropsWithChildren<{ assetId: string; schema: Field[] }>
 > = ({ assetId, schema, children }) => {
-  const { history } = useContext(HotkeysScopeContext);
-  if (typeof history === 'string') {
+  const target = useContext(HotkeysScopeContext).getTarget();
+  if (typeof target === 'string') {
     throw new Error('Animation Editor requires an asset scope');
   }
 
@@ -50,7 +50,7 @@ export const AnimationEditorProvider: FC<
   const fields = useFields(
     { kind: 'asset', id: assetId, assetKind: Animation.assetName },
     widget,
-    history,
+    target,
   );
 
   return fields ? (

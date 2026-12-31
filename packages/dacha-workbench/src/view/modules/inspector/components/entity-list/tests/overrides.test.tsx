@@ -5,7 +5,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 
 import { createTestEditor } from '../../../../../../editor/tests/create-test-editor';
-import { createFields } from '../../../../../../project/fields';
+import { createFields } from '../../../../../../editor/widget-fields';
 import { EditorContext } from '../../../../../providers/editor-provider/editor-provider';
 import en from '../../../../../locales/en.json';
 import { getOverrideItems } from '../override-items';
@@ -54,7 +54,7 @@ test.each([
         name: 'Stats',
       },
       { fields: [{ type: 'number', name: 'hitPoints' }] },
-      jest.fn(),
+      {},
     );
 
     render(
@@ -165,7 +165,7 @@ test('only standard rows offer inline Revert alongside a custom control', () => 
       name: 'Transform',
     },
     {},
-    jest.fn(),
+    {},
   );
 
   const Offset = ({ value }: { value: typeof values.offset }): ReactElement => (

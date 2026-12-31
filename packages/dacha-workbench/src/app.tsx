@@ -42,7 +42,7 @@ root.render(
   <ThemeProvider>
     <EditorProvider>
       <HotkeysProvider>
-        <HotkeysScopeProvider history="project">
+        <HotkeysScopeProvider scope={{ getTarget: () => 'project' }}>
           <EngineProvider>
             <EntityExplorerProvider>
               <NeedsReloadProvider>

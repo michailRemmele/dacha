@@ -8,7 +8,7 @@ import {
 } from 'react';
 import isEqual from 'lodash.isequal';
 
-import type { WidgetField } from '../../../../../project/fields';
+import type { WidgetField } from '../../../../../editor/widget-fields';
 
 export const ResetDraftContext = createContext<(() => void) | undefined>(
   undefined,

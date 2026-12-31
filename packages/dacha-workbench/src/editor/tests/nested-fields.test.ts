@@ -13,7 +13,8 @@ import {
   type Fields,
   type FieldTarget,
   type WidgetField,
-} from '../../project/fields';
+} from '../widget-fields';
+import { WidgetEditor } from '../widget-editor';
 import { createTestSchemas } from './create-test-schemas';
 import { expectHistoryRoundTrip } from './expect-history';
 import { actor, bind, setup } from './field-fixture';
@@ -138,9 +139,7 @@ const open = (editor: Editor, form: Fields): FieldTarget =>
   openFieldTarget(form, editor.getSnapshot());
 
 const rebind = (editor: Editor, target: FieldTarget): Fields =>
-  target.bind(editor.getSnapshot(), (action) =>
-    editor.execute(action, target),
-  )!;
+  new WidgetEditor(editor, target).getFields(editor.getSnapshot())!;
 
 const expectUnavailable = (
   editor: Editor,
@@ -149,8 +148,8 @@ const expectUnavailable = (
 ): void => {
   const project = editor.getSnapshot();
   const action = jest.fn();
-  expect(target.find(project)).toBeUndefined();
-  expect(target.bind(project, jest.fn())).toBeUndefined();
+  expect(project.findFields(target.ref)).toBeUndefined();
+  expect(new WidgetEditor(editor, target).getFields(project)).toBeUndefined();
   fields.edit(action);
   expect(action).not.toHaveBeenCalled();
   expect(editor.getSnapshot()).toBe(project);
@@ -181,7 +180,7 @@ test('script options appear on edit and follow the same ID and class', () => {
   fields.edit(() => {});
   expect(editor.getSnapshot()).toBe(project);
   fields.get('speed').set(1);
-  expect(target.find(editor.getSnapshot())?.values.speed).toBe(1);
+  expect(editor.getSnapshot().findFields(target.ref)?.values.speed).toBe(1);
 
   const other = { ...fx, id: 'other' };
   effects().set([other, { ...fx, options: { fresh: 5 } }]);
@@ -214,7 +213,9 @@ test('a nested target checks the class and schema of its ancestors', () => {
   ]) {
     editor.reconcile([], createTestSchemas(classes));
     expectUnavailable(editor, target, fields);
-    expect(() => open(editor, form)).toThrow(/Missing shader schema/);
+    expect(() => editor.getSnapshot().requireFields(target.ref)).toThrow(
+      /Missing shader schema/,
+    );
   }
 });
 
@@ -249,7 +250,9 @@ test('a script of another kind cannot replay either step after a schema reload',
   });
   editor.reconcile([], schemas);
   expectUnavailable(editor, target, fields);
-  expect(() => open(editor, form)).toThrow(/script kind/);
+  expect(() => editor.getSnapshot().requireFields(target.ref)).toThrow(
+    /script kind/,
+  );
   const changed = open(editor, shader(editor));
   expect(changed.key).not.toBe(target.key);
   const current = editor.getSnapshot();
@@ -295,10 +298,12 @@ test('ordinary objects follow replacements without inferring a script kind', () 
 test('indices are local to the rendered parent even after rebinding', () => {
   const editor = setup();
   const owner = bind(editor, 'KeyboardControl');
+  const row = owner.get('inputEventBindings').item(0);
+  const nested = row.get('attrs').item('k');
+  expect(() => open(editor, nested)).toThrow(/item\(id\).*parent/);
+
   const list = rebind(editor, open(editor, owner)).get('inputEventBindings');
   const child = list.item(0);
-  const nested = child.get('attrs').item('k');
-  expect(() => open(editor, nested)).toThrow(/item\(id\).*parent/);
   child.get('key').set('Space');
   expect(() => child.get('key').set('Enter')).toThrow(/Stale list index/);
 });
@@ -342,20 +347,32 @@ test('a nested target follows reordered rows while each ID is unique in its list
   }
 });
 
-test('the executor checks the current draft before calling the operation', () => {
+test('a project reference reads and edits the current row directly in the draft', () => {
   const editor = setup();
   const owner = { kind: 'component', actor, name: 'KeyboardControl' } as const;
-  const list = bind(editor, owner.name).get('inputEventBindings');
-  const target = open(editor, list.item('x'));
-  const fields = target.bind(editor.getSnapshot(), (edit) =>
-    editor.execute((draft) => {
-      draft.fields(owner, []).set('inputEventBindings', []);
-      edit(draft);
-    }),
-  )!;
+  const ref = {
+    owner,
+    steps: [
+      { name: 'inputEventBindings', key: 'x' },
+      { name: 'attrs', key: 'k' },
+    ],
+  };
+  expect(editor.getSnapshot().findFields(ref)?.values.value).toBe(1);
+
+  editor.execute((draft) => {
+    draft.editFields(ref, [], (field) => field.set('value', 2));
+  });
+  expect(editor.getSnapshot().findFields(ref)?.values.value).toBe(2);
+
   const action = jest.fn();
-  fields.edit(action);
+  editor.execute((draft) => {
+    draft.fields(owner, []).set('inputEventBindings', []);
+    draft.editFields(ref, [], action);
+  });
   expect(action).not.toHaveBeenCalled();
+  expect(editor.getSnapshot().findFields(ref)).toBeUndefined();
+  editor.undo();
+  expect(editor.getSnapshot().findFields(ref)?.values.value).toBe(2);
 });
 
 test('Undo and Redo restore both creation and update of the outer override', () => {

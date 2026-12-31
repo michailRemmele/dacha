@@ -1,4 +1,5 @@
 import type {
+  Field,
   TemplateDefinition,
   ResolvedActorDefinition,
   GameDefinition,
@@ -9,11 +10,8 @@ import type {
 } from 'dacha';
 
 import type { ProjectSchemas } from '../schema/project-schemas';
-import {
-  resolveFields,
-  type FieldOwner,
-  type FieldSnapshot,
-} from './fields/owner';
+import type { FieldOwner, FieldSnapshot } from './fields/owner';
+import { findTarget, resolveTarget, type FieldRef } from './fields/target';
 import type { Published } from './types';
 
 import { Collection } from './collections/collection';
@@ -94,14 +92,18 @@ export class Project {
     return this.resolver.templates.resolveInstance(templateId, id);
   }
 
-  /** Effective fields and local authorship in this revision, if the owner still exists. */
-  findFields(owner: FieldOwner): FieldSnapshot | undefined {
-    const source = resolveFields(this, owner);
-    if (!source) {
-      return;
-    }
-    const { values, overrides, added } = source;
-    return { values, overrides, added, schemas: this.schemas };
+  /** Require a stable path and explain invalid steps to the caller. */
+  requireFields(ref: FieldRef, schemas: Field[][] = []): FieldSnapshot {
+    return resolveTarget(this, ref, schemas).source;
+  }
+
+  /** Effective fields and local authorship, if the owner and path still exist. */
+  findFields(
+    ref: FieldOwner | FieldRef,
+    schemas: Field[][] = [],
+  ): FieldSnapshot | undefined {
+    const target = 'owner' in ref ? ref : { owner: ref, steps: [] };
+    return findTarget(this, target, schemas)?.source;
   }
 
   /**

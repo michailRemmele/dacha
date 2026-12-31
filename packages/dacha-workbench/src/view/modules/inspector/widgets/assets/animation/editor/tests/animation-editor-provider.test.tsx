@@ -33,11 +33,12 @@ const createAnimation = (states: object[]): AnimationFixture => {
     ],
   });
 
-  const open = (): AnimationWindow =>
-    renderHook(() => useContext(AnimationEditorContext), {
+  const open = (): AnimationWindow => {
+    const scope = { getTarget: (): typeof history => history };
+    return renderHook(() => useContext(AnimationEditorContext), {
       wrapper: ({ children }) => (
         <EditorContext.Provider value={editor}>
-          <HotkeysScopeProvider history={history}>
+          <HotkeysScopeProvider scope={scope}>
             <AnimationEditorProvider assetId="player" schema={schema}>
               <>{children}</>
             </AnimationEditorProvider>
@@ -45,6 +46,7 @@ const createAnimation = (states: object[]): AnimationFixture => {
         </EditorContext.Provider>
       ),
     });
+  };
 
   return { editor, open };
 };

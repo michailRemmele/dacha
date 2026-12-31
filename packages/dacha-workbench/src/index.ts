@@ -1,7 +1,12 @@
 export { EngineContext, SchemasContext } from './view/providers';
-export { useExtension, useSchemas } from './view/hooks';
+export { useExtension, useSchemas, useEditorWidget } from './view/hooks';
 export { useWidgetProject as useProject } from './view/hooks/use-project';
 export type { WidgetProject } from './project/widget-project';
+export {
+  EditorWidget,
+  type EditorWidgetProps,
+} from './view/modules/inspector/components/editor-widget';
+export type { FieldDraft } from './project/fields/draft';
 export { defineWidget } from './hocs';
 export { InputField } from './view/modules/inspector/components/input-field';
 export { Field } from './view/modules/inspector/components/field';
@@ -51,5 +56,5 @@ export { MultiField } from './view/modules/inspector/components/multi-field';
 export { Section } from './view/modules/inspector/components/section';
 export { NewItemTracker } from './view/modules/inspector/components/new-item-tracker';
 
-export type { Fields, WidgetField } from './project/fields';
+export type { Fields, WidgetField } from './editor/widget-fields';
 export type { WidgetSchema, WidgetProps } from './types/widget-schema';

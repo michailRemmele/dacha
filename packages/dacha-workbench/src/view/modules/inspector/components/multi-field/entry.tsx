@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Field } from '../field';
 import { LabelledSelect } from '../select';
 import { Section } from '../section';
-import type { WidgetField } from '../../../../../project/fields';
+import type { WidgetField } from '../../../../../editor/widget-fields';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 
 import type { MultiFieldEntryType } from './types';

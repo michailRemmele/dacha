@@ -63,7 +63,7 @@ export const HotkeysProvider: FC<PropsWithChildren> = ({ children }) => {
   const hotkeys = useMemo<Hotkeys>(
     () => ({
       register(scope) {
-        if (scope.history === 'project') {
+        if (scope.getTarget() === 'project') {
           scopes.current.unshift(scope);
         } else {
           scopes.current.push(scope);
@@ -120,20 +120,19 @@ export const HotkeysProvider: FC<PropsWithChildren> = ({ children }) => {
         }
 
         const scope = scopes.current.at(-1);
-        if (!scope) {
+        const target = scope?.getTarget();
+        if (!target || target === 'blocked') {
           return;
         }
 
         if (isHistory) {
-          if (historyLocks.current === 0 && scope.history !== 'blocked') {
-            editor[key](
-              scope.history === 'project' ? undefined : scope.history,
-            );
+          if (historyLocks.current === 0) {
+            editor[key](target === 'project' ? undefined : target);
           }
           return;
         }
 
-        scope.commands?.[key]();
+        scope?.commands?.[key]();
       };
 
     document.addEventListener('beforeinput', handleBeforeInput);

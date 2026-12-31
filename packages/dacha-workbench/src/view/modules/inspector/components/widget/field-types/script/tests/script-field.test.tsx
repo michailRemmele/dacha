@@ -7,7 +7,7 @@ jest.mock('../../..', () => ({
   Widget: ({
     fields,
   }: {
-    fields: import('../../../../../../../../project/fields').Fields;
+    fields: import('../../../../../../../../editor/widget-fields').Fields;
   }): React.ReactElement => (
     <div data-testid="options">{JSON.stringify(fields.context)}</div>
   ),
@@ -76,7 +76,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { createFields } from '../../../../../../../../project/fields';
+import { createFields } from '../../../../../../../../editor/widget-fields';
 import { ScriptField, type ScriptFieldProps } from '..';
 import { WidgetFieldContext } from '../../../widget-field-context';
 
@@ -103,7 +103,7 @@ const renderField = (
       { values: { [name]: next.value } },
       { kind: 'system', name: 'Test' },
       {},
-      jest.fn(),
+      {},
     );
     return (
       <WidgetFieldContext.Provider

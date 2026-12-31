@@ -1,22 +1,27 @@
-import type { ScriptField } from 'dacha';
+import type { Field, ScriptField } from 'dacha';
 
 import type { ProjectSchemas } from '../../schema/project-schemas';
-import type { WidgetSchema } from '../../types/widget-schema';
 import type { Project } from '../project';
-import { read, type FieldDraft } from './draft';
-import { editChild, selectChild, selectEntry, type Step } from './nested';
+import { read } from './draft';
+import { requireUniqueItem } from './list';
+import {
+  selectChild,
+  selectEntry,
+  type Step,
+  type SelectedField,
+  type LocalStep,
+} from './nested';
 import {
   FieldResolutionError,
+  resolveFields,
   type FieldOwner,
   type FieldSnapshot,
-  type Values,
 } from './owner';
 
-export interface Binding {
+/** A logical address, independent of form appearance and storage. */
+export interface FieldRef {
   owner: FieldOwner;
-  schema: WidgetSchema;
   steps: Step[];
-  context?: Values;
 }
 
 export const targetKey = (owner: FieldOwner, steps: Step[] = []): string => {
@@ -44,11 +49,12 @@ export const targetKey = (owner: FieldOwner, steps: Step[] = []): string => {
 /** Check the owning class even if the form only describes some of its fields. */
 export const findScript = (
   schemas: ProjectSchemas | undefined,
-  { owner, schema }: Binding,
+  owner: FieldOwner,
   parent: Step | undefined,
   name: string,
+  fields: Field[] = [],
 ): ScriptField | undefined => {
-  let declaration: WidgetSchema | undefined;
+  let declaration: { fields?: Field[] } | undefined;
   if (parent) {
     const script = parent.script;
     if (script?.kind) {
@@ -62,7 +68,7 @@ export const findScript = (
 
   const field =
     declaration?.fields?.find((field) => field.name === name) ??
-    (parent?.schema ?? schema).fields?.find((field) => field.name === name);
+    fields.find((field) => field.name === name);
   return field?.type === 'script' ? field : undefined;
 };
 
@@ -101,44 +107,76 @@ const checkStep = (
 
 interface ResolvedTarget {
   source: FieldSnapshot;
-  edit(root: FieldDraft, action: (draft: FieldDraft) => void): void;
+  branch: SelectedField[];
 }
 
-/** Validate the whole path before the caller runs an action on the current draft. */
+/** Resolve a stable reference. The schemas follow the owner and each successive step. */
 export const resolveTarget = (
   project: Project,
-  binding: Binding,
+  ref: FieldRef,
+  schemas: Field[][],
 ): ResolvedTarget => {
-  const root = project.findFields(binding.owner);
+  const root = resolveFields(project, ref.owner);
   if (!root) {
     throw new FieldResolutionError('Missing field owner');
   }
 
-  let target: ResolvedTarget = {
-    source: root,
-    edit: (draft, action) => action(draft),
+  const { overrides, added } = root;
+  let source: FieldSnapshot = {
+    values: root.values,
+    overrides,
+    added,
+    schemas: project.schemas,
   };
-  let previous: Step | undefined;
-
-  for (const step of binding.steps) {
-    const declared = findScript(project.schemas, binding, previous, step.name);
+  const branch: SelectedField[] = [];
+  for (const [index, step] of ref.steps.entries()) {
+    const declared = findScript(
+      project.schemas,
+      ref.owner,
+      ref.steps[index - 1],
+      step.name,
+      schemas[index],
+    );
     checkStep(project.schemas, step, declared);
 
-    const parent = target;
-    const entry = selectEntry(
-      read(parent.source.values, step.name),
-      step.key,
-      undefined,
-      true,
-    );
+    const entry = selectEntry(read(source.values, step.name), step.key);
+    if (entry.row) {
+      requireUniqueItem(entry.row.items, entry.row.index);
+    }
+
     const child = selectChild(entry, step);
-    target = {
-      source: { values: child.values, schemas: project.schemas },
-      edit: (draft, action): void =>
-        parent.edit(draft, (field) => editChild(field, step, child, action)),
-    };
-    previous = step;
+    branch.push({ name: step.name, fields: schemas[index + 1] ?? [], child });
+    source = { values: child.values, schemas: project.schemas };
   }
 
-  return target;
+  return { source, branch };
+};
+
+/** Missing or ambiguous references expire. Errors in a local edit still reach the caller. */
+export const findTarget = (
+  project: Project,
+  ref: FieldRef,
+  schemas: Field[][],
+): ResolvedTarget | undefined => {
+  try {
+    return resolveTarget(project, ref, schemas);
+  } catch (error) {
+    if (!(error instanceof FieldResolutionError)) {
+      throw error;
+    }
+  }
+};
+
+export const selectBranch = (
+  target: ResolvedTarget,
+  path: LocalStep[],
+): SelectedField[] => {
+  let { values } = target.source;
+  for (const { step, fields, snapshot } of path) {
+    const entry = selectEntry(read(values, step.name), step.key, snapshot);
+    const child = selectChild(entry, step);
+    target.branch.push({ name: step.name, fields, child });
+    values = child.values;
+  }
+  return target.branch;
 };

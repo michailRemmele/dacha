@@ -2,7 +2,7 @@ import { ArrowRotateLeft } from '@gravity-ui/icons';
 import type { MenuProps } from 'antd';
 import type { TFunction } from 'i18next';
 
-import type { Fields } from '../../../../../project/fields';
+import type { Fields } from '../../../../../editor/widget-fields';
 import { formatWidgetName } from '../../../../../utils/format-widget-name';
 
 import * as styles from './entity-list.module.css';

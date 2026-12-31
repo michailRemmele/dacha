@@ -3,7 +3,7 @@ import { createTestEditor } from '../../../../../../../../editor/tests/create-te
 import {
   createFields,
   type Fields,
-} from '../../../../../../../../project/fields';
+} from '../../../../../../../../editor/widget-fields';
 import { editEntries, setInitialState } from '../entries';
 
 test.each(['frames', 'transitions'])(
@@ -33,7 +33,7 @@ test.each(['frames', 'transitions'])(
       editor.getSnapshot().findFields(owner)!,
       owner,
       {},
-      (action) => editor.execute(action),
+      { current: editor },
     );
     const notify = jest.fn();
     editor.subscribe(notify);
@@ -109,8 +109,11 @@ const setup = (): { fields: Fields; editor: Editor; read: () => Options } => {
   const read = (): Options =>
     editor.getSnapshot().findFields(owner)!.values as Options;
 
-  const fields = createFields({ values: read() }, owner, {}, (action) =>
-    editor.execute(action),
+  const fields = createFields(
+    editor.getSnapshot().findFields(owner)!,
+    owner,
+    {},
+    { current: editor },
   );
 
   return { fields, editor, read };

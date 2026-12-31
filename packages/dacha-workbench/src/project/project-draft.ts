@@ -1,6 +1,8 @@
 import type { GameDefinition, Field } from 'dacha';
 
 import { createFieldDraft, type FieldDraft } from './fields/draft';
+import { editBranch, type LocalStep } from './fields/nested';
+import { findTarget, selectBranch, type FieldRef } from './fields/target';
 import type { FieldOwner } from './fields/owner';
 
 import type { ProjectSchemas } from '../schema/project-schemas';
@@ -49,12 +51,34 @@ export class ProjectDraft {
   }
 
   /** Read the project with all edits made so far in this transaction. */
-  readonly readProject = (): Project =>
+  private readonly readProject = (): Project =>
     new Project(this.draft.get([]) as GameDefinition, this.schemas);
 
   /** Supply the owner’s schema so direct edits apply the same dependencies as the form. */
   fields(owner: FieldOwner, schema: Field[]): FieldDraft {
     return createFieldDraft(this.draft, this.readProject, owner, schema);
+  }
+
+  /**
+   * Edit a stable target or one of its local descendants in the current transaction.
+   * If the target disappeared, skip the action. Invalid local operations still fail.
+   */
+  editFields(
+    ref: FieldRef,
+    schemas: Field[][],
+    action: (draft: FieldDraft) => void,
+    path: LocalStep[] = [],
+  ): void {
+    return this.draft.guard(() => {
+      const target = findTarget(this.readProject(), ref, schemas);
+      if (!target) {
+        return;
+      }
+
+      const branch = selectBranch(target, path);
+      const root = this.fields(ref.owner, schemas[0] ?? []);
+      return editBranch(root, branch, action);
+    });
   }
 
   get startSceneId(): string | null {

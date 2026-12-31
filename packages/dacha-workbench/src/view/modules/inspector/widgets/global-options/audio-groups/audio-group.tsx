@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { WidgetField } from '../../../../../../project/fields';
+import type { WidgetField } from '../../../../../../editor/widget-fields';
 
 import { Field } from '../../../components/field';
 import { Section } from '../../../components/section';

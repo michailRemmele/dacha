@@ -6,7 +6,8 @@ import {
   type Fields,
   type FieldTarget,
   type WidgetField,
-} from '../../project/fields';
+} from '../widget-fields';
+import { WidgetEditor } from '../widget-editor';
 import { targetKey } from '../../project/fields/target';
 import { createTestEditor } from './create-test-editor';
 
@@ -39,8 +40,12 @@ test('animation history stops at project edits and survives restoring the asset'
   const context = { key: targetKey(owner) };
 
   const bind = (): Fields =>
-    createFields(editor.getSnapshot().findFields(owner)!, owner, {}, (action) =>
-      editor.execute(action, context),
+    createFields(
+      editor.getSnapshot().findFields(owner)!,
+      owner,
+      {},
+      { current: editor },
+      context,
     );
 
   const run = { id: 'run', name: 'Run', speed: 1, timeline: { frames: [] } };
@@ -103,9 +108,7 @@ test('graph and table share one target but stop at Inspector edits to the same d
 
   const inspector = (name: string): Fields => {
     const source = editor.getSnapshot().findFields(owner)!;
-    const fields = createFields(source, owner, {}, (action) =>
-      editor.execute(action),
-    );
+    const fields = createFields(source, owner, {}, { current: editor });
     return fields.get(name).object();
   };
 
@@ -113,8 +116,8 @@ test('graph and table share one target but stop at Inspector edits to the same d
     openFieldTarget(inspector(name), editor.getSnapshot());
 
   const nodes = (target: FieldTarget): WidgetField =>
-    target
-      .bind(editor.getSnapshot(), (action) => editor.execute(action, target))!
+    new WidgetEditor(editor, target)
+      .getFields(editor.getSnapshot())!
       .get('nodes');
 
   const graph = open('intro');

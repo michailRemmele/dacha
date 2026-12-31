@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Fields } from '../../../../../project/fields';
+import type { Fields } from '../../../../../editor/widget-fields';
 import { SchemaView } from '../schema-form';
 
 import type { Entity } from './types';

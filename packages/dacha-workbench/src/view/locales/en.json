@@ -1,4 +1,5 @@
 {
+  "editorWidget.open": "Open {{title}}",
   "explorer": {
     "tab.scenes": "Scenes",
     "tab.templates": "Templates",

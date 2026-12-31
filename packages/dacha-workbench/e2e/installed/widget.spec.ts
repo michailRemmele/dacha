@@ -49,8 +49,25 @@ test('the installed CLI loads, saves and reloads a custom widget', async () => {
 
   const input = form.getByRole('spinbutton');
   await expect(input).toHaveValue('120');
-  await input.fill('175');
+  await input.fill('170');
   await input.press('Enter');
+  await expect(form.locator('output')).toHaveText('170');
+
+  const dialog = page.getByRole('dialog', { name: 'Speed' });
+  const button = form.getByRole('button', { name: 'Open Speed' });
+  await button.click();
+  await expect(dialog).toBeVisible();
+  const size = await dialog.evaluate((element: HTMLElement) => ({
+    width: element.offsetWidth / window.innerWidth,
+    height: element.offsetHeight / window.innerHeight,
+  }));
+  expect(size.width).toBeCloseTo(0.9);
+  expect(size.height).toBeCloseTo(0.9);
+  await page.mouse.click(2, 2);
+  await expect(dialog).toHaveCount(1);
+  await dialog.getByText('Increase speed').click();
+  await dialog.getByText('Done').click();
+  await expect(button).toBeFocused();
   await expect(form.locator('output')).toHaveText('175');
   await page.evaluate(() => window.electron.triggerSave());
   await expect.poll(readGame).toEqual(expected);
@@ -62,5 +79,28 @@ test('the installed CLI loads, saves and reloads a custom widget', async () => {
   await expect(form.getByText('Reloaded speed')).toBeVisible();
   await expect(form).toHaveCount(1);
   await expect(input).toHaveValue('175');
+
+  const compact = form.getByRole('button', { name: 'Compact view' });
+  await compact.click();
+  await expect(dialog.getByText('175')).toBeVisible();
+  const layout = await dialog.evaluate((element: HTMLElement) => {
+    const content = element.querySelector<HTMLElement>(
+      '[data-testid="speed-editor"]',
+    )!;
+    return {
+      width: element.offsetWidth,
+      height: element.offsetHeight,
+      viewport: window.innerHeight,
+      gap: element.offsetHeight - content.offsetHeight,
+      scrolls: content.scrollHeight > content.clientHeight,
+    };
+  });
+  expect(layout.width).toBe(480);
+  expect(layout.height).toBe(Math.round(layout.viewport / 2));
+  expect(layout.gap).toBeGreaterThan(20);
+  expect(layout.gap).toBeLessThan(48);
+  expect(layout.scrolls).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(compact).toBeFocused();
   await browser.close();
 });

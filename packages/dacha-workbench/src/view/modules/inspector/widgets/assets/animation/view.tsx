@@ -2,8 +2,8 @@ import { useContext, useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'antd';
 
-import type { HistoryContext } from '../../../../../../editor';
-import { openFieldTarget } from '../../../../../../project/fields';
+import type { HotkeysScope } from '../../../../../providers/hotkeys-provider';
+import { openFieldTarget } from '../../../../../../editor/widget-fields';
 import { useEditor } from '../../../../../hooks/use-editor';
 import { InspectedEntityContext } from '../../../../../providers/entity-explorer-provider/inspected';
 import { Modal } from '../../../../../components';
@@ -18,7 +18,7 @@ export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
   const editor = useEditor();
   const [session, setSession] = useState<{
     assetId: string;
-    history: HistoryContext;
+    scope: HotkeysScope;
   }>();
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -47,7 +47,10 @@ export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
         ref={trigger}
         onClick={() => {
           const { key } = openFieldTarget(fields, editor.getSnapshot());
-          setSession({ assetId: asset.id, history: { key } });
+          setSession({
+            assetId: asset.id,
+            scope: { getTarget: () => ({ key }) },
+          });
         }}
         block
       >
@@ -55,7 +58,7 @@ export const AnimationWidget: FC<WidgetProps> = ({ fields }) => {
       </Button>
       {session && (
         <Modal
-          history={session.history}
+          scope={session.scope}
           title={t('assets.animation.editor.title')}
           open
           onCancel={() => setSession(undefined)}

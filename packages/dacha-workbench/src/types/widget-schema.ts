@@ -6,7 +6,7 @@ import type { IconName } from './icon-name';
 export type { IconName };
 
 export interface WidgetProps {
-  fields: import('../project/fields').Fields;
+  fields: import('../editor/widget-fields').Fields;
 }
 
 export interface WidgetSchema {

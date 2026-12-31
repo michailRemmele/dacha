@@ -9,7 +9,7 @@ import {
   Section,
 } from '../../../../../../../components';
 import { useExtension } from '../../../../../../../../../hooks';
-import type { WidgetField } from '../../../../../../../../../../project/fields';
+import type { WidgetField } from '../../../../../../../../../../editor/widget-fields';
 import { COMPARATOR_VALUE, CONDITION_TYPE } from '../../../const';
 
 import { conditionTypes } from './condition-types';

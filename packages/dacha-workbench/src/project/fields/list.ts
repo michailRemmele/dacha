@@ -11,12 +11,26 @@ export function requireList(value: unknown): unknown[] {
   return value;
 }
 
+const itemId = (item: unknown): string | undefined =>
+  (item as { id?: string })?.id;
+
+/** Local edits may use the first match. A stable reference must identify one row. */
+export const requireUniqueItem = (items: unknown[], index: number): void => {
+  const id = itemId(items[index]);
+  if (items.some((item, i) => i > index && itemId(item) === id)) {
+    throw new FieldResolutionError(
+      'Duplicate list item ID ' +
+        id +
+        '. Use a unique string ID or open the parent.',
+    );
+  }
+};
+
 /** A resolver may clone an unchanged array when a sibling field changes. */
 export const resolveIndex = (
   items: unknown[],
   key: ItemKey,
   snapshot: unknown,
-  unique = false,
 ): number => {
   let index: number;
   if (typeof key === 'number') {
@@ -25,21 +39,7 @@ export const resolveIndex = (
     }
     index = key;
   } else {
-    const matches = (item: unknown): boolean =>
-      (item as { id?: string })?.id === key;
-    index = items.findIndex(matches);
-
-    if (
-      unique &&
-      index >= 0 &&
-      items.some((item, i) => i > index && matches(item))
-    ) {
-      throw new FieldResolutionError(
-        'Duplicate list item ID ' +
-          key +
-          '. Use a unique string ID or open the parent.',
-      );
-    }
+    index = items.findIndex((item) => itemId(item) === key);
   }
 
   if (!Number.isInteger(index) || index < 0 || index >= items.length) {

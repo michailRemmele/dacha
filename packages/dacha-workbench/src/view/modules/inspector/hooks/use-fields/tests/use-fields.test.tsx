@@ -1,7 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 
 import { createTestEditor } from '../../../../../../editor/tests/create-test-editor';
-import type { WidgetField } from '../../../../../../project/fields';
+import {
+  openFieldTarget,
+  type WidgetField,
+} from '../../../../../../editor/widget-fields';
 import { ProjectSchemas } from '../../../../../../schema/project-schemas';
 import { useFields } from '..';
 
@@ -29,10 +32,15 @@ test('fields expire when the schema, owner or mounted target changes', () => {
     expect(mockEditor.getSnapshot()).toBe(before);
   };
 
-  const original = result.current!.get('mode');
+  const original = result.current!;
+  const project = mockEditor.getSnapshot();
+  expect(() => openFieldTarget({ ...original }, project)).toThrow(
+    /supplied by Workbench/,
+  );
   const replacement = { fields: [] };
   rerender({ name: 'First', schema: replacement });
-  expectExpired(original);
+  expectExpired(original.get('mode'));
+  expect(() => openFieldTarget(original, project)).toThrow(/current Inspector/);
 
   const first = result.current!.get('mode');
   rerender({ name: 'Second', schema: replacement });

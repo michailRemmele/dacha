@@ -11,7 +11,7 @@ import { DraggableSortingLayer } from './draggable-sorting-layer';
 import { DragOverlayView } from './drag-overlay-view';
 
 interface DraggablePanelsProps {
-  layers: import('../../../../../../project/fields').WidgetField;
+  layers: import('../../../../../../editor/widget-fields').WidgetField;
   sortingLayers: readonly SortingLayer[];
 }
 

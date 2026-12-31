@@ -55,6 +55,12 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Open a custom editor from Inspector with `EditorWidget`. Use
+  `useEditorWidget()` to edit the same fields from different views and
+  close the window. Workbench shares Undo and Redo across views of the
+  same target. Saved callbacks use the current form rules while the editor
+  stays open. Import `EditorWidgetProps` and `FieldDraft` from
+  `dacha-workbench` to type your widgets and edit callbacks.
 - Custom widgets can pass `{ kind, context }` as the third argument to
   `WidgetField.script()` to specify the script kind and set a context
   for its nested fields.

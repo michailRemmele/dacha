@@ -2,14 +2,12 @@ import type { Field, ScriptFieldKind } from 'dacha';
 
 import { DraftExecution } from '../../store/draft-execution';
 import { freezeTree } from '../../store/changes';
-import type { WidgetSchema } from '../../types/widget-schema';
 import { bindDraft, type FieldDraft } from './draft';
 import { requireList, resolveIndex, type ItemKey } from './list';
 import { FieldResolutionError, type Values } from './owner';
 
 export interface Step {
   name: string;
-  schema: WidgetSchema;
   key?: ItemKey;
   script?: { name: string; kind?: ScriptFieldKind };
 }
@@ -24,29 +22,22 @@ const requireRecord = (value: unknown): Values => {
 
 interface Selection {
   values: Values;
-  replace(values: Values): unknown;
+  row?: { items: unknown[]; index: number };
+  script?: Values;
 }
 
 export const selectEntry = (
   value: unknown,
   key?: ItemKey,
   snapshot?: unknown,
-  unique = false,
 ): Selection => {
   if (key === undefined) {
-    return { values: requireRecord(value), replace: (entry) => entry };
+    return { values: requireRecord(value) };
   }
 
   const items = requireList(value);
-  const index = resolveIndex(items, key, snapshot, unique);
-  return {
-    values: requireRecord(items[index]),
-    replace: (entry): unknown[] => {
-      const next = items.slice();
-      next[index] = entry;
-      return next;
-    },
-  };
+  const index = resolveIndex(items, key, snapshot);
+  return { values: requireRecord(items[index]), row: { items, index } };
 };
 
 export const selectChild = (entry: Selection, step: Step): Selection => {
@@ -60,21 +51,58 @@ export const selectChild = (entry: Selection, step: Step): Selection => {
 
   return {
     values: requireRecord(entry.values.options ?? {}),
-    replace: (options) => entry.replace({ ...entry.values, options }),
+    row: entry.row,
+    script: entry.values,
   };
 };
 
-/** Apply an edit to a child and replace its enclosing field only if it changed. */
-export const editChild = (
-  parent: FieldDraft,
-  step: Step,
-  child: Selection,
+/**
+ * A local descent can address a positional row while its list still matches
+ * the rendered snapshot. Only the enclosing reference must survive reordering.
+ */
+export interface LocalStep {
+  step: Step;
+  fields: Field[];
+  snapshot?: unknown;
+}
+
+export interface SelectedField {
+  name: string;
+  fields: Field[];
+  child: Selection;
+}
+
+/** Rebuild the edited branch from the leaf to its owning field. */
+export const editBranch = (
+  root: FieldDraft,
+  branch: SelectedField[],
   action: (draft: FieldDraft) => void,
 ): void => {
-  const next = nestedDraft(child.values, step.schema.fields ?? [], action);
-  if (next !== child.values) {
-    parent.set(step.name, child.replace(next));
-  }
+  const update = (parent: FieldDraft, depth: number): void => {
+    const field = branch[depth];
+    if (!field) {
+      return action(parent);
+    }
+
+    const { name, fields, child } = field;
+    const next = nestedDraft(child.values, fields, (draft) =>
+      update(draft, depth + 1),
+    );
+    if (next === child.values) {
+      return;
+    }
+
+    const value = child.script ? { ...child.script, options: next } : next;
+    if (child.row) {
+      const items = child.row.items.slice();
+      items[child.row.index] = value;
+      parent.set(name, items);
+    } else {
+      parent.set(name, value);
+    }
+  };
+
+  return update(root, 0);
 };
 
 /** Accumulate changes to one embedded object before replacing the enclosing field. */

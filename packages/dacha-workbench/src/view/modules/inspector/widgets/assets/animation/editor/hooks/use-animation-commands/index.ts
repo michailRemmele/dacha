@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { Fields } from '../../../../../../../../../project/fields';
+import type { Fields } from '../../../../../../../../../editor/widget-fields';
 import { arraysEqual } from '../../../../../../../../../utils/arrays-equal';
 import { filterNestedPaths } from '../../../../../../../../../utils/filter-nested-paths';
 import { getByPath } from '../../../../../../../../../utils/get-by-path';

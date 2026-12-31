@@ -2,7 +2,7 @@ import { useCallback, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TrashBin, Copy } from '@gravity-ui/icons';
 
-import type { Fields } from '../../../../../../project/fields';
+import type { Fields } from '../../../../../../editor/widget-fields';
 import { Icon, IconButton } from '../../../../../components';
 
 import { Field } from '../../../components/field';

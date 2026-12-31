@@ -18,24 +18,28 @@ export interface ClipboardCommands {
 }
 
 export interface HotkeysScope {
-  readonly history: 'project' | 'blocked' | HistoryContext;
+  /** Read once per command. A blocked scope keeps commands out of the windows below it. */
+  getTarget(): 'project' | 'blocked' | HistoryContext;
   commands?: ClipboardCommands;
 }
 
 export const HotkeysScopeContext = createContext<HotkeysScope>({
-  history: 'project',
+  getTarget: () => 'project',
 });
 
 export const HotkeysScopeProvider: FC<
-  PropsWithChildren<Pick<HotkeysScope, 'history'>>
-> = ({ history, children }) => {
+  PropsWithChildren<{ scope?: HotkeysScope }>
+> = ({ scope, children }) => {
   const { register } = useContext(HotkeysContext);
-  const scope = useMemo<HotkeysScope>(() => ({ history }), [history]);
+  const current = useMemo<HotkeysScope>(
+    () => scope ?? { getTarget: (): 'blocked' => 'blocked' },
+    [scope],
+  );
 
-  useLayoutEffect(() => register(scope), [scope, register]);
+  useLayoutEffect(() => register(current), [current, register]);
 
   return (
-    <HotkeysScopeContext.Provider value={scope}>
+    <HotkeysScopeContext.Provider value={current}>
       {children}
     </HotkeysScopeContext.Provider>
   );
