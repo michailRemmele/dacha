@@ -13,6 +13,13 @@ import * as styles from './select.module.css';
 const NONE_VALUE = '';
 const SEARCH_BY_LABEL = { optionFilterProp: 'label' };
 
+/**
+ * Choose one value from a list. A selection calls `onChange` and then `onAccept`.
+ * Use {@link ReferenceSelect} to flag missing IDs.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const Select: FC<SelectProps> = ({
   options = [],
   allowEmpty,
@@ -68,6 +75,12 @@ export const Select: FC<SelectProps> = ({
   );
 };
 
+/**
+ * Show a {@link Select} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledSelect: FC<
   SelectProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

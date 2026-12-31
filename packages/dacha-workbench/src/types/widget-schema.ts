@@ -6,15 +6,29 @@ import type { IconName } from './icon-name';
 
 export type { IconName };
 
-/** The current form supplied to a custom widget on each render. */
+/**
+ * Props that Inspector passes to a custom widget on each render.
+ *
+ * @category Widgets & Editors
+ */
 export interface WidgetProps {
+  /** The form with its schema, current values and edit actions. */
   fields: Fields;
 }
 
-/** Describe the fields and sections of a form and optionally provide its React view. */
+/**
+ * Describe a form for a nested object or list item. Use {@link useSchemas}
+ * to look up the schema of a registered class.
+ *
+ * @category Fields & Project
+ */
 export interface WidgetSchema {
+  /** Field definitions in display order. Use `data` for values you draw yourself. */
   fields?: Field[];
+  /** Options for each named group of fields. */
   sections?: Record<string, SchemaSection>;
+  /** The custom Inspector view, if the class has one. */
   view?: FC<WidgetProps>;
+  /** Name of the icon for this class. */
   icon?: IconName;
 }

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "extends": "../../scripts/typedoc-base.json",
+  "name": "dacha-workbench",
+  "entryPoints": ["src/index.ts"],
+  "tsconfig": "tsconfig.esm.json",
+  "plugin": ["./typedoc-plugin.mjs"],
+  "readme": "none",
+  "categoryOrder": [
+    "Widgets & Editors",
+    "Fields & Project",
+    "Commands",
+    "Inputs & Layout",
+    "Lists & Trees",
+    "Extension & Context"
+  ],
+  "packagesRequiringDocumentation": ["dacha-workbench", "@types/react"]
+}

@@ -9,6 +9,13 @@ import { cx } from '../../../../../utils/cx';
 
 import * as styles from './multi-select.module.css';
 
+/**
+ * Choose several values from a list. Each addition or removal calls
+ * `onChange` with the full selection and then calls `onAccept`.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const MultiSelect: FC<MultiSelectProps> = ({
   options = [],
   className,
@@ -40,6 +47,12 @@ export const MultiSelect: FC<MultiSelectProps> = ({
   );
 };
 
+/**
+ * Show a {@link MultiSelect} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledMultiSelect: FC<
   MultiSelectProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

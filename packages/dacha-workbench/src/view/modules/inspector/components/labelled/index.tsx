@@ -5,8 +5,11 @@ import { cx } from '../../../../../utils/cx';
 import { FieldCaption } from './field-caption';
 import * as styles from './labelled.module.css';
 
+/** @inline */
 export interface LabelledProps {
+  /** Visible label for the control. */
   label: string;
+  /** The control to place beside the label. Omit it to draw a heading. */
   children?: ReactElement;
 }
 

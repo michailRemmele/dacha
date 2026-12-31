@@ -7,9 +7,26 @@ import { EditorWidgetContext } from '../use-editor-widget';
 export type { EditorCommands };
 
 /**
- * Register selection commands once per editor. Unmounting releases them.
+ * Register commands once inside an {@link EditorWidget}, above repeated rows
+ * and drag previews. Pass handlers for the current selection on each render.
+ * Unmounting the component releases the commands.
+ *
+ * @example
+ * Enable Delete only when a page is selected.
+ * ```tsx
+ * import { useEditorCommands, useEditorWidget } from 'dacha-workbench';
+ *
+ * const usePageCommands = (pageId?: string) => {
+ *   const { fields } = useEditorWidget();
+ *   const pages = fields.get('pages');
+ *   useEditorCommands({
+ *     delete: pageId === undefined ? undefined : () => pages.remove(pageId),
+ *   });
+ * };
+ * ```
  *
  * @throws Outside an EditorWidget editor or if another registration is active.
+ * @category Commands
  */
 export const useEditorCommands = (commands: EditorCommands): void => {
   const editor = useContext(EditorWidgetContext);

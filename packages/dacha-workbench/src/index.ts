@@ -1,3 +1,15 @@
+/**
+ * Build custom Inspector views and editors with imports from `dacha-workbench`.
+ *
+ * - Use {@link Widget} to draw the inputs and sections from a form's schema.
+ * - Use {@link FieldRow} to give your own control a label, help text and a Revert action.
+ *
+ * Register your view with {@link defineWidget}. For more space, open an {@link EditorWidget}.
+ *
+ * @category Workbench
+ * @packageDocumentation
+ */
+
 export { EngineContext, SchemasContext } from './view/providers';
 export {
   useExtension,

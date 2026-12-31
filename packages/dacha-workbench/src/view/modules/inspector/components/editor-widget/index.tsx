@@ -30,19 +30,26 @@ import {
   type EditorInput,
 } from '../../hooks/use-active-input';
 
-/** Configure a button and the editor it opens for a particular form. */
+/**
+ * Choose the form and editor component for an {@link EditorWidget} window.
+ *
+ * @category Widgets & Editors
+ */
 export interface EditorWidgetProps {
   /** Pass fields from the Inspector. Each list entry on the path needs a unique string ID. */
   fields: Fields;
-  /** Declare the component outside the widget to preserve local state across edits. */
+  /** Declare this component outside the widget to preserve local state across edits. */
   editor: ComponentType;
-  /** Window title, also used in the default button label. */
+  /** Title of the editor window. */
   title: string;
   /** Width in pixels or a CSS width. Defaults to 90%. */
   width?: number | string;
   /** Height in pixels or a CSS height. Defaults to 90vh. */
   height?: number | string;
-  /** Render your own button and call open from its click handler. */
+  /**
+   * Render a custom trigger and call `open()` from its event handler.
+   * By default, Inspector shows a button labelled “Open” followed by the title.
+   */
   children?: (actions: { open(): void }) => ReactNode;
 }
 
@@ -54,7 +61,40 @@ interface Opening {
   input: EditorInput;
 }
 
-/** Open a modal editor from Inspector. Each project can show one at a time. */
+/**
+ * Open a modal editor for the current form in Inspector.
+ * Each project can show one editor at a time.
+ *
+ * Pass the component itself to `editor`. Inside it, call {@link useEditorWidget}
+ * to read the fields and close the window. Closing the window keeps your edits.
+ *
+ * To choose how users open the editor, pass a function as `children`.
+ * It receives `{ open }` and can render any trigger, such as a menu item.
+ *
+ * @example
+ * ```tsx
+ * import React from 'react';
+ * import { EditorWidget, useEditorWidget, Widget, type WidgetProps } from 'dacha-workbench';
+ *
+ * const WeaponEditor = () => {
+ *   const { fields, close } = useEditorWidget();
+ *   return (
+ *     <>
+ *       <Widget fields={fields} />
+ *       <button onClick={close}>Done</button>
+ *     </>
+ *   );
+ * };
+ *
+ * const WeaponWidget = ({ fields }: WidgetProps) => (
+ *   <EditorWidget fields={fields} editor={WeaponEditor} title="Weapon" />
+ * );
+ * ```
+ *
+ * @function
+ * @expandType EditorWidgetProps
+ * @category Widgets & Editors
+ */
 export const EditorWidget: FC<EditorWidgetProps> = (props) => {
   const parent = useContext(EditorWidgetContext);
   if (parent) {

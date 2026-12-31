@@ -5,6 +5,13 @@ import type { InputProps } from '../../../../../types/inputs';
 import { useInputEditing } from '../../hooks/use-input-editing';
 import { Labelled, type LabelledProps } from '../labelled';
 
+/**
+ * Edit one line of text. `onChange` reports each change. Press Enter or leave
+ * the input to trigger `onAccept`. Use {@link TextArea} for multiple lines.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const TextInput: FC<InputProps> = ({
   onChange,
   onAccept,
@@ -23,6 +30,12 @@ export const TextInput: FC<InputProps> = ({
   );
 };
 
+/**
+ * Show a {@link TextInput} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledTextInput: FC<
   InputProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

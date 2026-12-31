@@ -1,33 +1,16 @@
 {
   "$schema": "https://typedoc.org/schema.json",
+  "extends": "../../scripts/typedoc-site.json",
+  "name": "dacha",
   "entryPoints": ["src/index.docs.ts"],
   "tsconfig": "tsconfig.esm.json",
-  "plugin": ["./typedoc-plugin.mjs"],
-  "theme": "dacha",
+  "plugin": ["./typedoc-plugin.mjs", "../../scripts/typedoc-theme.mjs"],
   "out": "docs",
-  "readme": "./API.md",
-  "headings": {
-    "readme": false
-  },
-  "customCss": "./typedoc.css",
-  "favicon": "../dacha-docs/public/favicon.png",
-  "navigationLinks": {
-    "Docs": "https://dachajs.org/",
-    "GitHub": "https://github.com/michailRemmele/dacha"
-  },
-  "disableSources": true,
-  "excludeExternals": true,
-  "excludePrivate": true,
-  "excludeProtected": false,
-  "excludeInternal": true,
-  "exclude": ["**/tests/**", "**/*.test.ts"],
-  "intentionallyNotExported": ["Constructor", "DistributiveOmit", "ConfigValue"],
-  "navigation": {
-    "includeCategories": true,
-    "includeGroups": true,
-    "excludeReferences": true,
-    "includeFolders": true
-  },
+  "intentionallyNotExported": [
+    "Constructor",
+    "DistributiveOmit",
+    "ConfigValue"
+  ],
   "categoryOrder": [
     "Engine",
     "Actors & Components",
@@ -49,28 +32,5 @@
     "Game UI",
     "Game Stats",
     "*"
-  ],
-  "validation": {
-    "notExported": true,
-    "invalidLink": true,
-    "rewrittenLink": true,
-    "notDocumented": true,
-    "unusedMergeModuleWith": true
-  },
-  "requiredToBeDocumented": [
-    "Class",
-    "Interface",
-    "TypeAlias",
-    "Variable",
-    "Function",
-    "Namespace",
-    "Method",
-    "Accessor"
-  ],
-  "treatWarningsAsErrors": true,
-  "visibilityFilters": {
-    "protected": false,
-    "inherited": true,
-    "@advanced": false
-  }
+  ]
 }

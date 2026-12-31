@@ -5,6 +5,13 @@ import { useActiveInput } from '../../hooks/use-active-input';
 import { Labelled, type LabelledProps } from '../labelled';
 import type { TextAreaProps } from '../../../../../types/inputs';
 
+/**
+ * Edit multiple lines of text. Enter adds a line break. Leaving the input
+ * triggers `onAccept`. Use {@link TextInput} for a single line.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const TextArea: FC<TextAreaProps> = ({
   onChange,
   onAccept,
@@ -29,6 +36,12 @@ export const TextArea: FC<TextAreaProps> = ({
   );
 };
 
+/**
+ * Show a {@link TextArea} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledTextArea: FC<
   TextAreaProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

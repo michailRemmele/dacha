@@ -15,9 +15,13 @@ import { HierarchyResolver } from '../project/actors/hierarchy';
 import type { Published } from '../project/types';
 import type { WidgetSchema } from '../types/widget-schema';
 
+/** @inline */
 export interface SchemaEntry<T = unknown> {
+  /** Registered class name. */
   name: string;
+  /** Form definition for the class. */
   schema: WidgetSchema;
+  /** Translation namespace for this entry. */
   namespace: string;
   /** The decorated class. */
   class: T;

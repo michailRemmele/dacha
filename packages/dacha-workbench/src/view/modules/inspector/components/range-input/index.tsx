@@ -13,8 +13,11 @@ const tooltip = {
 };
 
 /**
- * A slider for choosing a number within a range.
- * onChange reports each step. onAccept runs when the interaction ends.
+ * Choose a number with a slider. `onChange` reports each step.
+ * `onAccept` runs when the interaction ends.
+ *
+ * @function
+ * @category Inputs & Layout
  */
 export const RangeInput: FC<RangeInputProps> = ({
   onAccept,
@@ -35,7 +38,12 @@ export const RangeInput: FC<RangeInputProps> = ({
   />
 );
 
-/** A numeric slider with a visible label that also names the control for screen readers. */
+/**
+ * Show a {@link RangeInput} with a label that also names the slider for screen readers.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledRangeInput: FC<
   RangeInputProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

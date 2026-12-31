@@ -9,27 +9,43 @@ import type { ActorContext } from './actors/identity';
 import type { Project } from './project';
 import type { Published } from './types';
 
+/** @inline */
 interface Named {
   readonly id: string;
   readonly name: string;
 }
 
-/** Look up scenes, templates and assets by ID, and systems and settings by name. */
+/** @inline */
 interface Entries<T> {
+  /** All entries in project order. */
   readonly all: readonly Published<T>[];
+  /** Look up an entry. Returns undefined for a missing key. */
   find(key: string): Published<T> | undefined;
   /** Throws if the key is missing. Use find for an optional lookup. */
   get(key: string): Published<T>;
 }
 
-/** Read-only queries for one render. Actors include inherited children and effective component values. */
+/**
+ * Read the project snapshot supplied by {@link useProject}. Each collection
+ * has `all`, `find` and `get`. Use `find` when an entry may have been deleted.
+ * Use {@link Fields} to edit the current form.
+ *
+ * @category Fields & Project
+ */
 export interface WidgetProject {
+  /** ID of the scene to open at startup, or null if none is set. */
   readonly startSceneId: string | null;
+  /** Scene names and IDs, keyed by scene ID. */
   readonly scenes: Entries<Named>;
+  /** Template names and IDs, keyed by template ID. */
   readonly templates: Entries<Named>;
+  /** World systems keyed by name. */
   readonly systems: Entries<SystemConfig>;
+  /** Global options keyed by name. */
   readonly settings: Entries<GlobalOption>;
+  /** Asset definitions keyed by asset ID. */
   readonly assets: Entries<AssetDefinition>;
+  /** Get the root actors of a scene or template, including inherited children. */
   actors(context: ActorContext): Published<ResolvedActorDefinition[]>;
 }
 

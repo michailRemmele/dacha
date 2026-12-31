@@ -31,6 +31,8 @@ npm test             # tsc -b (via pretest), then Jest in both packages
 npm run test:e2e     # build, pull screenshot baselines, run the Playwright suite
 npm run test:installed # pack both packages and test the installed CLI in a new game
 npm run lint         # eslint across the whole repo — there is no package-level lint
+npm run docs:api     # typecheck, validate both packages and build the shared API reference
+npm run docs:api:workbench # check just the Workbench API after typechecking
 npm run dev          # tsc -b --watch + the editor's dev server, together
 npm run pack:local   # build and produce installable .tgz archives in packs/
 npm run release <v>  # preflight, lockstep version bump, publish, tag, push
@@ -83,6 +85,19 @@ By default, both modes run `npm run pack:local -- --to <game>` to replace
 `packs/` and install the fresh archives. To reuse a saved pair, pass
 `npm run test:installed -- [--no-editor] <engine.tgz> <workbench.tgz>`.
 The runner prints the temporary game path and keeps the game on failure.
+
+**API reference.** Run `npm run docs:api`, then `npm run api:copy -w dacha-docs`
+and `npm run docs:build`. Check the result with `npm run check:api-links -w dacha-docs`.
+Run `npm run test:api-links -w dacha-docs` for the checker tests.
+The build validates each package separately because TypeDoc skips the
+`notExported` check during a merge. It merges temporary JSON models into
+`packages/dacha/docs/` and checks the engine pages and anchors against a
+standalone build. The engine stays at the root of `/api/`. The Workbench
+catalog is at `/api/modules/dacha-workbench.html`. Use a category from
+`packages/dacha-workbench/typedoc.json` and a short description for each
+Workbench export. Keep local prop types internal and document their fields
+inline. Package plugins run only during extraction. The merged site uses the
+shared presentation settings in `scripts/typedoc-site.json`.
 
 **Documentation media.** The docs site's video is not in git — the clips are megabytes
 each and are replaced wholesale. Pages link to it through `MEDIA_BASE_URL` in
@@ -229,7 +244,7 @@ dispatched through a shared `eventQueue`
   - `assets/`: built-in asset kinds (`texture`, `audio`, `bitmapFont`).
 - **src/events/**, **src/types/** — shared engine events and types.
 - **src/index.ts** — the public API barrel. Subpath exports exist for `dacha/events`,
-  `dacha/renderer`, `dacha/physics` (see `exports` in its `package.json`).
+  `dacha/renderer`, `dacha/physics` and `dacha/animation` (see `exports` in its `package.json`).
 
 ## Conventions
 
@@ -241,13 +256,13 @@ dispatched through a shared `eventQueue`
 - Tests are colocated in `tests/` folders beside the code they cover.
 - A component or system is unusable without its static `componentName`/`systemName` — the
   engine throws at `play()`.
-- `npm run docs -w dacha` regenerates the typedoc output into `packages/dacha/docs/`
-  (gitignored). It stays a package script rather than a root one because only the engine
-  publishes API docs. Its `typedoc.json` deliberately points at `tsconfig.esm.json`: the
+- `npm run docs -w dacha` runs the standalone engine check and replaces
+  `packages/dacha/docs/` with the engine output. Run `npm run docs:api` again
+  before copying the reference. The engine's `typedoc.json` uses `tsconfig.esm.json`. The
   base config carries `types: ["jest", "node"]` for the tests, and `@types/node` clashes
   with `lib.dom` (TS2430), so documenting the build config both fixes that and documents
   exactly the published surface.
-- The API reference is strict. `src/index.docs.ts` only re-exports the four public import
+- The API reference is strict. `src/index.docs.ts` only re-exports the five public import
   paths, and typedoc runs with `treatWarningsAsErrors`: a public class, interface, type,
   function, method or accessor without TSDoc, a `{@link}` that does not resolve, or a
   public signature that uses an unexported type fails `npm run docs -w dacha` and the docs
@@ -256,10 +271,11 @@ dispatched through a shared `eventQueue`
   rarely needed ones `@advanced` (hidden by default in the reference). The local
   `typedoc-plugin.mjs` drops lifecycle hooks from built-in system pages, drops the inherited
   `componentName`, `assetName` and `behaviorName` from subclasses (the decorators set them;
-  `systemName` stays because games read it), copies member
-  comments onto component `*Config` fields and onto the undocumented half of get/set pairs,
-  and defines the `dacha` theme, which leaves out the code preview typedoc puts on interface
-  pages. An event is documented on its `*Event` interface (fields, where it is dispatched,
+  `systemName` stays because games read it), and copies member comments onto component
+  `*Config` fields and onto the undocumented half of get/set pairs. The shared theme in
+  `scripts/typedoc-theme.mjs` and `scripts/typedoc-theme.css` hides the code preview on
+  interface pages and renders Workbench component props.
+  An event is documented on its `*Event` interface (fields, where it is dispatched,
   and "Event name: `X` from `dacha/events`"); the event constant itself is `@hidden`.
 
 ---

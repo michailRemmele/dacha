@@ -10,8 +10,11 @@ import {
 
 export const NewItemContext = createContext(false);
 
+/** @inline */
 export interface NewItemTrackerProps {
+  /** List rows with stable React keys. Use IDs so that reordering preserves each row. */
   children: ReactNode;
+  /** Change this key when switching lists to treat the current rows as existing items. */
   resetKey?: string;
 }
 
@@ -24,6 +27,33 @@ const isSameMap = (a: Map<Key, boolean>, b: Map<Key, boolean>): boolean =>
   a.size === b.size &&
   Array.from(a).every(([key, value]) => b.get(key) === value);
 
+/**
+ * Open a {@link Section} automatically when a new row appears.
+ * Wrap the list of keyed rows in one tracker. Rows present on the first
+ * render start collapsed unless you set `defaultOpen`. {@link SortableList}
+ * already tracks its rows.
+ *
+ * @example
+ * ```tsx
+ * import React from 'react';
+ * import { NewItemTracker, Section } from 'dacha-workbench';
+ *
+ * type Page = { id: string; title: string; text: string };
+ *
+ * const Pages = ({ pages }: { pages: Page[] }) => (
+ *   <NewItemTracker>
+ *     {pages.map((page) => (
+ *       <Section key={page.id} title={page.title}>
+ *         <p>{page.text}</p>
+ *       </Section>
+ *     ))}
+ *   </NewItemTracker>
+ * );
+ * ```
+ *
+ * @function
+ * @category Lists & Trees
+ */
 export const NewItemTracker: FC<NewItemTrackerProps> = ({
   children,
   resetKey,

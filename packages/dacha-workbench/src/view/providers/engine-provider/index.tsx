@@ -52,6 +52,13 @@ interface EngineProviderProps {
   children: ReactElement | ReactElement[];
 }
 
+/**
+ * Read the editor engine's UI context with React's `useContext`.
+ * Use its world for editor tools. For the game data that a widget displays,
+ * use {@link useProject}.
+ *
+ * @category Extension & Context
+ */
 export const EngineContext = React.createContext<UIContext>({} as UIContext);
 
 export const EngineProvider: FC<EngineProviderProps> = ({

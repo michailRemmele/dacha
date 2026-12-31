@@ -83,34 +83,6 @@ updates when you add or remove a scene.
 const sceneCount = useProject((project) => project.scenes.all.length);
 ```
 
-## Reuse the editor's inputs
-
-Import these controls from `dacha-workbench`.
-
-| To draw | Use |
-| --- | --- |
-| All the declared inputs and sections | `<Widget fields={fields} />` |
-| Just the first field | `<Field {...fields.schema[0]} fields={fields} />` |
-| A collapsible group | `Section` |
-| An input with a label | `LabelledNumberInput`, `LabelledSelect`, `LabelledCheckbox` |
-| An input with your own label | `NumberInput`, `Select`, `Checkbox` |
-| A list of names and values | `MultiField` |
-| A row with help and a Revert action | `FieldRow` |
-| A numeric slider | `RangeInput`, `LabelledRangeInput` |
-| A searchable list of IDs | `ReferenceSelect` |
-| Rows you can reorder | `SortableList` |
-| A tree with group selection | `Tree` |
-
-If you draw an input yourself, declare its value with the
-[`data` field type](/game-code/inspector-fields/#choosing-the-widget) to keep it out of
-the generated panel. For links to scenes, templates and actors, use
-[reference fields](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors)
-so the engine can find them.
-
-For direct imports from `antd`, add a compatible version to `devDependencies`
-for TypeScript. Workbench supplies Ant Design and its theme at runtime.
-Install `@gravity-ui/icons` separately if you use its icons.
-
 ## Open a custom editor
 
 When your data is hard to edit in a simple form, you can build a custom
@@ -120,3 +92,5 @@ shows the selected state's transitions alongside a timeline of its frames.
 Use `EditorWidget` from `dacha-workbench` to open your React component in a
 modal window from Inspector. Inside the editor, call `useEditorWidget()` to
 access the widget's fields.
+
+See the [Workbench API](/api/modules/dacha-workbench.html) for examples.

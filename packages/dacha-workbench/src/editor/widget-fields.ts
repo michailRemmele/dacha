@@ -22,10 +22,18 @@ import {
   type FieldPath,
 } from '../project/fields/target';
 
-/** Snapshot of one field. A string identifies a row by ID. An index is valid only for the rendered list. */
+/**
+ * Read or edit one field. A string identifies a row by ID.
+ * A numeric index is valid only for the rendered list.
+ *
+ * @category Fields & Project
+ */
 export interface WidgetField extends ListActions {
+  /** Effective value for this render, including inherited data. */
   readonly value: unknown;
+  /** True when this field has a local override. */
   readonly isOverridden: boolean;
+  /** Write a new value and apply the form's dependency rules. */
   set(value: unknown): void;
   /** Remove a local override without changing dependent fields. Other fields stay unchanged. */
   revert(): void;
@@ -49,22 +57,41 @@ export interface WidgetField extends ListActions {
 /**
  * Read the current form values and edit the latest project data.
  * Actions expire when the form changes target or its editor closes.
+ *
+ * @inlineType Values
+ * @category Fields & Project
  */
 export interface Fields {
+  /** Read-only values for this render. */
   readonly values: Values;
+  /** Field definitions in display order. Pass one definition to {@link Field}. */
   readonly schema: Field[];
+  /** Display settings for the sections in this form. */
   readonly sections?: Record<string, SchemaSection>;
+  /** Extra data available to inputs on this branch of the form. */
   readonly context?: Values;
   /** Local overrides on this component, including hidden fields. */
   readonly overridden: readonly string[];
   /** True only for a component added in this template layer, including a replacement. */
   readonly isAdded: boolean;
+  /** Get a field by its declared name, including fields hidden in Inspector. */
   get(name: string): WidgetField;
   /**
-   * Use only the supplied draft inside this synchronous callback.
-   * Changes share one undo step. A failed operation cancels the group.
+   * Apply several changes to this form in one Undo step. Use only the supplied
+   * {@link FieldDraft} inside the synchronous callback. A failed operation
+   * cancels the whole group. The draft expires when the callback returns.
+   *
+   * @example
+   * Change both weapon settings together. Undo restores both previous values.
+   * ```ts
+   * fields.edit((draft) => {
+   *   draft.set('damage', 40);
+   *   draft.set('fireInterval', 0.5);
+   * });
+   * ```
    */
   edit(action: (draft: FieldDraft) => void): void;
+  /** Restore all inherited values on this form in one step, including hidden fields. */
   revertAll(): void;
 }
 

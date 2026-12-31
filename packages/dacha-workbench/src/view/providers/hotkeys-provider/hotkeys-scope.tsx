@@ -10,11 +10,21 @@ import {
 import type { HistoryContext } from '../../../editor';
 import { HotkeysContext } from './hotkeys-provider';
 
-/** Selection commands for one editor. Omit a handler to disable that command. */
+/**
+ * Pass handlers for the current selection to {@link useEditorCommands}.
+ * Omit a handler or pass undefined to disable that command.
+ * Your editor manages the clipboard contents.
+ *
+ * @category Commands
+ */
 export interface EditorCommands {
+  /** Mark the selection for a move on paste. */
   cut?: (() => void) | undefined;
+  /** Store a copy of the selection for later use. */
   copy?: (() => void) | undefined;
+  /** Insert the clipboard contents at the current destination. */
   paste?: (() => void) | undefined;
+  /** Remove the selection from the form. */
   delete?: (() => void) | undefined;
 }
 

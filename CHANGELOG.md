@@ -60,6 +60,14 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- The [API reference](https://dachajs.org/api/) covers the engine and Workbench.
+  Search results show which package exports each symbol.
+- `npm run docs:api` validates both packages separately and builds the shared
+  reference. Use `npm run docs:api:workbench` to check just Workbench.
+- Workbench widget types include JSX examples for opening an editor,
+  drawing fields, reordering rows and selecting tree nodes.
+- The Workbench API reference groups widgets, inputs, hooks and types by task.
+  Each entry includes a description and a category checked by TypeDoc.
 - Build custom editors with `Tree`, `TreeNode` and `SortableList` from
   `dacha-workbench`. Use `FieldRow`, `ReferenceSelect`, `RangeInput`,
   `LabelledRangeInput` and `Icon` for custom fields.
@@ -107,6 +115,9 @@ Releases made before this file existed are recorded in the
 
 ### Changed
 
+- The [Custom widgets guide](https://dachajs.org/game-code/custom-widgets/#open-a-custom-editor)
+  now links to the [Workbench API](https://dachajs.org/api/modules/dacha-workbench.html)
+  for the list of controls and examples.
 - The built-in Animation Editor now uses the public Workbench widget API.
 - Copying actors between scenes clears references to actors outside the copy.
 - **Breaking:** Remove `title` from class decorators, `@DefineField`, schemas

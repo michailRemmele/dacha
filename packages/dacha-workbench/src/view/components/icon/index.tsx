@@ -9,12 +9,21 @@ import { cx } from '../../../utils/cx';
 
 import * as styles from './icon.module.css';
 
+/** @inline */
 interface IconProps extends ComponentPropsWithoutRef<'span'> {
+  /** SVG element to display. */
   icon: ReactElement;
+  /** Width and height in pixels. Defaults to 16. */
   size?: number;
 }
 
-/** An SVG icon sized in pixels and aligned with other Workbench icons. */
+/**
+ * Align an SVG icon with other Workbench controls. Pass a rendered element
+ * such as `<Star />`. Install `@gravity-ui/icons` separately to use its icons.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const Icon: FC<IconProps> = ({
   icon,
   size = 16,

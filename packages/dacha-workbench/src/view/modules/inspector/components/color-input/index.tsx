@@ -5,6 +5,13 @@ import { ColorPicker } from '../../../../components';
 import { useActiveInput } from '../../hooks/use-active-input';
 import { Labelled, type LabelledProps } from '../labelled';
 
+/**
+ * Pick a CSS color. `onChange` reports the color as you adjust it.
+ * Closing the picker triggers `onAccept`.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const ColorInput: FC<ColorInputProps> = ({
   onAccept,
   onChange,
@@ -28,6 +35,12 @@ export const ColorInput: FC<ColorInputProps> = ({
   );
 };
 
+/**
+ * Show a {@link ColorInput} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledColorInput: FC<
   ColorInputProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

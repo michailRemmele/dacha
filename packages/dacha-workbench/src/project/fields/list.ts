@@ -2,6 +2,7 @@ import isEqual from 'lodash.isequal';
 
 import { FieldResolutionError } from './owner';
 
+/** @inline */
 export type ItemKey = string | number;
 
 export function requireList(value: unknown): unknown[] {

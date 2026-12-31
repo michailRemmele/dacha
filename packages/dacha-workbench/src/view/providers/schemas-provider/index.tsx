@@ -14,8 +14,11 @@ import { NAMESPACE_EXTENSION } from './consts';
 
 export type SchemasDataEntry = SchemaEntry;
 
+/** @inline */
 interface SchemasData extends CollectedSchemas {
+  /** True when the editor world is available. */
   isReady: boolean;
+  /** Find references using the current class definitions. */
   walker: ReferenceWalker;
 }
 
@@ -25,6 +28,14 @@ interface SchemasProviderProps {
 
 const initial = new ProjectSchemas();
 
+/**
+ * Read all schema groups with React's `useContext`. Each entry includes
+ * the registered name, schema, translation namespace and class.
+ * The provider replaces the groups when Workbench reloads the extension.
+ * Use {@link useSchemas} for a single group indexed by name.
+ *
+ * @category Extension & Context
+ */
 export const SchemasContext = React.createContext<SchemasData>({
   ...initial.entries,
   isReady: false,

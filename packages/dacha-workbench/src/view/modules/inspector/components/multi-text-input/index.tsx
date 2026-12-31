@@ -9,6 +9,13 @@ import { cx } from '../../../../../utils/cx';
 
 import * as styles from './multi-text-input.module.css';
 
+/**
+ * Enter tags without a predefined list. A space or comma separates tags.
+ * Adding or removing a tag calls `onChange` and then `onAccept`.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const MultiTextInput: FC<MultiTextInputProps> = ({
   className,
   ...props
@@ -28,6 +35,12 @@ export const MultiTextInput: FC<MultiTextInputProps> = ({
   );
 };
 
+/**
+ * Show a {@link MultiTextInput} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledMultiTextInput: FC<
   MultiTextInputProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

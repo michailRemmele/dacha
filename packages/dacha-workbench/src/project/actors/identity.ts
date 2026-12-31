@@ -1,6 +1,8 @@
 /**
  * The scene or template in which the resolver assigns actor IDs. The same ID
  * can identify different actors in different contexts.
+ *
+ * @inline
  */
 export type ActorContext =
   | { readonly kind: 'scene'; readonly id: string }

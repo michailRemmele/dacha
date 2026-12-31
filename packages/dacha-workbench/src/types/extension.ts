@@ -1,8 +1,12 @@
+/** @inline */
 type Translations = Record<string, string | Record<string, unknown>>;
 
-/** Data that Workbench makes available to widgets after loading the project. */
+/** @inline */
 export interface Extension {
+  /** Event names from the game and engine. */
   events: string[];
+  /** Translations keyed by language. */
   locales: Record<string, Translations>;
+  /** Loaded project modules. Check their exports before using them. */
   modules: unknown[];
 }

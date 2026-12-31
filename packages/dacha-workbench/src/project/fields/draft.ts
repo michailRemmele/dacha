@@ -12,7 +12,12 @@ import {
   type Values,
 } from './owner';
 
-/** Edit fields synchronously within one callback. The draft expires when the callback returns. */
+/**
+ * Read and change fields inside {@link Fields.edit}. All writes in the callback
+ * share one Undo step. The draft expires when the callback returns.
+ *
+ * @category Fields & Project
+ */
 export interface FieldDraft {
   /** Read the effective value, including earlier changes and their dependencies. */
   get(name: string): unknown;
