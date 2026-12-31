@@ -15,6 +15,7 @@ import {
   type WidgetField,
 } from '../widget-fields';
 import { WidgetEditor } from '../widget-editor';
+import type { FieldDraft } from '../../project/fields/draft';
 import { createTestSchemas } from './create-test-schemas';
 import { expectHistoryRoundTrip } from './expect-history';
 import { actor, bind, setup } from './field-fixture';
@@ -62,8 +63,9 @@ test('ID edits follow the row and positional removal checks the snapshot', () =>
 
 test('a failed or asynchronous nested edit never publishes its intermediate values', () => {
   const editor = setup();
-  const nested = bind(editor, 'Mesh').get('material').script({});
+  const nested = shader(editor);
   const before = editor.getSnapshot();
+
   expect(() =>
     nested.edit(async (draft) => {
       draft.set('x', 1);
@@ -80,6 +82,29 @@ test('a failed or asynchronous nested edit never publishes its intermediate valu
     }),
   ).toThrow(/null/);
   expect(editor.getSnapshot()).toBe(before);
+});
+
+test('a nested draft expires after a no-op and leaves Redo available', () => {
+  const editor = setupScripts();
+  const widget = editor.openWidget(material(editor).script({}))!;
+  const fields = widget.getFields(editor.getSnapshot())!;
+  const nested = fields.get('shader').script({});
+  nested.get('speed').set(2);
+  const history = widget.getHistory();
+  expect(history).toBeDefined();
+  editor.undo(history);
+
+  const before = editor.getSnapshot();
+  let saved: FieldDraft;
+  nested.edit((draft) => {
+    saved = draft;
+    draft.set('speed', 1);
+  });
+
+  expect(() => saved.set('speed', 3)).toThrow(/closed/);
+  expect(editor.getSnapshot()).toBe(before);
+  editor.redo(history);
+  expect(shader(editor).values.speed).toBe(2);
 });
 
 test('moving a binding by ID keeps edits made after the list was rendered', () => {
@@ -306,6 +331,23 @@ test('indices are local to the rendered parent even after rebinding', () => {
   const child = list.item(0);
   child.get('key').set('Space');
   expect(() => child.get('key').set('Enter')).toThrow(/Stale list index/);
+});
+
+test('a duplicate script ID blocks opening but local edits use the first match', () => {
+  const editor = setupScripts();
+  const effects = material(editor).script({}).get('effects');
+  const first = { id: 'fx', name: 'B' };
+  const second = { ...first, options: { speed: 5 } };
+  effects.set([first, second]);
+
+  const list = material(editor).script({}).get('effects');
+  const local = list.script({}, 'fx');
+  expect(() => open(editor, local)).toThrow(/Duplicate/);
+  local.get('speed').set(2);
+  expect(material(editor).script({}).values.effects).toEqual([
+    { ...first, options: { speed: 2 } },
+    second,
+  ]);
 });
 
 test('a nested target follows reordered rows while each ID is unique in its list', () => {

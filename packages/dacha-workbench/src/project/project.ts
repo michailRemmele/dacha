@@ -93,7 +93,7 @@ export class Project {
 
   /** Require a stable path and explain invalid steps to the caller. */
   requireFields(path: FieldPath): FieldSnapshot {
-    return resolveTarget(this, path).source;
+    return resolveTarget(this, path);
   }
 
   /** Effective fields and local authorship, if the owner and path still exist. */
@@ -102,7 +102,7 @@ export class Project {
       'owner' in target
         ? target
         : { owner: target, ownerFields: [], steps: [] };
-    return findTarget(this, path)?.source;
+    return findTarget(this, path);
   }
 
   /**

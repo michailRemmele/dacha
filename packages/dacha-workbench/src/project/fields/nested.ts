@@ -24,7 +24,8 @@ const requireRecord = (value: unknown): Values => {
   return value as Values;
 };
 
-interface Selection {
+export interface SelectedField {
+  step: FieldStep;
   values: Values;
   row?: { items: unknown[]; index: number };
   script?: Values;
@@ -32,71 +33,75 @@ interface Selection {
 
 export const selectEntry = (
   value: unknown,
-  key?: ItemKey,
-  snapshot?: unknown,
-): Selection => {
+  key: ItemKey | undefined,
+  snapshot: unknown,
+): { entry: Values; row?: SelectedField['row'] } => {
   if (key === undefined) {
-    return { values: requireRecord(value) };
+    return { entry: requireRecord(value) };
   }
 
   const items = requireList(value);
   const index = resolveIndex(items, key, snapshot);
-  return { values: requireRecord(items[index]), row: { items, index } };
+  const entry = requireRecord(items[index]);
+  return { entry, row: { items, index } };
 };
 
-export const selectChild = (entry: Selection, step: FieldStep): Selection => {
-  if (!step.script) {
-    return entry;
+export const readOptions = (entry: Values): Values =>
+  requireRecord(entry.options ?? {});
+
+/** Resolve a previously bound step against current data. */
+export const selectChild = (
+  value: unknown,
+  step: FieldStep,
+  checkRow?: (items: unknown[], index: number) => void,
+): SelectedField => {
+  const { entry, row } = selectEntry(value, step.key, step.snapshot);
+  if (row && checkRow) {
+    checkRow(row.items, row.index);
   }
 
-  if (step.script.name !== entry.values.name) {
+  if (!step.script) {
+    return { step, values: entry, row };
+  }
+
+  if (entry.name !== step.script.name) {
     throw new FieldResolutionError('Script changed');
   }
 
-  return {
-    values: requireRecord(entry.values.options ?? {}),
-    row: entry.row,
-    script: entry.values,
-  };
+  return { step, values: readOptions(entry), row, script: entry };
 };
 
-export interface SelectedField {
-  name: string;
-  fields: Field[];
-  child: Selection;
-}
+const rebuildValue = (field: SelectedField, next: Values): unknown => {
+  const value = field.script ? { ...field.script, options: next } : next;
+  if (!field.row) {
+    return value;
+  }
+
+  const items = field.row.items.slice();
+  items[field.row.index] = value;
+  return items;
+};
 
 /** Rebuild the edited branch from the leaf to its owning field. */
 export const editBranch = (
   root: FieldDraft,
-  branch: SelectedField[],
+  branch: readonly SelectedField[],
   action: (draft: FieldDraft) => void,
 ): void => {
-  const update = (parent: FieldDraft, depth: number): void => {
-    const field = branch[depth];
-    if (!field) {
-      return action(parent);
-    }
-
-    const { name, fields, child } = field;
-    const next = nestedDraft(child.values, fields, (draft) =>
-      update(draft, depth + 1),
-    );
-    if (next === child.values) {
+  let edit = action;
+  for (let i = branch.length - 1; i >= 0; i--) {
+    const field = branch[i];
+    const { step, values } = field;
+    const next = nestedDraft(values, step.fields, edit);
+    if (next === values) {
       return;
     }
 
-    const value = child.script ? { ...child.script, options: next } : next;
-    if (child.row) {
-      const items = child.row.items.slice();
-      items[child.row.index] = value;
-      parent.set(name, items);
-    } else {
-      parent.set(name, value);
-    }
-  };
+    const value = rebuildValue(field, next);
+    edit = (parent): void => parent.set(step.name, value);
+  }
 
-  return update(root, 0);
+  return edit(root);
 };
 
 /** Accumulate changes to one embedded object before replacing the enclosing field. */

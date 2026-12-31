@@ -9,11 +9,7 @@ import {
   type ItemKey,
   type ListActions,
 } from '../project/fields/list';
-import {
-  selectChild,
-  selectEntry,
-  type FieldStep,
-} from '../project/fields/nested';
+import type { FieldStep } from '../project/fields/nested';
 import {
   FieldResolutionError,
   type FieldOwner,
@@ -21,7 +17,7 @@ import {
   type Values,
 } from '../project/fields/owner';
 import {
-  findScript,
+  createChild,
   targetKey,
   type FieldPath,
 } from '../project/fields/target';
@@ -195,29 +191,14 @@ export const bindFields = (
         key?: ItemKey,
         options?: { kind?: ScriptFieldKind; context?: Values },
       ): Fields => {
-        const entry = selectEntry(value, key, value);
-        let script: FieldStep['script'];
-
-        if (options) {
-          const className = entry.values.name;
-          if (typeof className !== 'string') {
-            throw new Error('Expected script class name');
-          }
-
-          script = {
-            name: className,
-            kind: options.kind ?? findScript(schemas, path, parent, name)?.kind,
-          };
-        }
-
-        const step: FieldStep = {
+        const { step, values } = createChild(schemas, path, parent, {
           name,
+          value,
+          fields: widget.fields,
           key,
-          script,
-          fields: widget.fields ?? [],
-          snapshot: typeof key === 'number' ? value : undefined,
-        };
-        const { values } = selectChild(entry, step);
+          script: options,
+        });
+
         return bind({ values }, widget.sections, options?.context ?? context, [
           ...local,
           step,

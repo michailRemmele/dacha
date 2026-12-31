@@ -2,7 +2,7 @@ import type { GameDefinition, Field } from 'dacha';
 
 import { createFieldDraft, type FieldDraft } from './fields/draft';
 import { editBranch, type FieldStep } from './fields/nested';
-import { findTarget, selectBranch, type FieldPath } from './fields/target';
+import { selectBranch, type FieldPath } from './fields/target';
 import type { FieldOwner } from './fields/owner';
 
 import type { ProjectSchemas } from '../schema/project-schemas';
@@ -69,12 +69,11 @@ export class ProjectDraft {
     local: readonly FieldStep[] = [],
   ): void {
     return this.draft.guard(() => {
-      const target = findTarget(this.readProject(), root);
-      if (!target) {
+      const branch = selectBranch(this.readProject(), root, local);
+      if (!branch) {
         return;
       }
 
-      const branch = selectBranch(target, local);
       const owner = this.fields(root.owner, root.ownerFields);
       return editBranch(owner, branch, action);
     });

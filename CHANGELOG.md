@@ -60,7 +60,8 @@ Releases made before this file existed are recorded in the
   close the window. Workbench shares Undo and Redo across views of the
   same target. Saved callbacks use the current form rules up to the editor
   root. Inside the editor, nested fields keep the rules you passed to
-  `object`, `item` or `script`. Import `EditorWidgetProps` and `FieldDraft` from
+  `object`, `item` or `script`. Editing a nested field without changing its
+  value preserves Redo. Import `EditorWidgetProps` and `FieldDraft` from
   `dacha-workbench` to type your widgets and edit callbacks.
 - Custom widgets can pass `{ kind, context }` as the third argument to
   `WidgetField.script()` to specify the script kind and set a context
