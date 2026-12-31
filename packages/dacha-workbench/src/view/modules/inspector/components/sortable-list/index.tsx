@@ -23,10 +23,9 @@ const Handle: FC<Record<string, unknown>> = (props) => (
 interface SortableItemProps {
   id: string;
   render: (handle: ReactNode) => ReactNode;
-  handleTestId: string;
 }
 
-const SortableItem: FC<SortableItemProps> = ({ id, render, handleTestId }) => {
+const SortableItem: FC<SortableItemProps> = ({ id, render }) => {
   const { attributes, listeners, setNodeRef, transform, transition, active } =
     useSortable({ id });
 
@@ -39,24 +38,31 @@ const SortableItem: FC<SortableItemProps> = ({ id, render, handleTestId }) => {
   return (
     <div ref={setNodeRef} style={style}>
       {render(
-        <Handle data-testid={handleTestId} {...attributes} {...listeners} />,
+        <Handle data-testid="sortable-handle" {...attributes} {...listeners} />,
       )}
     </div>
   );
 };
 
 export interface SortableListProps<T> {
-  items: T[];
+  items: readonly T[];
+  /** Return a unique key that follows the row when its position changes. */
   getKey: (item: T, index: number) => string;
+  /**
+   * Place the supplied drag handle inside the row.
+   */
   renderItem: (item: T, index: number, handle: ReactNode) => ReactNode;
+  /** Receive the original indices of the source and destination once per move. */
   onMove: (from: number, to: number) => void;
+  /** Set to false to display the rows without drag handles. */
   sortable?: boolean;
+  /** Change this key when switching lists so existing sections do not open as new items. */
   resetKey?: string;
-  handleTestId?: string;
 }
 
 /**
- * A vertical list whose items can be reordered by dragging their grip handle.
+ * A vertical list of rows that users can reorder with the pointer or keyboard.
+ * Changing the order or set of keys during a drag cancels the move.
  */
 export const SortableList = <T,>({
   items,
@@ -65,7 +71,6 @@ export const SortableList = <T,>({
   onMove,
   sortable = true,
   resetKey,
-  handleTestId = 'sortable-handle',
 }: SortableListProps<T>): ReactNode => {
   const keys = useMemo(
     () => items.map((item, index) => getKey(item, index)),
@@ -94,7 +99,6 @@ export const SortableList = <T,>({
             <SortableItem
               key={keys[index]}
               id={keys[index]}
-              handleTestId={handleTestId}
               render={(handle): ReactNode => renderItem(item, index, handle)}
             />
           ))}

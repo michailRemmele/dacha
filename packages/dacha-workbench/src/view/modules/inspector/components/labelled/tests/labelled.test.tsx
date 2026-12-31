@@ -2,16 +2,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Labelled } from '..';
 
-beforeAll(() => {
-  global.ResizeObserver = class {
-    observe(): void {}
-
-    unobserve(): void {}
-
-    disconnect(): void {}
-  };
-});
-
 afterEach(() => {
   jest.useRealTimers();
 });

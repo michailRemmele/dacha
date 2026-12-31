@@ -57,6 +57,15 @@ test('the installed CLI loads, saves and reloads a custom widget', async () => {
   const button = form.getByRole('button', { name: 'Open Speed' });
   await button.click();
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('treeitem')).toHaveCount(2);
+  await expect(dialog.getByRole('combobox')).toHaveAccessibleDescription(
+    'Movement mode',
+  );
+  await expect(dialog.getByRole('slider')).toHaveCount(2);
+  const icon = dialog.locator('.preset-icon');
+  await expect(icon).toHaveCSS('align-items', 'center');
+  await expect(icon).toHaveCSS('vertical-align', /-.*px/);
+  await expect(icon.locator('svg')).toHaveCSS('width', '18px');
   const size = await dialog.evaluate((element: HTMLElement) => ({
     width: element.offsetWidth / window.innerWidth,
     height: element.offsetHeight / window.innerHeight,

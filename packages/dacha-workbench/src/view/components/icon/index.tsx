@@ -14,6 +14,7 @@ interface IconProps extends ComponentPropsWithoutRef<'span'> {
   size?: number;
 }
 
+/** An SVG icon sized in pixels and aligned with other Workbench icons. */
 export const Icon: FC<IconProps> = ({
   icon,
   size = 16,

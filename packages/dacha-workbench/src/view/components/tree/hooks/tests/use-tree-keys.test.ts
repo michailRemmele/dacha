@@ -30,3 +30,21 @@ test('renaming the inspected node keeps a manually collapsed parent closed', () 
 
   expect(result.current.expandedKeys).toEqual(['scene']);
 });
+
+test('moving an active node reveals its new ancestors and forgets missing branches', () => {
+  const { result, rerender } = renderHook(
+    (tree) => useTreeKeys(tree, 'child'),
+    { initialProps: createTree('Beacon') },
+  );
+
+  act(() => {
+    result.current.setExpandedKeys(['parent']);
+  });
+  rerender([{ key: 'scene', children: [{ key: 'child' }] }]);
+  expect(result.current.expandedKeys).toEqual(['scene']);
+
+  rerender([]);
+  expect(result.current.expandedKeys).toEqual([]);
+  rerender(createTree('Light'));
+  expect(result.current.expandedKeys).toEqual(['scene', 'parent']);
+});

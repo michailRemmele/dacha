@@ -41,7 +41,7 @@ test('a project shader can be chosen on a mesh and shows its options', async ({
   await expect(panel.getByText('Frequency', { exact: true })).toBeVisible();
 });
 
-test('a project filter effect can be added to the renderer and shows its options', async ({
+test('renderer filter effects keep their own options panels after reordering', async ({
   editor,
 }) => {
   const { inspector } = editor;
@@ -53,4 +53,19 @@ test('a project filter effect can be added to the renderer and shows its options
   await inspector.addScript(panel, 'Tint');
 
   await expect(panel.getByText('Color', { exact: true })).toBeVisible();
+
+  // Two instances of the same script keep their own expanded sections.
+  await panel.getByText('Tint', { exact: true }).click();
+  await inspector.addScript(panel, 'Tint');
+  const colors = panel.getByText('Color', { exact: true });
+  await expect(colors.first()).toBeHidden();
+  await expect(colors.last()).toBeVisible();
+
+  const handles = panel.getByTestId('sortable-handle');
+  await handles.first().dragTo(handles.last());
+  await expect(colors.first()).toBeVisible();
+  await expect(colors.last()).toBeHidden();
+  await editor.undo();
+  await expect(colors.first()).toBeHidden();
+  await expect(colors.last()).toBeVisible();
 });

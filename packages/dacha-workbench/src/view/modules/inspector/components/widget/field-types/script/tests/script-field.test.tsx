@@ -240,10 +240,10 @@ describe('ScriptField, list', () => {
       { multiple: true, value: [patrol] },
       fieldName,
     );
-    expect(screen.queryByTestId('script-entry-handle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sortable-handle')).not.toBeInTheDocument();
 
     rerender({ multiple: true, sortable: true, value: [patrol] });
-    expect(screen.getByTestId('script-entry-handle')).toBeInTheDocument();
+    expect(screen.getByTestId('sortable-handle')).toBeInTheDocument();
   });
 
   it('shows the field label', () => {

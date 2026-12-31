@@ -12,13 +12,18 @@ import * as styles from './reference-select.module.css';
 export interface ReferenceSelectProps {
   'aria-describedby'?: string;
   value: string | null;
-  options: SelectOption[];
+  options: readonly SelectOption<string>[];
   available?: boolean;
   onChange: (value: string | null) => void;
   onAccept?: () => void;
   className?: string;
 }
 
+/**
+ * A searchable dropdown for choosing a reference by name.
+ * Unknown IDs appear as missing.
+ * An empty ID shows no selection. Clearing the selection returns null.
+ */
 export const ReferenceSelect: FC<ReferenceSelectProps> = ({
   'aria-describedby': describedBy,
   value,

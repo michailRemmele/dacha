@@ -9,6 +9,14 @@ import {
   type EditorWidgetProps,
   type FieldDraft,
   Field,
+  FieldRow,
+  Icon,
+  LabelledRangeInput,
+  RangeInput,
+  ReferenceSelect,
+  SortableList,
+  Tree,
+  type TreeNode,
   useExtension,
   type WidgetProps,
   type WidgetSchema,
@@ -24,9 +32,30 @@ const increaseSpeed = (draft: FieldDraft): void => {
   draft.set('speed', Number(draft.get('speed')) + 5);
 };
 
+const presets = [
+  { title: 'Walk', value: 'walk', speed: 60 },
+  { title: 'Run', value: 'run', speed: 120 },
+] as const;
+
+type Preset = (typeof presets)[number];
+
+const nodes: readonly TreeNode<Preset>[] = presets.map((value) => ({
+  key: value.value,
+  title: value.title,
+  value,
+}));
+
 const SpeedEditor = (): React.ReactElement => {
   const { fields, close } = useEditorWidget();
   const [locked, setLocked] = React.useState(false);
+  const [preset, setPreset] = React.useState<string | null>(null);
+  const range = {
+    value: Number(fields.values.speed),
+    min: 0,
+    max: 200,
+    step: 5,
+  };
+
   const commands: EditorCommands = {
     paste: () => fields.edit(increaseSpeed),
     delete: undefined,
@@ -44,6 +73,42 @@ const SpeedEditor = (): React.ReactElement => {
         {locked ? 'Unlock' : 'Lock'}
       </button>
       <button onClick={close}>Done</button>
+      <FieldRow label="Preset" description="Movement mode" descriptionId="mode">
+        <ReferenceSelect
+          aria-describedby="mode"
+          value={preset}
+          options={presets}
+          onChange={setPreset}
+        />
+      </FieldRow>
+      <RangeInput {...range} aria-label="Preview" />
+      <LabelledRangeInput label="Preset speed" {...range} />
+      <Icon className="preset-icon" icon={<svg />} size={18} />
+      <SortableList
+        items={presets}
+        getKey={(item) => {
+          // @ts-expect-error The list infers a numeric speed from readonly items.
+          void (item.speed satisfies string);
+          return item.value;
+        }}
+        renderItem={(item, _, handle) => (
+          <div>
+            {handle}
+            {item.speed}
+          </div>
+        )}
+        onMove={(from) => setPreset(presets[from].value)}
+      />
+      <Tree
+        treeData={nodes}
+        selection={presets.filter((item) => item.value === preset)}
+        itemKey={(item) => {
+          // @ts-expect-error The tree callback receives a preset, not a string.
+          void (item satisfies string);
+          return item.value;
+        }}
+        onSelect={(items) => setPreset(items[0]?.value ?? null)}
+      />
       <div style={{ height: '150%' }}>{String(fields.values.speed)}</div>
     </div>
   );

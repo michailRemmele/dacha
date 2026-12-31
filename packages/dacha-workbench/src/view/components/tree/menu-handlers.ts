@@ -4,19 +4,20 @@ import type { TreeProps } from 'antd';
 import type { ItemNode } from '../../../types/tree-node';
 import type { MenuAnchor } from '../context-popup';
 
+import type { TreeProps as ViewProps } from './types';
+
 export type TreeMenuHandler<T, Result = void> = (
   node: ItemNode<T> | undefined,
   selection: T[],
   anchor: MenuAnchor,
 ) => Result;
 
-export interface TreeSelectionProps<T> {
+type TreeSelectionProps<T> = Pick<
+  ViewProps<T>,
+  'selection' | 'onSelect' | 'onInspect' | 'onClickOutside'
+> & {
   onContextMenu?: TreeMenuHandler<T>;
-  selection: T[];
-  onSelect?: (selection: T[]) => void;
-  onInspect?: (item?: T) => void;
-  onClickOutside?: () => void;
-}
+};
 
 interface MenuHandlers<T> {
   onRightClick: TreeProps<ItemNode<T>>['onRightClick'];
@@ -54,7 +55,7 @@ export const createMenuHandlers = <T>(
 
       const selected = selectedKeys.includes(String(node.key));
       const clicked = node.value === undefined ? [] : [node.value];
-      const targets = selected ? selection : clicked;
+      const targets = selected ? [...selection] : clicked;
 
       if (!selected && node.selectable !== false) {
         onSelect?.(targets);

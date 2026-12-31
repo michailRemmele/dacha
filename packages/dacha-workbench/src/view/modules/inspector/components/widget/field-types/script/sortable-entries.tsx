@@ -48,7 +48,6 @@ export const SortableEntries: FC<SortableEntriesProps> = ({
       getKey={getKey}
       renderItem={renderEntry}
       onMove={onMove}
-      handleTestId="script-entry-handle"
     />
   );
 };

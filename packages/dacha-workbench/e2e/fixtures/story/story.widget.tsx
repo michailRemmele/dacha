@@ -8,6 +8,23 @@ import {
   type WidgetProps,
 } from 'dacha-workbench';
 
+import { Pages } from './pages';
+
+const ChapterEditor = (): React.ReactElement => {
+  const [pages, showPages] = React.useState(false);
+
+  if (pages) {
+    return <Pages />;
+  }
+
+  return (
+    <>
+      <button onClick={() => showPages(true)}>Pages</button>
+      <Graph />
+    </>
+  );
+};
+
 const Graph = (): React.ReactElement => {
   const { fields, close } = useEditorWidget();
   const [selected, select] = React.useState(false);
@@ -53,7 +70,7 @@ const StoryWidget = ({ fields }: WidgetProps): React.ReactElement => {
       {Array.isArray(chapters.value) && chapters.value.length > 0 && (
         <EditorWidget
           fields={chapters.item('a')}
-          editor={Graph}
+          editor={ChapterEditor}
           title="Graph"
         />
       )}

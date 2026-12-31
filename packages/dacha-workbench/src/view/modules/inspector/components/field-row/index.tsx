@@ -12,6 +12,10 @@ interface FieldRowProps extends LabelledProps {
   onRevert?: () => void;
 }
 
+/**
+ * An Inspector row with a label, a custom control and an optional revert button.
+ * Pass descriptionId to the control as aria-describedby to link its description.
+ */
 export const FieldRow: FC<FieldRowProps> = ({
   descriptionId,
   description,

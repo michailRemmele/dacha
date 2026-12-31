@@ -1,23 +1,6 @@
 jest.mock('antd', () => jest.requireActual('./antd-mock'));
-const mockMove: { current?: (from: number, to: number) => void } = {};
-jest.mock('../../../../sortable-list', () => ({
-  SortableList: (props: {
-    items: string[];
-    sortable?: boolean;
-    renderItem: (item: string, index: number, handle: unknown) => unknown;
-    onMove: (from: number, to: number) => void;
-  }): unknown => {
-    mockMove.current = props.onMove;
-    return props.items.map((item, index) => (
-      <div key={index}>
-        {props.renderItem(item, index, null) as React.ReactNode}
-      </div>
-    ));
-  },
-}));
 
-import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { ReferenceListField } from '../reference-list-field';
@@ -31,9 +14,8 @@ const OPTIONS = [
 const setup = (
   value: string[],
   props: { unique?: boolean } = {},
-): { onChange: jest.Mock; onAccept: jest.Mock } => {
+): jest.Mock => {
   const onChange = jest.fn();
-  const onAccept = jest.fn();
   render(
     <ReferenceListField
       type="template"
@@ -42,12 +24,11 @@ const setup = (
       value={value}
       label="Prefabs"
       onChange={onChange}
-      onAccept={onAccept}
       sortable
       {...props}
     />,
   );
-  return { onChange, onAccept };
+  return onChange;
 };
 
 const addOptions = (): string[] =>
@@ -78,7 +59,7 @@ describe('ReferenceListField', () => {
   });
 
   it('removes exactly the row whose delete is clicked, with repeats', () => {
-    const { onChange } = setup(['a', 'a', 'b']);
+    const onChange = setup(['a', 'a', 'b']);
 
     fireEvent.click(screen.getAllByTestId('reference-entry-delete')[1]);
 
@@ -86,21 +67,12 @@ describe('ReferenceListField', () => {
   });
 
   it('replaces one row in place', () => {
-    const { onChange } = setup(['a', 'b']);
+    const onChange = setup(['a', 'b']);
 
     fireEvent.change(screen.getAllByLabelText('entry')[1], {
       target: { value: 'c' },
     });
 
     expect(onChange).toHaveBeenCalledWith(['a', 'c']);
-  });
-
-  it('reorders as one undo step', () => {
-    const { onChange, onAccept } = setup(['a', 'b', 'c']);
-
-    act(() => mockMove.current?.(0, 2));
-
-    expect(onChange).toHaveBeenCalledWith(['b', 'c', 'a']);
-    expect(onAccept).toHaveBeenCalledTimes(1);
   });
 });

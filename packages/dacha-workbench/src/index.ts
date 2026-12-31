@@ -15,6 +15,16 @@ export {
 } from './view/modules/inspector/components/editor-widget';
 export type { FieldDraft } from './project/fields/draft';
 export { defineWidget } from './hocs';
+export { Icon } from './view/components/icon';
+export { Tree } from './view/components/tree/exports';
+export type { TreeNode } from './view/components/tree/types';
+export { FieldRow } from './view/modules/inspector/components/field-row';
+export { ReferenceSelect } from './view/modules/inspector/components/reference-select';
+export {
+  RangeInput,
+  LabelledRangeInput,
+} from './view/modules/inspector/components/range-input';
+export { SortableList } from './view/modules/inspector/components/sortable-list';
 export { InputField } from './view/modules/inspector/components/input-field';
 export { Field } from './view/modules/inspector/components/field';
 export { DependencyField } from './view/modules/inspector/components/dependency-field';

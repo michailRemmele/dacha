@@ -14,6 +14,7 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Escape cancels a row drag in a custom editor and leaves the editor open.
 - Closing a custom editor accepts a valid draft in a Workbench field once.
   If the target disappears, Workbench discards the draft.
 - Workbench ignores late widget edits when the field owner is missing or
@@ -57,6 +58,9 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Build custom editors with `Tree`, `TreeNode` and `SortableList` from
+  `dacha-workbench`. Use `FieldRow`, `ReferenceSelect`, `RangeInput`,
+  `LabelledRangeInput` and `Icon` for custom fields.
 - Use `useEditorCommands` with `EditorCommands` to handle Copy, Cut, Paste
   and Delete in a custom editor. Widgets can call `useBlockUndoRedo` to
   pause project history during a gesture.
