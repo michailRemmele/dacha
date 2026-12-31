@@ -1,14 +1,12 @@
-import { useCallback, useContext, useMemo, FC } from 'react';
+import { useCallback, useContext, useMemo, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StateConfig } from 'dacha/animation';
+import { Tree } from 'dacha-workbench';
 
-import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path';
-import { Tree } from '../../../../../../../../components';
+import { pathKey } from '../../selection';
 import { AnimationEditorContext } from '../../providers';
 
 import { parseTransitions, getSelectedPaths } from './utils';
-
-import * as editorStyles from '../../editor.module.css';
 
 export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
   state,
@@ -46,7 +44,7 @@ export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
         statesNames,
         t('assets.animation.editor.transition.unknown.state.title'),
       ),
-    [statePath, state, statesNames],
+    [statePath, state, statesNames, t],
   );
 
   const handleClickOutside = useCallback(() => {
@@ -58,14 +56,9 @@ export const List: FC<{ state: StateConfig; statePath: string[] }> = ({
 
   return (
     <Tree
-      className={editorStyles.tree}
       treeData={treeData}
-      itemKey={getIdByPath}
-      cutKeys={commands.cutPaths
-        .filter(
-          (path) => path.at(-2) === 'transitions' && path[1] === statePath[1],
-        )
-        .map(getIdByPath)}
+      itemKey={pathKey}
+      cutKeys={commands.cutPaths.map(pathKey)}
       selection={getSelectedPaths(selectedPaths)}
       onInspect={inspectEntity}
       onSelect={selectEntities}

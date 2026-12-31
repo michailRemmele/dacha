@@ -8,17 +8,12 @@ export const getUniqueName = (
     return oldName;
   }
 
-  const nameParts = oldName.split(' ');
-  let baseName = oldName;
-  let index = 2;
-
-  if (nameParts.length > 1 && (nameParts.at(-1) as string).match(/^[0-9]+$/)) {
-    baseName = nameParts.slice(0, -1).join('');
-    index = Number(nameParts.at(-1)) + 1;
-  }
+  const suffix = oldName.match(/ (\d+)$/);
+  const baseName = suffix ? oldName.slice(0, suffix.index) : oldName;
+  let index = suffix ? BigInt(suffix[1]) + BigInt(1) : BigInt(2);
 
   while (names.has(`${baseName} ${index}`)) {
-    index += 1;
+    index++;
   }
 
   return `${baseName} ${index}`;

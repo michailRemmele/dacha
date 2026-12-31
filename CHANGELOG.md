@@ -14,6 +14,8 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Workbench preserves spaces in names when it increments a numeric suffix
+  on a copy. For example, copying `New pose 2` creates `New pose 3`.
 - Escape cancels a row drag in a custom editor and leaves the editor open.
 - Closing a custom editor accepts a valid draft in a Workbench field once.
   If the target disappears, Workbench discards the draft.
@@ -111,6 +113,7 @@ Releases made before this file existed are recorded in the
 
 ### Changed
 
+- The built-in Animation Editor now uses the public Workbench widget API.
 - Copying actors between scenes clears references to actors outside the copy.
 - **Breaking:** Remove `title` from class decorators, `@DefineField`, schemas
   and `Field` props. Workbench uses the registered class name and field key

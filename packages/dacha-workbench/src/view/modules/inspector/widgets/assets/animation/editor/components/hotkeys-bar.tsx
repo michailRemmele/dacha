@@ -1,8 +1,8 @@
-import { useContext, FC } from 'react';
+import { useContext, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Scissors, Copy, Files, TrashBin } from '@gravity-ui/icons';
-import { Icon, IconButton } from '../../../../../../../components';
 
+import { Icon, IconButton } from '../../../../../../../components';
 import { AnimationEditorContext } from '../providers';
 import type { Section } from '../hooks/use-animation-commands';
 
@@ -25,7 +25,8 @@ export const HotkeysBar: FC<{ section: Section }> = ({ section }) => {
       />
       <IconButton
         icon={<Icon icon={<Files />} />}
-        onClick={() => commands.paste(section)}
+        disabled={commands.pasteSection !== section}
+        onClick={commands.paste}
         title={t('explorer.actionBar.paste.button.title')}
       />
       <IconButton

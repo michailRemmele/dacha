@@ -8,6 +8,13 @@ export interface InspectedEntity {
   substatePath?: string[];
 }
 
+/** IDs are local to a list. A selection key includes every ancestor. */
+export const pathKey = (path: string[]): string => JSON.stringify(path);
+
+export const isInList = (path: string[], list: string[]): boolean =>
+  path.length === list.length + 1 &&
+  list.every((step, index) => step === path[index]);
+
 /** Every selection starts with a state and may continue through a substate. */
 export const resolveSelection = (
   path?: string[],

@@ -147,7 +147,6 @@ export const createFields = (
   owner: FieldOwner,
   schema: WidgetSchema,
   form: FieldForm,
-  history?: HistoryContext,
 ): Fields => {
   const path: FieldPath = {
     owner,
@@ -161,7 +160,7 @@ export const createFields = (
     () => {
       const editor = form.current;
       if (editor) {
-        return { editor, path, history };
+        return { editor, path };
       }
     },
     form,

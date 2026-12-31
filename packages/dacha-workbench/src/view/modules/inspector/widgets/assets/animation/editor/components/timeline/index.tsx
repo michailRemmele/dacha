@@ -1,6 +1,7 @@
-import { useContext, FC } from 'react';
+import { useContext, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { pathKey } from '../../selection';
 import { AnimationEditorContext } from '../../providers';
 
 import { ListActionBar } from '../list-action-bar';
@@ -24,7 +25,7 @@ export const Timeline: FC<TimelineProps> = ({ className = '' }) => {
       />
       <div className={styles.timelineWrapper}>
         {framesPath && (
-          <List key={JSON.stringify(framesPath)} framesPath={framesPath} />
+          <List key={pathKey(framesPath)} framesPath={framesPath} />
         )}
       </div>
     </div>

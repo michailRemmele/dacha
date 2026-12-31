@@ -1,12 +1,10 @@
 import { useState } from 'react';
+import { useEditorCommands, type Fields } from 'dacha-workbench';
 
-import type { Fields } from '../../../../../../../../../editor/widget-fields';
-import { arraysEqual } from '../../../../../../../../../utils/arrays-equal';
 import { filterNestedPaths } from '../../../../../../../../../utils/filter-nested-paths';
 import { getByPath } from '../../../../../../../../../utils/get-by-path';
-import { useClipboardCommands } from '../../../../../../../../hooks/use-clipboard-commands';
 import { editEntries } from '../../entries';
-import type { InspectedEntity } from '../../selection';
+import { isInList, type InspectedEntity } from '../../selection';
 
 export type Section = 'states' | 'transitions' | 'frames';
 
@@ -19,7 +17,8 @@ export interface AnimationCommands {
   cutPaths: string[][];
   cut(section?: Section): void;
   copy(section?: Section): void;
-  paste(section?: Section): void;
+  pasteSection?: Section;
+  paste?(): void;
   delete(section?: Section): void;
 }
 
@@ -30,6 +29,23 @@ const getSection = (path: string[]): Section => {
   }
 
   return 'states';
+};
+
+const getDestination = (
+  source: string[],
+  inspected?: InspectedEntity,
+  framesPath?: string[],
+): string[] | undefined => {
+  const list = source.at(-2);
+  switch (list) {
+    case 'states':
+      return ['states'];
+    case 'substates':
+    case 'transitions':
+      return inspected?.statePath.concat(list);
+    case 'frames':
+      return framesPath;
+  }
 };
 
 export const useAnimationCommands = (
@@ -62,53 +78,10 @@ export const useAnimationCommands = (
     }
   };
 
-  const paste = (section?: Section): void => {
-    if (!clipboard) {
-      return;
-    }
-
-    const { paths, kind } = clipboard;
-    const source = paths[0];
-    if (section && getSection(source) !== section) {
-      return;
-    }
-
-    let destination: string[] | undefined;
-    switch (source.at(-2)) {
-      case 'states':
-        destination = ['states'];
-        break;
-      case 'substates':
-        destination = inspected?.statePath.concat('substates');
-        break;
-      case 'transitions':
-        destination = inspected?.statePath.concat('transitions');
-        break;
-      case 'frames':
-        destination = framesPath;
-        break;
-    }
-
-    if (!destination || !Array.isArray(getByPath(fields.values, destination))) {
-      return;
-    }
-
-    if (kind === 'move') {
-      if (paths.some((path) => arraysEqual(path.slice(0, -1), destination))) {
-        return;
-      }
-
-      setClipboard(undefined);
-    }
-
-    editEntries(fields, paths, { kind, destination });
-  };
-
   const commands: AnimationCommands = {
     cutPaths: clipboard?.kind === 'move' ? clipboard.paths : [],
     cut: (section) => copy('move', section),
     copy: (section) => copy('copy', section),
-    paste,
     delete: (section) => {
       const paths = getSources(section);
       if (paths.length) {
@@ -117,6 +90,24 @@ export const useAnimationCommands = (
     },
   };
 
-  useClipboardCommands(commands);
+  if (clipboard) {
+    const { paths, kind } = clipboard;
+    const destination = getDestination(paths[0], inspected, framesPath);
+    if (
+      destination &&
+      Array.isArray(getByPath(fields.values, destination)) &&
+      (kind === 'copy' || paths.every((path) => !isInList(path, destination)))
+    ) {
+      commands.pasteSection = getSection(paths[0]);
+      commands.paste = (): void => {
+        editEntries(fields, paths, { kind, destination });
+        if (kind === 'move') {
+          setClipboard(undefined);
+        }
+      };
+    }
+  }
+
+  useEditorCommands(commands);
   return commands;
 };

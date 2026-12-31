@@ -2,7 +2,6 @@ import { Animation, getSchema } from 'dacha';
 
 import { createFields, type Fields, type WidgetField } from '../widget-fields';
 import type { WidgetEditor } from '../widget-editor';
-import { targetKey } from '../../project/fields/target';
 import { createTestEditor } from './create-test-editor';
 
 test('animation history stops at project edits and survives restoring the asset', () => {
@@ -31,16 +30,18 @@ test('animation history stops at project edits and survives restoring the asset'
   });
   const { id } = editor.getSnapshot().assets.all[0];
   const owner = { kind: 'asset', id, assetKind: Animation.assetName } as const;
-  const context = { key: targetKey(owner) };
-
-  const bind = (): Fields =>
-    createFields(
-      editor.getSnapshot().findFields(owner)!,
-      owner,
-      {},
-      { current: editor },
-      context,
-    );
+  const open = (): WidgetEditor =>
+    editor.openWidget(
+      createFields(
+        editor.getSnapshot().findFields(owner)!,
+        owner,
+        {},
+        { current: editor },
+      ),
+    )!;
+  const animation = open();
+  const context = animation.getHistory()!;
+  const bind = (): Fields => animation.getFields(editor.getSnapshot())!;
 
   const run = { id: 'run', name: 'Run', speed: 1, timeline: { frames: [] } };
   const frame = { id: 'first', fields: [] };
@@ -71,18 +72,26 @@ test('animation history stops at project edits and survives restoring the asset'
   editor.undo(context);
   expect(editor.getSnapshot().game).toEqual(assigned);
 
+  editor.releaseWidget(animation);
   editor.undo();
   editor.undo();
   expect(editor.getSnapshot().assets.find(id)).toBeUndefined();
 
   editor.redo();
-  expect(bind().values).toEqual({ states: [], initialState: '' });
+  expect(editor.getSnapshot().findFields(owner)!.values).toEqual({
+    states: [],
+    initialState: '',
+  });
   editor.redo();
   expect(editor.getSnapshot().game).toEqual(assigned);
 
-  editor.redo(context);
-  expect(bind().values).toEqual({ states: [run], initialState: '' });
-  editor.redo(context);
+  const reopened = open();
+  editor.redo(reopened.getHistory());
+  expect(reopened.getFields(editor.getSnapshot())!.values).toEqual({
+    states: [run],
+    initialState: '',
+  });
+  editor.redo(reopened.getHistory());
   expect(editor.getSnapshot().game).toEqual(initial);
 
   editor.redo();

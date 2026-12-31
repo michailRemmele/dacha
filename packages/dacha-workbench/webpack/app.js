@@ -23,7 +23,10 @@ module.exports = {
   // can read JSDoc and extensions share the app's single copy of the engine.
   resolve: {
     ...baseConfig.resolve,
-    alias: getEngineAliases(engine),
+    alias: {
+      ...getEngineAliases(engine),
+      'dacha-workbench$': path.resolve(root, 'src/index.ts'),
+    },
   },
 
   entry: {

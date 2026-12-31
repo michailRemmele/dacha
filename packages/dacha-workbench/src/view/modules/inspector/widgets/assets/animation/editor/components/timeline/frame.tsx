@@ -1,15 +1,16 @@
-import type { FC, MouseEvent } from 'react'
+import type { FC, MouseEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { cx } from '../../../../../../../../../utils/cx'
+import { cx } from '../../../../../../../../../utils/cx';
 
-import * as styles from './timeline.module.css'
+import * as styles from './timeline.module.css';
 
 interface FrameProps {
-  isSelected?: boolean
-  isCut?: boolean
-  id: string
-  title: string
-  onSelect: (id: string, event: MouseEvent<HTMLButtonElement>) => void
+  isSelected?: boolean;
+  isCut?: boolean;
+  id: string;
+  title: string;
+  onSelect: (id: string, event: MouseEvent<HTMLButtonElement>) => void;
 }
 
 export const Frame: FC<FrameProps> = ({
@@ -17,9 +18,11 @@ export const Frame: FC<FrameProps> = ({
   isCut,
   id,
   title,
-  onSelect = (): void => void 0,
+  onSelect,
 }) => {
-  const handleSelect = (event: MouseEvent<HTMLButtonElement>): void => onSelect(id, event)
+  const { t } = useTranslation();
+  const handleSelect = (event: MouseEvent<HTMLButtonElement>): void =>
+    onSelect(id, event);
 
   return (
     <button
@@ -32,7 +35,7 @@ export const Frame: FC<FrameProps> = ({
       )}
       onClick={handleSelect}
     >
-      {`Frame ${title}`}
+      {t('assets.animation.editor.frame.title', { index: title })}
     </button>
-  )
-}
+  );
+};

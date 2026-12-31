@@ -1,14 +1,14 @@
-import { useCallback, useContext, FC } from 'react';
+import { useCallback, useContext, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, CirclePlus, CircleChevronRight } from '@gravity-ui/icons';
 import type { StateConfig } from 'dacha/animation';
 
+import { Icon, IconButton } from '../../../../../../../../components';
 import { useAnimationValue } from '../../hooks';
 import { addEntry, setInitialState } from '../../entries';
 
 import * as editorStyles from '../../editor.module.css';
 import { HotkeysBar } from '../hotkeys-bar';
-import { Icon, IconButton } from '../../../../../../../../components';
 import { AnimationEditorContext } from '../../providers';
 
 export const ActionBar: FC = () => {
@@ -22,13 +22,13 @@ export const ActionBar: FC = () => {
 
   const handleAddSubstate = useCallback(() => {
     if (statePath) {
-      addEntry(fields, statePath.concat('substates'));
+      addEntry(fields, statePath.concat('substates'), t);
     }
-  }, [fields, statePath]);
+  }, [fields, statePath, t]);
 
   const handleAddState = useCallback(() => {
-    addEntry(fields, ['states']);
-  }, [fields]);
+    addEntry(fields, ['states'], t);
+  }, [fields, t]);
 
   const handleInitialSet = useCallback(() => {
     if (statePath) {

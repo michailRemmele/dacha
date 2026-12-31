@@ -167,7 +167,6 @@
     "windowControls.close.title": "Close"
   },
 
-  "assets.animation.openEditorButton.title": "Open Animation Editor",
   "assets.animation.editor.title": "Animation Editor",
 
   "assets.animation.editor.inspector.state.title": "State",
@@ -189,6 +188,7 @@
   "assets.animation.editor.state.add.button.title": "Add New State",
   "assets.animation.editor.state.new.title": "State",
 
+  "assets.animation.editor.frame.title": "Frame {{index}}",
   "assets.animation.editor.frame.add.button.title": "Add New Frame",
 
   "assets.animation.editor.substate.y.title": "Y",

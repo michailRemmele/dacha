@@ -1,9 +1,8 @@
+import type { Fields } from 'dacha-workbench';
+
 import type { Editor } from '../../../../../../../../editor';
 import { createTestEditor } from '../../../../../../../../editor/tests/create-test-editor';
-import {
-  createFields,
-  type Fields,
-} from '../../../../../../../../editor/widget-fields';
+import { createFields } from '../../../../../../../../editor/widget-fields';
 import { editEntries, setInitialState } from '../entries';
 
 test.each(['frames', 'transitions'])(
@@ -109,12 +108,11 @@ const setup = (): { fields: Fields; editor: Editor; read: () => Options } => {
   const read = (): Options =>
     editor.getSnapshot().findFields(owner)!.values as Options;
 
-  const fields = createFields(
-    editor.getSnapshot().findFields(owner)!,
-    owner,
-    {},
-    { current: editor },
-  );
+  const source = editor.getSnapshot().findFields(owner)!;
+  const widget = editor.openWidget(
+    createFields(source, owner, {}, { current: editor }),
+  )!;
+  const fields = widget.getFields(editor.getSnapshot())!;
 
   return { fields, editor, read };
 };
@@ -140,6 +138,7 @@ test('moving an original frame and transition into a copied state keeps each row
 
   editEntries(fields, [source], { kind: 'copy', destination: ['states'] });
   const copy = read().states[2];
+  expect(copy.name).toBe('Run 2');
   const target = ['states', 'id:' + copy.id];
 
   editEntries(fields, [source.concat('timeline', 'frames', 'id:frame')], {

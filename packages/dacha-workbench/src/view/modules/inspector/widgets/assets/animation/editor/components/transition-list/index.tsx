@@ -1,9 +1,8 @@
-import { useContext, FC } from 'react';
+import { useContext, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-
 import type { StateConfig } from 'dacha/animation';
-import { useAnimationValue } from '../../hooks';
 
+import { useAnimationValue } from '../../hooks';
 import { AnimationEditorContext } from '../../providers';
 
 import { List } from './list';

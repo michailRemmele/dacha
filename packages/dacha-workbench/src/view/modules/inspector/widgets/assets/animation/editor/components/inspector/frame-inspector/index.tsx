@@ -1,10 +1,9 @@
-import { useContext, FC } from 'react';
+import { useContext, type FC } from 'react';
+import { MultiField } from 'dacha-workbench';
 
 import { useAnimationFields } from '../../../hooks';
-
-import * as styles from '../inspector.module.css';
-import { MultiField } from '../../../../../../../components/multi-field';
 import { AnimationEditorContext } from '../../../providers';
+import * as styles from '../inspector.module.css';
 
 export const FrameInspector: FC = () => {
   const { inspectedEntity } = useContext(AnimationEditorContext);

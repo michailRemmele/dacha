@@ -1,32 +1,22 @@
-import { FC } from 'react';
-
-import { StateList, TransitionList, Timeline, Inspector } from './components';
+import type { FC } from 'react';
 
 import { Window } from '../../../../../../components';
-
+import { StateList, TransitionList, Timeline, Inspector } from './components';
 import * as styles from './editor.module.css';
 
 export const Editor: FC = () => (
   <div className={styles.editor}>
-    <section className={styles.editorSection}>
-      <section className={styles.stateTree}>
-        <div className={styles.column}>
-          <Window>
-            <StateList className={styles.panel} />
-          </Window>
-        </div>
-        <div className={styles.column}>
-          <Window>
-            <TransitionList className={styles.panel} />
-          </Window>
-        </div>
-      </section>
-      <footer className={styles.footer}>
-        <Window>
-          <Timeline />
-        </Window>
-      </footer>
-    </section>
+    <Window>
+      <StateList className={styles.panel} />
+    </Window>
+    <Window>
+      <TransitionList className={styles.panel} />
+    </Window>
+    <footer className={styles.footer}>
+      <Window>
+        <Timeline />
+      </Window>
+    </footer>
     <aside className={styles.aside}>
       <Window>
         <Inspector />

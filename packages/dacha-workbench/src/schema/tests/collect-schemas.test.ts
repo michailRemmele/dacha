@@ -8,17 +8,13 @@ jest.mock('dacha', () => ({
 
 const mockBuiltins: unknown[] = [];
 const mockBuiltinViews: Record<string, Record<string, unknown>> = {};
-const mockWidgets: Record<string, unknown> = {};
 jest.mock('../builtins', () => ({
   BUILTIN_CANDIDATES: mockBuiltins,
   builtinViews: mockBuiltinViews,
 }));
-jest.mock('../../hocs/widget-registry', () => ({
-  widgetRegistry: {
-    getWidget: (name: string): unknown => mockWidgets[name],
-  },
-}));
 
+import { defineWidget } from '../../hocs';
+import { widgetRegistry } from '../../hocs/widget-registry';
 import { collectSchemas } from '../collect-schemas';
 import {
   NAMESPACE_EDITOR,
@@ -55,7 +51,7 @@ const setBuiltins = (...values: unknown[]): void => {
 beforeEach(() => {
   setBuiltins();
   Object.keys(mockBuiltinViews).forEach((key) => delete mockBuiltinViews[key]);
-  Object.keys(mockWidgets).forEach((key) => delete mockWidgets[key]);
+  widgetRegistry.clear();
 });
 
 describe('collectSchemas', () => {
@@ -128,7 +124,7 @@ describe('collectSchemas', () => {
   it('resolves views by name, from the registry for project classes', () => {
     setBuiltins(Renderer);
     mockBuiltinViews.system = { Renderer: View };
-    mockWidgets.Move = ProjectView;
+    defineWidget('Move')(ProjectView);
 
     const result = collectSchemas([{ Move }]);
 
@@ -136,12 +132,19 @@ describe('collectSchemas', () => {
     expect(result.components[0].schema.view).toBe(ProjectView);
   });
 
-  it('keeps a built-in view when the project registers one with the same name', () => {
-    setBuiltins(Renderer);
-    mockBuiltinViews.system = { Renderer: View };
-    mockWidgets.Renderer = ProjectView;
+  it('prefers the Animation view and falls back to the game widget for the same asset class', () => {
+    const Animation = cls({ kind: 'asset', name: 'animation', fields: [] });
+    setBuiltins(Animation);
+    mockBuiltinViews.asset = { animation: View };
+    defineWidget('animation')(ProjectView);
 
-    expect(collectSchemas([]).systems[0].schema.view).toBe(View);
+    expect(collectSchemas([]).assets[0].schema.view).toBe(View);
+    delete mockBuiltinViews.asset.animation;
+    expect(collectSchemas([]).assets[0]).toMatchObject({
+      class: Animation,
+      namespace: NAMESPACE_EDITOR,
+      schema: { view: ProjectView },
+    });
   });
 
   it('gives a built-in view only to schemas of its kind', () => {
