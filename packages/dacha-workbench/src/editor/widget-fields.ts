@@ -12,8 +12,7 @@ import {
 import {
   selectChild,
   selectEntry,
-  type Step,
-  type LocalStep,
+  type FieldStep,
 } from '../project/fields/nested';
 import {
   FieldResolutionError,
@@ -21,7 +20,11 @@ import {
   type FieldSnapshot,
   type Values,
 } from '../project/fields/owner';
-import { findScript, targetKey, type FieldRef } from '../project/fields/target';
+import {
+  findScript,
+  targetKey,
+  type FieldPath,
+} from '../project/fields/target';
 
 /** Snapshot of one field. A string identifies a row by ID. An index is valid only for the rendered list. */
 export interface WidgetField extends ListActions {
@@ -67,11 +70,10 @@ export interface Fields {
 }
 
 export interface FieldTarget {
-  key: string;
-  ref: FieldRef;
-  schemas: Field[][];
-  sections?: Fields['sections'];
-  context?: Values;
+  readonly key: string;
+  readonly path: FieldPath;
+  readonly sections?: Fields['sections'];
+  readonly context?: Values;
 }
 
 /** The form holds its editor only while mounted. Descendants share this reference. */
@@ -83,29 +85,26 @@ interface Origin {
   form: FieldForm;
   schemas: FieldSnapshot['schemas'];
   root: FieldTarget;
-  path: LocalStep[];
+  local: readonly FieldStep[];
 }
 
 const origins = new WeakMap<Fields, Origin>();
 
-/** Only build a full reference for fields used as a window target. */
+/** The Inspector's local steps become the path to the window root. */
 export const getFieldTarget = (fields: Fields): FieldTarget | undefined => {
   const origin = origins.get(fields);
   if (!origin) {
     return;
   }
 
-  const { root, path } = origin;
-  if (!path.length) {
+  const { root, local } = origin;
+  if (!local.length) {
     return root;
   }
 
-  const { owner } = root.ref;
-  const steps = path.map((item) => item.step);
   return {
-    key: targetKey(owner, steps),
-    ref: { owner, steps },
-    schemas: [...root.schemas, ...path.map((item) => item.fields)],
+    key: targetKey(root.path.owner, local),
+    path: { ...root.path, steps: local },
     sections: fields.sections,
     context: fields.context,
   };
@@ -127,11 +126,14 @@ export const openFieldTarget = (
   }
 
   const target = getFieldTarget(fields)!;
-  project.requireFields(target.ref, target.schemas);
+  project.requireFields(target.path);
   return target;
 };
 
-type Edit = (path: LocalStep[], action: (draft: FieldDraft) => void) => void;
+type Edit = (
+  local: readonly FieldStep[],
+  action: (draft: FieldDraft) => void,
+) => void;
 
 export const createFields = (
   source: FieldSnapshot,
@@ -140,25 +142,23 @@ export const createFields = (
   form: FieldForm,
   history?: HistoryContext,
 ): Fields => {
-  const ref = { owner, steps: [] };
   const target = {
     key: targetKey(owner),
-    ref,
-    schemas: [schema.fields ?? []],
+    path: { owner, ownerFields: schema.fields ?? [], steps: [] },
     sections: schema.sections,
   };
 
   return bindFields(
     source,
     target,
-    (path, action) => {
+    (local, action) => {
       const editor = form.current;
       if (!editor || editor.getSnapshot().schemas !== source.schemas) {
         return;
       }
 
       return editor.execute(
-        (draft) => draft.editFields(ref, target.schemas, action, path),
+        (draft) => draft.editFields(target.path, action, local),
         history,
       );
     },
@@ -174,18 +174,18 @@ export const bindFields = (
   form?: FieldForm,
 ): Fields => {
   const { schemas } = source;
-  const { owner, steps } = target.ref;
+  const { path } = target;
 
   const bind = (
     snapshot: FieldSnapshot,
-    widget: WidgetSchema,
+    sections: Fields['sections'],
     context: Values | undefined,
-    path: LocalStep[],
+    local: readonly FieldStep[],
   ): Fields => {
-    const { fields: schema = [], sections } = widget;
-    const parent = path.at(-1)?.step ?? steps.at(-1);
+    const parent = local.at(-1) ?? path.steps.at(-1);
+    const schema = parent?.fields ?? path.ownerFields;
     const overridden = Object.keys(snapshot.overrides ?? {});
-    const edit: Fields['edit'] = (action) => write(path, action);
+    const edit: Fields['edit'] = (action) => write(local, action);
 
     const get = (name: string): WidgetField => {
       const value = read(snapshot.values, name);
@@ -193,35 +193,34 @@ export const bindFields = (
       const bindChild = (
         widget: WidgetSchema,
         key?: ItemKey,
-        script?: { kind?: ScriptFieldKind; context?: Values },
+        options?: { kind?: ScriptFieldKind; context?: Values },
       ): Fields => {
         const entry = selectEntry(value, key, value);
-        const step: Step = { name, key };
+        let script: FieldStep['script'];
 
-        if (script) {
+        if (options) {
           const className = entry.values.name;
           if (typeof className !== 'string') {
             throw new Error('Expected script class name');
           }
 
-          step.script = {
+          script = {
             name: className,
-            kind:
-              script.kind ??
-              findScript(schemas, owner, parent, name, schema)?.kind,
+            kind: options.kind ?? findScript(schemas, path, parent, name)?.kind,
           };
         }
 
-        const { values } = selectChild(entry, step);
-        const fields = widget.fields ?? [];
-        const next = {
-          step,
-          fields,
+        const step: FieldStep = {
+          name,
+          key,
+          script,
+          fields: widget.fields ?? [],
           snapshot: typeof key === 'number' ? value : undefined,
         };
-        return bind({ values }, widget, script?.context ?? context, [
-          ...path,
-          next,
+        const { values } = selectChild(entry, step);
+        return bind({ values }, widget.sections, options?.context ?? context, [
+          ...local,
+          step,
         ]);
       };
 
@@ -252,16 +251,11 @@ export const bindFields = (
     };
 
     if (form) {
-      origins.set(fields, { form, schemas, root: target, path });
+      origins.set(fields, { form, schemas, root: target, local });
     }
 
     return fields;
   };
 
-  return bind(
-    source,
-    { fields: target.schemas.at(-1), sections: target.sections },
-    target.context,
-    [],
-  );
+  return bind(source, target.sections, target.context, []);
 };

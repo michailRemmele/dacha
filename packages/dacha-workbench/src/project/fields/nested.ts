@@ -6,10 +6,14 @@ import { bindDraft, type FieldDraft } from './draft';
 import { requireList, resolveIndex, type ItemKey } from './list';
 import { FieldResolutionError, type Values } from './owner';
 
-export interface Step {
-  name: string;
-  key?: ItemKey;
-  script?: { name: string; kind?: ScriptFieldKind };
+/** Select a child and apply its field rules when editing it. */
+export interface FieldStep {
+  readonly name: string;
+  readonly key?: ItemKey;
+  readonly script?: { readonly name: string; readonly kind?: ScriptFieldKind };
+  readonly fields: Field[];
+  /** Only local positional edits need the list as it appeared at render time. */
+  readonly snapshot?: unknown;
 }
 
 const requireRecord = (value: unknown): Values => {
@@ -40,7 +44,7 @@ export const selectEntry = (
   return { values: requireRecord(items[index]), row: { items, index } };
 };
 
-export const selectChild = (entry: Selection, step: Step): Selection => {
+export const selectChild = (entry: Selection, step: FieldStep): Selection => {
   if (!step.script) {
     return entry;
   }
@@ -55,16 +59,6 @@ export const selectChild = (entry: Selection, step: Step): Selection => {
     script: entry.values,
   };
 };
-
-/**
- * A local descent can address a positional row while its list still matches
- * the rendered snapshot. Only the enclosing reference must survive reordering.
- */
-export interface LocalStep {
-  step: Step;
-  fields: Field[];
-  snapshot?: unknown;
-}
 
 export interface SelectedField {
   name: string;

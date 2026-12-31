@@ -425,22 +425,30 @@ test('the same target keeps focus, selection and scope as its presentation chang
   act(widget.window.close);
 });
 
-test('a saved setter uses the current dependency rules of the open chapter', () => {
+test('saved setters follow the current chapter rules and keep local object rules', () => {
   const widget = setup();
   act(widget.open);
   act(() =>
     widget.window.fields.edit((draft) => {
       draft.set('mode', 'shown');
       draft.set('caption', 'Introduction');
+      draft.set('intro', { mode: 'shown', caption: 'Local' });
     }),
   );
 
-  const hide = widget.window.fields.get('mode').set;
+  const { fields } = widget.window;
+  const intro = fields.get('intro').object({ fields: fields.schema });
+  const hideChapter = fields.get('mode').set;
+  const hideIntro = intro.get('mode').set;
+
+  // Only the chapter switches to deleteOnHide=false.
   widget.select('a', 'name');
-  act(() => hide('hidden'));
+  act(() => hideChapter('hidden'));
+  act(() => hideIntro('hidden'));
 
   expect(widget.window.fields.values).toMatchObject({
     mode: 'hidden',
     caption: 'Introduction',
   });
+  expect(widget.window.fields.values.intro).toEqual({ mode: 'hidden' });
 });

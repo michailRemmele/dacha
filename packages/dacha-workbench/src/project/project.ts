@@ -1,5 +1,4 @@
 import type {
-  Field,
   TemplateDefinition,
   ResolvedActorDefinition,
   GameDefinition,
@@ -11,7 +10,7 @@ import type {
 
 import type { ProjectSchemas } from '../schema/project-schemas';
 import type { FieldOwner, FieldSnapshot } from './fields/owner';
-import { findTarget, resolveTarget, type FieldRef } from './fields/target';
+import { findTarget, resolveTarget, type FieldPath } from './fields/target';
 import type { Published } from './types';
 
 import { Collection } from './collections/collection';
@@ -93,17 +92,17 @@ export class Project {
   }
 
   /** Require a stable path and explain invalid steps to the caller. */
-  requireFields(ref: FieldRef, schemas: Field[][] = []): FieldSnapshot {
-    return resolveTarget(this, ref, schemas).source;
+  requireFields(path: FieldPath): FieldSnapshot {
+    return resolveTarget(this, path).source;
   }
 
   /** Effective fields and local authorship, if the owner and path still exist. */
-  findFields(
-    ref: FieldOwner | FieldRef,
-    schemas: Field[][] = [],
-  ): FieldSnapshot | undefined {
-    const target = 'owner' in ref ? ref : { owner: ref, steps: [] };
-    return findTarget(this, target, schemas)?.source;
+  findFields(target: FieldOwner | FieldPath): FieldSnapshot | undefined {
+    const path =
+      'owner' in target
+        ? target
+        : { owner: target, ownerFields: [], steps: [] };
+    return findTarget(this, path)?.source;
   }
 
   /**

@@ -7,9 +7,8 @@ import { requireUniqueItem } from './list';
 import {
   selectChild,
   selectEntry,
-  type Step,
+  type FieldStep,
   type SelectedField,
-  type LocalStep,
 } from './nested';
 import {
   FieldResolutionError,
@@ -18,13 +17,17 @@ import {
   type FieldSnapshot,
 } from './owner';
 
-/** A logical address, independent of form appearance and storage. */
-export interface FieldRef {
-  owner: FieldOwner;
-  steps: Step[];
+/** Resolve a form root from its owner and retain the field rules at each level. */
+export interface FieldPath {
+  readonly owner: FieldOwner;
+  readonly ownerFields: Field[];
+  readonly steps: readonly FieldStep[];
 }
 
-export const targetKey = (owner: FieldOwner, steps: Step[] = []): string => {
+export const targetKey = (
+  owner: FieldOwner,
+  steps: readonly FieldStep[] = [],
+): string => {
   let root: string[];
   if (owner.kind === 'component') {
     const { context, id } = owner.actor;
@@ -49,11 +52,11 @@ export const targetKey = (owner: FieldOwner, steps: Step[] = []): string => {
 /** Check the owning class even if the form only describes some of its fields. */
 export const findScript = (
   schemas: ProjectSchemas | undefined,
-  owner: FieldOwner,
-  parent: Step | undefined,
+  path: FieldPath,
+  parent: FieldStep | undefined,
   name: string,
-  fields: Field[] = [],
 ): ScriptField | undefined => {
+  const { owner } = path;
   let declaration: { fields?: Field[] } | undefined;
   if (parent) {
     const script = parent.script;
@@ -66,6 +69,7 @@ export const findScript = (
     declaration = schemas?.find(owner.kind, owner.name);
   }
 
+  const fields = parent?.fields ?? path.ownerFields;
   const field =
     declaration?.fields?.find((field) => field.name === name) ??
     fields.find((field) => field.name === name);
@@ -74,7 +78,7 @@ export const findScript = (
 
 const checkStep = (
   schemas: ProjectSchemas,
-  step: Step,
+  step: FieldStep,
   declared?: ScriptField,
 ): void => {
   const { name, key, script } = step;
@@ -110,13 +114,12 @@ interface ResolvedTarget {
   branch: SelectedField[];
 }
 
-/** Resolve a stable reference. The schemas follow the owner and each successive step. */
+/** Check every step to the form root against the current project. */
 export const resolveTarget = (
   project: Project,
-  ref: FieldRef,
-  schemas: Field[][],
+  path: FieldPath,
 ): ResolvedTarget => {
-  const root = resolveFields(project, ref.owner);
+  const root = resolveFields(project, path.owner);
   if (!root) {
     throw new FieldResolutionError('Missing field owner');
   }
@@ -129,14 +132,10 @@ export const resolveTarget = (
     schemas: project.schemas,
   };
   const branch: SelectedField[] = [];
-  for (const [index, step] of ref.steps.entries()) {
-    const declared = findScript(
-      project.schemas,
-      ref.owner,
-      ref.steps[index - 1],
-      step.name,
-      schemas[index],
-    );
+  let parent: FieldStep | undefined;
+
+  for (const step of path.steps) {
+    const declared = findScript(project.schemas, path, parent, step.name);
     checkStep(project.schemas, step, declared);
 
     const entry = selectEntry(read(source.values, step.name), step.key);
@@ -145,8 +144,9 @@ export const resolveTarget = (
     }
 
     const child = selectChild(entry, step);
-    branch.push({ name: step.name, fields: schemas[index + 1] ?? [], child });
+    branch.push({ name: step.name, fields: step.fields, child });
     source = { values: child.values, schemas: project.schemas };
+    parent = step;
   }
 
   return { source, branch };
@@ -155,11 +155,10 @@ export const resolveTarget = (
 /** Missing or ambiguous references expire. Errors in a local edit still reach the caller. */
 export const findTarget = (
   project: Project,
-  ref: FieldRef,
-  schemas: Field[][],
+  path: FieldPath,
 ): ResolvedTarget | undefined => {
   try {
-    return resolveTarget(project, ref, schemas);
+    return resolveTarget(project, path);
   } catch (error) {
     if (!(error instanceof FieldResolutionError)) {
       throw error;
@@ -169,13 +168,13 @@ export const findTarget = (
 
 export const selectBranch = (
   target: ResolvedTarget,
-  path: LocalStep[],
+  local: readonly FieldStep[],
 ): SelectedField[] => {
   let { values } = target.source;
-  for (const { step, fields, snapshot } of path) {
-    const entry = selectEntry(read(values, step.name), step.key, snapshot);
+  for (const step of local) {
+    const entry = selectEntry(read(values, step.name), step.key, step.snapshot);
     const child = selectChild(entry, step);
-    target.branch.push({ name: step.name, fields, child });
+    target.branch.push({ name: step.name, fields: step.fields, child });
     values = child.values;
   }
   return target.branch;

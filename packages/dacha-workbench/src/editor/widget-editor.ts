@@ -29,7 +29,7 @@ export class WidgetEditor {
     if (
       this.target &&
       project.schemas === this.schemas &&
-      project.findFields(this.target.ref, this.target.schemas)
+      project.findFields(this.target.path)
     ) {
       return this.history;
     }
@@ -44,12 +44,12 @@ export class WidgetEditor {
       return;
     }
 
-    const source = project.findFields(target.ref, target.schemas);
+    const source = project.findFields(target.path);
     if (!source) {
       return;
     }
 
-    return bindFields(source, target, (path, action) => {
+    return bindFields(source, target, (local, action) => {
       // A retained handler belongs to this opening, but its form may have changed.
       const current = this.target;
       if (!current || this.editor.getSnapshot().schemas !== this.schemas) {
@@ -57,7 +57,7 @@ export class WidgetEditor {
       }
 
       return this.editor.execute(
-        (draft) => draft.editFields(current.ref, current.schemas, action, path),
+        (draft) => draft.editFields(current.path, action, local),
         this.history,
       );
     });

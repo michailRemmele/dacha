@@ -171,15 +171,15 @@ test('a root target keeps its schema and uses only the new executor', () => {
   const fields = new WidgetEditor(editor, system).getFields(project)!;
   inspector.current = undefined;
   fields.get('type').set('circle');
-  expect(editor.getSnapshot().findFields(system.ref)?.values.radius).toBe(5);
+  expect(editor.getSnapshot().findFields(system.path)?.values.radius).toBe(5);
   expect(fields.values.type).toBe('box');
 
   editor.execute((draft) => draft.systems.remove('game'));
   const action = jest.fn();
   fields.edit(action);
   expect(action).not.toHaveBeenCalled();
-  expect(editor.getSnapshot().findFields(system.ref)).toBeUndefined();
-  expect(editor.getSnapshot().findFields(setting.ref)).toBeDefined();
+  expect(editor.getSnapshot().findFields(system.path)).toBeUndefined();
+  expect(editor.getSnapshot().findFields(setting.path)).toBeDefined();
 });
 
 test('keys distinguish paths with the same row ID and ignore form details', () => {
