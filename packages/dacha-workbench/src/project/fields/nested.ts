@@ -6,7 +6,7 @@ import { bindDraft, type FieldDraft } from './draft';
 import { requireList, resolveIndex, type ItemKey } from './list';
 import { FieldResolutionError, type Values } from './owner';
 
-/** Select a child and apply its field rules when editing it. */
+/** Describe one transition to an object, list row or script and the fields of the result. */
 export interface FieldStep {
   readonly name: string;
   readonly key?: ItemKey;
@@ -24,6 +24,10 @@ const requireRecord = (value: unknown): Values => {
   return value as Values;
 };
 
+/**
+ * Hold the values selected at one step. During an edit the enclosing row
+ * and script let us rebuild the parent value without losing its other data.
+ */
 export interface SelectedField {
   step: FieldStep;
   values: Values;
@@ -31,6 +35,7 @@ export interface SelectedField {
   script?: Values;
 }
 
+/** Select an object or list row before resolving any script options on it. */
 export const selectEntry = (
   value: unknown,
   key: ItemKey | undefined,
@@ -46,6 +51,7 @@ export const selectEntry = (
   return { entry, row: { items, index } };
 };
 
+/** Treat missing script options as an empty form without changing the script. */
 export const readOptions = (entry: Values): Values =>
   requireRecord(entry.options ?? {});
 

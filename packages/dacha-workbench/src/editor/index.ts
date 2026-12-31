@@ -48,7 +48,7 @@ export class Editor {
     return this.widget;
   }
 
-  /** Keep a closing window's commands blocked until its scope unmounts. */
+  /** Release only the matching reservation. Late cleanup cannot close a newer window. */
   releaseWidget(widget: WidgetEditor): void {
     if (this.widget === widget) {
       widget.close();

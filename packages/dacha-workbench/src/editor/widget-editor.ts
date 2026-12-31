@@ -2,7 +2,10 @@ import type { Editor, HistoryContext } from '.';
 import type { Project } from '../project';
 import { bindFields, type Fields, type FieldTarget } from './widget-fields';
 
-/** One opening owns its history and writes until close or loss of the target. */
+/**
+ * Authorize edits and history commands for one opening. Reopening the same
+ * target reuses its history key and creates a fresh set of handlers.
+ */
 export class WidgetEditor {
   private readonly schemas;
   private readonly history: HistoryContext;
@@ -24,6 +27,7 @@ export class WidgetEditor {
     }
   }
 
+  /** Allow a command only while the opening, project schemas and path are still valid. */
   getHistory(): HistoryContext | undefined {
     const project = this.editor.getSnapshot();
     if (
@@ -35,6 +39,10 @@ export class WidgetEditor {
     }
   }
 
+  /**
+   * Read the proposed form for this render without changing saved handlers.
+   * Return undefined if the window can no longer display its original target.
+   */
   getFields(project: Project, target = this.target): Fields | undefined {
     if (
       !target ||

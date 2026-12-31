@@ -46,7 +46,11 @@ export interface WidgetField extends ListActions {
   ): Fields;
 }
 
-/** One widget's published values. Actions resolve the owner again in the current draft. */
+/**
+ * Read values from one render and edit the latest project through this form.
+ * Actions from an editor window expire when that opening closes. Saved actions
+ * use the latest form rules up to the window root and the original rules below it.
+ */
 export interface Fields {
   readonly values: Values;
   readonly schema: Field[];
@@ -65,6 +69,10 @@ export interface Fields {
   revertAll(): void;
 }
 
+/**
+ * Describe the form at the root of an editor window. Two views of the same
+ * path share a history key even when their field rules, sections or context differ.
+ */
 export interface FieldTarget {
   readonly key: string;
   readonly path: FieldPath;
@@ -77,6 +85,10 @@ export interface FieldForm {
   current?: Editor;
 }
 
+/**
+ * Trace an Inspector snapshot back to its form and the schemas it was built
+ * with. Its full path becomes the window root if the user opens these fields.
+ */
 interface Origin {
   readonly form: FieldForm;
   readonly schemas: FieldSnapshot['schemas'];
@@ -100,7 +112,7 @@ export const getFieldTarget = (fields: Fields): FieldTarget | undefined => {
   }
 };
 
-/** Validate a live form before reserving the window. Keep only its description. */
+/** Require a live Inspector form and an unambiguous path before reserving the window. */
 export const openFieldTarget = (
   fields: Fields,
   project: Project,
@@ -119,14 +131,17 @@ export const openFieldTarget = (
   return describeTarget(fields, origin.path);
 };
 
+/** Supply the current root for one edit. Omit history for ordinary Inspector edits. */
 interface FieldWrite {
   readonly editor: Editor;
   readonly path: FieldPath;
   readonly history?: HistoryContext;
 }
 
+/** Resolve the binding when an action runs. An expired form or opening returns undefined. */
 type ResolveWrite = () => FieldWrite | undefined;
 
+/** Bind an Inspector snapshot to its mounted form. Child fields share the form's lifetime. */
 export const createFields = (
   source: FieldSnapshot,
   owner: FieldOwner,
@@ -153,7 +168,11 @@ export const createFields = (
   );
 };
 
-/** Bind a snapshot to its live root. Only Inspector fields can open a widget. */
+/**
+ * Build fields for an Inspector form or an open editor. Each child captures
+ * its local steps and resolves the root again when it writes. Only Inspector
+ * snapshots carry a form that can open another view.
+ */
 export const bindFields = (
   source: FieldSnapshot,
   root: Omit<FieldTarget, 'key'>,

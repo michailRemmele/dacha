@@ -4,11 +4,7 @@ jest.mock('../../../../../../../hooks', () => ({
   useSchemas: (): unknown => mockSchemas,
 }));
 jest.mock('../../..', () => ({
-  Widget: ({
-    fields,
-  }: {
-    fields: import('../../../../../../../../editor/widget-fields').Fields;
-  }): React.ReactElement => (
+  Widget: ({ fields }: { fields: Fields }): React.ReactElement => (
     <div data-testid="options">{JSON.stringify(fields.context)}</div>
   ),
 }));
@@ -76,7 +72,10 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-import { createFields } from '../../../../../../../../editor/widget-fields';
+import {
+  createFields,
+  type Fields,
+} from '../../../../../../../../editor/widget-fields';
 import { ScriptField, type ScriptFieldProps } from '..';
 import { WidgetFieldContext } from '../../../widget-field-context';
 

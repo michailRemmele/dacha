@@ -57,8 +57,9 @@ Releases made before this file existed are recorded in the
 
 - Open a custom editor from Inspector with `EditorWidget`. Use
   `useEditorWidget()` to edit the same fields from different views and
-  close the window. Workbench shares Undo and Redo across views of the
-  same target. Closing a window disables its callbacks, even if you reopen
+  close the window. Only one custom editor can open at a time per project.
+  Workbench shares Undo and Redo across views of the same target.
+  Closing a window disables its callbacks, even if you reopen
   the same target. Saved callbacks use the current form rules up to the editor
   root. Inside the editor, nested fields keep the rules you passed to
   `object`, `item` or `script`. Editing a nested field without changing its

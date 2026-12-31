@@ -25,24 +25,37 @@ import { useProject } from '../../../../hooks/use-project';
 import type { HotkeysScope } from '../../../../providers/hotkeys-provider';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 
+/** Configure a button and the editor it opens for a particular form. */
 export interface EditorWidgetProps {
-  /** Pass fields from the Inspector. Use string IDs for list entries. */
+  /** Pass fields from the Inspector. Each list entry on the path needs a unique string ID. */
   fields: Fields;
   /** Declare the component outside the widget to preserve local state across edits. */
   editor: ComponentType;
+  /** Window title, also used in the default button label. */
   title: string;
+  /** Width in pixels or a CSS width. Defaults to 90%. */
   width?: number | string;
+  /** Height in pixels or a CSS height. Defaults to 90vh. */
   height?: number | string;
+  /**
+   * Render a custom trigger. Its open action follows updates to the same
+   * target and expires when the target changes or EditorWidget unmounts.
+   */
   children?: (actions: { open(): void }) => ReactNode;
 }
 
+/** Keep the command scope and focus destination stable for one opening. */
 interface Opening {
   widget: WidgetEditor;
   trigger: Element | null;
   scope: HotkeysScope;
 }
 
-/** Open an editor for this form. Only one editor can be open in a project. */
+/**
+ * Open an editor for this form. The first successful open reserves the
+ * project's only widget editor immediately. Nested EditorWidget instances render
+ * nothing and skip the custom trigger.
+ */
 export const EditorWidget: FC<EditorWidgetProps> = (props) => {
   const parent = useContext(EditorWidgetContext);
   if (parent) {
@@ -52,6 +65,7 @@ export const EditorWidget: FC<EditorWidgetProps> = (props) => {
   return <Trigger {...props} />;
 };
 
+/** Keep saved open actions bound to the latest committed fields of the same target. */
 const Trigger: FC<EditorWidgetProps> = (props) => {
   const { fields, children, title } = props;
   const { t } = useTranslation(NAMESPACE_EDITOR);
@@ -60,7 +74,8 @@ const Trigger: FC<EditorWidgetProps> = (props) => {
   const target = getFieldTarget(fields);
   const [opening, setOpening] = useState<Opening>();
 
-  // A saved trigger follows edits to its own target until the button disappears.
+  // The button may disappear before React commits the pending opening.
+  // Keep the reservation here so cleanup can still release it.
   const button = useMemo<{ fields?: Fields; widget?: WidgetEditor }>(
     () => ({}),
     [editor, target?.key],
@@ -73,7 +88,6 @@ const Trigger: FC<EditorWidgetProps> = (props) => {
   useLayoutEffect(
     () => (): void => {
       button.fields = undefined;
-      // The trigger can disappear before the first window render.
       if (button.widget) {
         editor.releaseWidget(button.widget);
       }
@@ -128,6 +142,7 @@ interface EditorWindowProps extends EditorWidgetProps {
   onClose(): void;
 }
 
+/** Show only a resolved target and accept its form rules after React commits the render. */
 const EditorWindow: FC<EditorWindowProps> = ({
   target,
   opening,

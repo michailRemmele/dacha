@@ -16,6 +16,7 @@ export type FieldOwner =
   | { kind: 'asset'; id: string; assetKind: string }
   | { kind: 'system' | 'setting'; name: string };
 
+/** Distinguish a missing or invalid field path from an error thrown by an edit. */
 export class FieldResolutionError extends Error {}
 
 export type Values = Readonly<Record<string, unknown>>;

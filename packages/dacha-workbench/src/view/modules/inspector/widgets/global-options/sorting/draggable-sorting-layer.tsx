@@ -2,6 +2,8 @@ import type { FC } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Grip } from '@gravity-ui/icons';
+
+import type { WidgetField } from '../../../../../../editor/widget-fields';
 import { Icon } from '../../../../../components';
 
 import { SortingLayer } from './sorting-layer';
@@ -10,7 +12,7 @@ import * as styles from './sorting.module.css';
 const ACTIVE_ENTITY_OPACITY = 0.5;
 
 export interface SortingLayerProps {
-  list: import('../../../../../../editor/widget-fields').WidgetField;
+  list: WidgetField;
   id: string;
 }
 

@@ -19,13 +19,17 @@ import {
   type Values,
 } from './owner';
 
-/** Resolve a form root from its owner and retain the field rules at each level. */
+/** Describe the path from an owner to a form root, including the field rules at each level. */
 export interface FieldPath {
   readonly owner: FieldOwner;
   readonly ownerFields: Field[];
   readonly steps: readonly FieldStep[];
 }
 
+/**
+ * Identify a history target across views and list reorders. Include the owner,
+ * field names, row IDs and script classes. Form rules can change independently.
+ */
 export const targetKey = (
   owner: FieldOwner,
   steps: readonly FieldStep[] = [],
@@ -189,7 +193,10 @@ export const findTarget = (
   }
 };
 
-/** Resolve local steps outside the error handler for a missing window target. */
+/**
+ * Collect the levels needed to write an edit back to its owner. A missing
+ * or ambiguous root skips the edit. Invalid local steps still throw.
+ */
 export const selectBranch = (
   project: Project,
   root: FieldPath,

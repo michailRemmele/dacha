@@ -17,6 +17,7 @@ export interface ClipboardCommands {
   delete(): void;
 }
 
+/** Route commands to the topmost scope. A closing editor blocks commands until it unmounts. */
 export interface HotkeysScope {
   /** Read once per command. A blocked scope keeps commands out of the windows below it. */
   getTarget(): 'project' | 'blocked' | HistoryContext;
@@ -27,6 +28,7 @@ export const HotkeysScopeContext = createContext<HotkeysScope>({
   getTarget: () => 'project',
 });
 
+/** Register a scope for this subtree. A dialog without a scope blocks commands below it. */
 export const HotkeysScopeProvider: FC<
   PropsWithChildren<{ scope?: HotkeysScope }>
 > = ({ scope, children }) => {
