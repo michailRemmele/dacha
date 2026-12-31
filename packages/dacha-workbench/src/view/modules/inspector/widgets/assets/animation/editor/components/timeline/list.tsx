@@ -4,8 +4,7 @@ import type { FrameConfig } from 'dacha/animation';
 
 import { useAnimationValue } from '../../hooks';
 
-import { arraysEqual } from '../../../../../../../../../utils/arrays-equal';
-import { getIdByPath } from '../../../../../../../../../utils/entity-paths/get-id-by-path';
+import { isInList } from '../../selection';
 import { AnimationEditorContext } from '../../providers';
 
 import { Frame } from './frame';
@@ -23,12 +22,13 @@ export const List: FC<{ framesPath: string[] }> = ({ framesPath }) => {
   const lastSelectedKey = useRef<string | undefined>(undefined);
   const lastSelectedKeys = useRef<string[]>([]);
 
-  const selectedIds = selectedPaths
-    .filter((path) => path.at(-2) === 'frames')
-    .map(getIdByPath);
-  const cutIds = commands.cutPaths
-    .filter((path) => arraysEqual(path.slice(0, -1), framesPath))
-    .map(getIdByPath);
+  const frameIds = (paths: string[][]): string[] =>
+    paths
+      .filter((path) => isInList(path, framesPath))
+      .map((path) => path.at(-1)!.slice(3));
+
+  const selectedIds = frameIds(selectedPaths);
+  const cutIds = frameIds(commands.cutPaths);
 
   const frames = useAnimationValue(framesPath) as FrameConfig[] | undefined;
 
@@ -110,7 +110,7 @@ export const List: FC<{ framesPath: string[] }> = ({ framesPath }) => {
             title={String(index)}
             onSelect={handleSelect}
             isSelected={selectedIds.includes(id)}
-            isCut={cutIds?.includes(id)}
+            isCut={cutIds.includes(id)}
           />
         </li>
       ))}

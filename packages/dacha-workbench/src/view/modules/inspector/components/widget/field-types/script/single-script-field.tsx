@@ -1,8 +1,6 @@
 import { useMemo, useCallback, type FC } from 'react';
 import type { ScriptFieldKind } from 'dacha';
 
-import type { WidgetField } from '../../../../../../../project/fields';
-
 import { useSchemas } from '../../../../../../hooks';
 import { buildInitialState } from '../../../../../../../schema/initial-state';
 import { cx } from '../../../../../../../utils/cx';
@@ -22,20 +20,16 @@ interface SingleScriptFieldProps {
   'aria-describedby'?: string;
   value?: SingleEntry | null;
   onCommit: (value: SingleEntry | null) => void;
-  field: WidgetField;
   kind: ScriptFieldKind;
   label: string;
-  context?: Record<string, unknown>;
 }
 
 export const SingleScriptField: FC<SingleScriptFieldProps> = ({
   'aria-describedby': describedBy,
   value,
   onCommit,
-  field,
   kind,
   label,
-  context,
 }) => {
   const schemas = useSchemas(kind);
 
@@ -79,9 +73,7 @@ export const SingleScriptField: FC<SingleScriptFieldProps> = ({
           value={value?.name ?? null}
         />
       </WidgetFieldRow>
-      {value ? (
-        <ScriptOptions field={field} schema={schema} context={context} />
-      ) : null}
+      {value ? <ScriptOptions kind={kind} schema={schema} /> : null}
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import { FC, ReactElement } from 'react';
 import { TrashBin } from '@gravity-ui/icons';
 
-import type { WidgetField } from '../../../../../../project/fields';
+import type { WidgetField } from '../../../../../../editor/widget-fields';
 import { Icon, IconButton } from '../../../../../components';
 
 import { Field } from '../../../components/field';

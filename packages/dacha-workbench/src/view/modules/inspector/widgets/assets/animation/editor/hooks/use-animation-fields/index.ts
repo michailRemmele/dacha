@@ -1,6 +1,6 @@
 import { useContext } from 'react';
+import type { Fields } from 'dacha-workbench';
 
-import type { Fields } from '../../../../../../../../../project/fields';
 import { AnimationEditorContext } from '../../providers';
 
 /** Bind the inspector to the fields of the animation item at this path. */

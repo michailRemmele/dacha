@@ -8,6 +8,13 @@ import { cx } from '../../../../../utils/cx';
 
 import * as styles from './vector-input.module.css';
 
+/**
+ * Edit X and Y with two {@link NumberInput} controls. When `value` is absent,
+ * the first edit takes the other coordinate from `initialValue` or uses zero.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const VectorInput: FC<VectorInputProps> = ({
   value,
   'aria-describedby': describedBy,
@@ -55,6 +62,12 @@ export const VectorInput: FC<VectorInputProps> = ({
   );
 };
 
+/**
+ * Show a {@link VectorInput} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const LabelledVectorInput: FC<
   VectorInputProps & Omit<LabelledProps, 'children'>
 > = ({ label, ...props }) => (

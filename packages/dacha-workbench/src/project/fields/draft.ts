@@ -12,13 +12,20 @@ import {
   type Values,
 } from './owner';
 
-/** Only valid inside edit. Reads include earlier changes and their dependencies. */
+/**
+ * Read and change fields inside {@link Fields.edit}. All writes in the callback
+ * share one Undo step. The draft expires when the callback returns.
+ *
+ * @category Fields & Project
+ */
 export interface FieldDraft {
+  /** Read the effective value, including earlier changes and their dependencies. */
   get(name: string): unknown;
   /** Applies dependent changes immediately. Use null to clear a single script. */
   set(name: string, value: unknown): void;
   /** Restore inheritance for this field alone, even when its value matches the base. */
   revert(name: string): void;
+  /** Remove all local overrides on this form without applying dependencies. */
   revertAll(): void;
 }
 
@@ -66,6 +73,7 @@ export const createFieldDraft = (
   });
 };
 
+/** Apply the same dependency rules to owner fields and nested values during an edit. */
 export const bindDraft = (
   guard: Draft['guard'],
   schema: Field[],

@@ -3,7 +3,7 @@ import { useTranslation, I18nextProvider } from 'react-i18next';
 
 import type { WidgetSchema } from '../../../../../types/widget-schema';
 import type { FieldOwner } from '../../../../../project/fields/owner';
-import type { Fields } from '../../../../../project/fields';
+import type { Fields } from '../../../../../editor/widget-fields';
 import { useFields } from '../../hooks/use-fields';
 import { Widget } from '../widget';
 

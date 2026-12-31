@@ -35,6 +35,13 @@ export default tseslint.config(
     },
   },
   {
+    files: ['packages/*/typedoc-plugin.mjs'],
+    rules: {
+      // These plugins use JavaScript with JSDoc types.
+      '@typescript-eslint/explicit-function-return-type': 'off',
+    },
+  },
+  {
     files: ['packages/dacha-workbench/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-empty-function': 0,
@@ -58,7 +65,6 @@ export default tseslint.config(
       'packages/dacha/docs',
       'packages/dacha/jest.config.js',
       'packages/dacha/jest',
-      'packages/dacha/typedoc-plugin.mjs',
       'packages/dacha-workbench/build',
       'packages/dacha-workbench/build-app',
       'packages/dacha-workbench/esm',

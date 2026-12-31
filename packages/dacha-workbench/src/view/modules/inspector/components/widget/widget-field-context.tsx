@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { Fields, WidgetField } from '../../../../../project/fields';
+import type { Fields, WidgetField } from '../../../../../editor/widget-fields';
 import { bindList, type ListActions } from '../../../../../project/fields/list';
 
 interface WidgetFieldContextType {

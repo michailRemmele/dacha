@@ -119,7 +119,6 @@ export const ReferenceListField: FC<ReferenceListFieldProps> = ({
           onMove={list.move}
           sortable={sortable}
           resetKey={name}
-          handleTestId="reference-entry-handle"
         />
       </div>
       <Select

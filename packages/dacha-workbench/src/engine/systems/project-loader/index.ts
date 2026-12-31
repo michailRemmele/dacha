@@ -4,7 +4,8 @@ import * as Events from 'dacha/events';
 
 import { widgetRegistry } from '../../../hocs/widget-registry';
 import type { Editor } from '../../../editor';
-import type { WorkbenchConfig, Extension } from '../../../types/global';
+import type { Extension } from '../../../types/extension';
+import type { WorkbenchConfig } from '../../../types/global';
 import { globalOptionsSchema } from '../../../view/modules/inspector/widgets';
 import { reconcileConfig } from '../../../schema';
 import { collectSchemas } from '../../../schema/collect-schemas';
@@ -96,7 +97,7 @@ export class ProjectLoader extends WorldSystem {
     this.applyExtension(window.extension?.default ?? {});
   }
 
-  private applyExtension(extension: Extension): void {
+  private applyExtension(extension: Partial<Extension>): void {
     const { events = [], locales = {}, modules = [] } = extension;
 
     const schemas = collectSchemas(modules);
@@ -105,7 +106,8 @@ export class ProjectLoader extends WorldSystem {
     this.world.data.extension = {
       events: [...events, ...Object.values(Events)],
       locales,
-    };
+      modules,
+    } satisfies Extension;
 
     const rendererApi = this.world.systemApi.get(RendererAPI);
     rendererApi.reloadShaders(schemas.shaders.map((entry) => entry.class));

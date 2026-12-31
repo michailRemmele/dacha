@@ -1,25 +1,24 @@
-import { useMemo, useContext, FC } from 'react';
+import { useMemo, useContext, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   GroupStateConfig,
   StateConfig,
   SubstateConfig,
 } from 'dacha/animation';
-
-import { useAnimationFields, useAnimationValue } from '../../../hooks';
-
-import * as styles from '../inspector.module.css';
 import {
   Field,
   LabelledTextInput,
   LabelledCheckbox,
   LabelledSelect,
-} from '../../../../../../../components';
+} from 'dacha-workbench';
+
+import { useAnimationFields } from '../../../hooks';
 import { AnimationEditorContext } from '../../../providers';
 import { PICK_MODE, STATE_TYPE } from '../../../const';
 
 import { types } from './types';
 import { pickModes } from './pick-modes';
+import * as styles from '../inspector.module.css';
 
 export const StateInspector: FC = () => {
   const { t } = useTranslation();
@@ -30,15 +29,15 @@ export const StateInspector: FC = () => {
 
   const statePath = inspectedEntity?.path as string[];
   const fields = useAnimationFields(statePath);
-  const state = useAnimationValue(statePath) as StateConfig;
+  const state = fields.values as Pick<StateConfig, 'id' | 'type'>;
 
   const typeOptions = useMemo(
     () => types.map(({ value, title }) => ({ value, title: t(title) })),
-    [],
+    [t],
   );
   const pickModeOptions = useMemo(
     () => pickModes.map(({ value, title }) => ({ value, title: t(title) })),
-    [],
+    [t],
   );
 
   const handleTypeChange = (type: unknown): void => {

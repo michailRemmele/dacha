@@ -1,8 +1,16 @@
 import { getSchema, Collider, TemplateResolver } from 'dacha';
 
-import type { Fields } from '../../project/fields';
+import {
+  createFields,
+  openFieldTarget,
+  type Fields,
+  type FieldForm,
+} from '../widget-fields';
 import type { FieldDraft } from '../../project/fields/draft';
+import type { FieldOwner } from '../../project/fields/owner';
+import { createTestEditor } from './create-test-editor';
 import { bind, context, setup } from './field-fixture';
+import { instance, plain } from './hierarchy-fixture';
 
 const collider = getSchema(Collider)!.fields;
 
@@ -134,4 +142,99 @@ test('revert reads the latest base and undo preserves the previous override', ()
   expect(bind(editor, 'Health').values.points).toBe(70);
   editor.undo();
   expect(bind(editor, 'Health').values.points).toBe(40);
+});
+
+test('an open root keeps its schema when the Inspector binding expires', () => {
+  const editor = createTestEditor({
+    systems: [{ name: 'game', options: { type: 'box' } }],
+    globalOptions: [{ name: 'game', options: {} }],
+    assets: [{ id: 'game', name: 'Game', kind: 'dialogue', data: {} }],
+  });
+  const project = editor.getSnapshot();
+  const inspector: FieldForm = { current: editor };
+  const bindOwner = (owner: FieldOwner): Fields => {
+    const source = project.findFields(owner)!;
+    return createFields(source, owner, { fields: collider }, inspector);
+  };
+
+  const system = { kind: 'system', name: 'game' } as const;
+  const setting = { kind: 'setting', name: 'game' } as const;
+  const asset = { kind: 'asset', assetKind: 'dialogue', id: 'game' } as const;
+  const key = (owner: FieldOwner): string =>
+    openFieldTarget(bindOwner(owner), project).key;
+
+  expect(new Set([key(system), key(setting), key(asset)]).size).toBe(3);
+  expect(key({ id: 'game', kind: 'asset', assetKind: 'dialogue' })).toBe(
+    key(asset),
+  );
+
+  const source = bindOwner(system);
+  const widget = editor.openWidget(source)!;
+  const fields = widget.getFields(project)!;
+  expect(() => openFieldTarget(fields, project)).toThrow(/current Inspector/);
+
+  inspector.current = undefined;
+  source.get('type').set('circle');
+  expect(editor.getSnapshot()).toBe(project);
+
+  fields.get('type').set('circle');
+  expect(editor.getSnapshot().findFields(system)?.values.radius).toBe(5);
+  expect(fields.values.type).toBe('box');
+
+  editor.execute((draft) => draft.systems.remove('game'));
+  const action = jest.fn();
+  fields.edit(action);
+  expect(action).not.toHaveBeenCalled();
+  expect(editor.getSnapshot().findFields(system)).toBeUndefined();
+  expect(editor.getSnapshot().findFields(setting)).toBeDefined();
+});
+
+test('keys distinguish paths with the same row ID and ignore form details', () => {
+  const editor = setup();
+  const section = { rows: [{ id: 'same' }] };
+  bind(editor, 'Health').edit((draft) => {
+    draft.set('intro', section);
+    draft.set('outro', section);
+    draft.set('a.b', { c: {} });
+    draft.set('a', { 'b.c': {} });
+  });
+
+  const fields = bind(editor, 'Health');
+  const key = (form: Fields): string =>
+    openFieldTarget(form, editor.getSnapshot()).key;
+  const intro = fields.get('intro').object().get('rows');
+  const outro = fields.get('outro').object().get('rows');
+  const table = intro.item('same', {
+    view: () => null,
+    sections: { text: { defaultOpen: true } },
+    fields: [{ type: 'string', name: 'line' }],
+  });
+
+  expect(key(intro.item('same'))).toBe(key(table));
+  expect(key(outro.item('same'))).not.toBe(key(table));
+  expect(key(fields.get('a.b').object().get('c').object())).not.toBe(
+    key(fields.get('a').object().get('b.c').object()),
+  );
+  expect(() => key({ ...fields })).toThrow(/Workbench/);
+});
+
+test('keys include the full ID of each template child', () => {
+  const child = {
+    id: 'child',
+    name: 'Child',
+    children: [],
+    components: [{ name: 'Health', config: {} }],
+  };
+  const editor = createTestEditor({
+    templates: [plain('torch', [child])],
+    scenes: [
+      { id: 's', name: 'Scene', actors: [instance('a'), instance('b')] },
+    ],
+  });
+  const key = (id: string): string => {
+    const fields = bind(editor, 'Health', [], { context, id });
+    return openFieldTarget(fields, editor.getSnapshot()).key;
+  };
+
+  expect(key('a/child')).not.toBe(key('b/child'));
 });

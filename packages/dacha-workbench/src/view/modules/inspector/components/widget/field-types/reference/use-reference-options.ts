@@ -7,7 +7,7 @@ import type { SelectOption } from '../../../../../../../types/inputs';
 import type { ActorContext } from '../../../../../../../project';
 
 export interface ReferenceOptions {
-  options: SelectOption[];
+  options: SelectOption<string>[];
   /** `false` when the field has nothing to offer here */
   available: boolean;
 }
@@ -20,7 +20,7 @@ const toOption = ({
 }: {
   id: string;
   name: string;
-}): SelectOption => ({
+}): SelectOption<string> => ({
   title: name,
   value: id,
 });
@@ -28,8 +28,8 @@ const toOption = ({
 const collectActors = (
   actors: Published<ResolvedActorDefinition[]>,
   parentTitle: string | undefined,
-  options: SelectOption[],
-): SelectOption[] => {
+  options: SelectOption<string>[],
+): SelectOption<string>[] => {
   actors.forEach((actor) => {
     const title = parentTitle
       ? `${parentTitle}${ACTOR_PATH_SEPARATOR}${actor.name}`

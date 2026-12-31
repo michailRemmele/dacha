@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import {
   KeyboardSensor,
   PointerSensor,
@@ -10,6 +10,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 
 import { arraysEqual } from '../../../../../utils/arrays-equal';
 import { useBlockUndoRedo } from '../../../../hooks/use-block-undo-redo';
+import { EditorWidgetContext } from '../../../../hooks/use-editor-widget';
 
 interface ListDrag {
   activeIndex: number;
@@ -24,10 +25,27 @@ export const useListDrag = (
   keys: string[],
   onMove?: (from: number, to: number) => void,
 ): ListDrag => {
+  const editor = useContext(EditorWidgetContext);
   const [drag, setDrag] = useState<{ keys: string[]; index: number }>();
+
+  const handleEscape = useCallback((event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+    }
+  }, []);
+
+  // Let dnd-kit cancel the drag on document before Escape reaches the dialog
+  // on window. Register first because the sensor can trigger cleanup mid-event.
+  const onActivation = (): void => {
+    if (editor) {
+      document.addEventListener('keydown', handleEscape);
+    }
+  };
+
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, { onActivation }),
     useSensor(KeyboardSensor, {
+      onActivation,
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
@@ -37,6 +55,12 @@ export const useListDrag = (
   }
 
   useBlockUndoRedo(drag !== undefined);
+
+  useEffect(() => {
+    if (drag) {
+      return (): void => document.removeEventListener('keydown', handleEscape);
+    }
+  }, [drag, handleEscape]);
 
   return {
     activeIndex: drag?.index ?? -1,

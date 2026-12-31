@@ -1,35 +1,53 @@
 import isEqual from 'lodash.isequal';
 
+import { FieldResolutionError } from './owner';
+
+/** @inline */
 export type ItemKey = string | number;
 
 export function requireList(value: unknown): unknown[] {
   if (!Array.isArray(value)) {
-    throw new Error('Expected list');
+    throw new FieldResolutionError('Expected list');
   }
   return value;
 }
 
+const itemId = (item: unknown): string | undefined =>
+  (item as { id?: string })?.id;
+
+/** Local edits may use the first match. A stable reference must identify one row. */
+export const requireUniqueItem = (items: unknown[], index: number): void => {
+  const id = itemId(items[index]);
+  if (items.some((item, i) => i > index && itemId(item) === id)) {
+    throw new FieldResolutionError(
+      'Duplicate list item ID ' +
+        id +
+        '. Use a unique string ID or open the parent.',
+    );
+  }
+};
+
 /** A resolver may clone an unchanged array when a sibling field changes. */
-export function resolveIndex(
+export const resolveIndex = (
   items: unknown[],
   key: ItemKey,
   snapshot: unknown,
-): number {
+): number => {
   let index: number;
   if (typeof key === 'number') {
     if (!isEqual(items, snapshot)) {
-      throw new Error('Stale list index');
+      throw new FieldResolutionError('Stale list index');
     }
     index = key;
   } else {
-    index = items.findIndex((item) => (item as { id?: string })?.id === key);
+    index = items.findIndex((item) => itemId(item) === key);
   }
 
   if (!Number.isInteger(index) || index < 0 || index >= items.length) {
-    throw new Error('Missing list item ' + key);
+    throw new FieldResolutionError('Missing list item ' + key);
   }
   return index;
-}
+};
 
 export interface ListActions {
   /** Append to the current list. An absent list starts empty. */

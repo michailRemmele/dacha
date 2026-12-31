@@ -4,6 +4,7 @@
 
     "module": "esnext",
     "moduleResolution": "bundler",
+    "paths": { "dacha-workbench": ["./src/index.ts"] },
 
     "strict": true,
 

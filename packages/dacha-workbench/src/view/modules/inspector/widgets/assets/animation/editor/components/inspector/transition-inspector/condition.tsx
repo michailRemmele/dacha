@@ -1,15 +1,15 @@
-import { FC } from 'react';
+import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ComparatorConditionArg } from 'dacha/animation';
-
 import {
   Field,
   LabelledTextInput,
   LabelledSelect,
   Section,
-} from '../../../../../../../components';
-import { useExtension } from '../../../../../../../../../hooks';
-import type { WidgetField } from '../../../../../../../../../../project/fields';
+  useExtension,
+  type WidgetField,
+} from 'dacha-workbench';
+
 import { COMPARATOR_VALUE, CONDITION_TYPE } from '../../../const';
 
 import { conditionTypes } from './condition-types';
@@ -34,6 +34,7 @@ export const Condition: FC<ConditionProps> = ({ conditions, id, order }) => {
   const fields = conditions.item(id);
   const props = fields.get('props').object();
   const type = fields.get('type').value;
+
   const handleTypeChange = (next: unknown): void =>
     fields.edit((draft) => {
       draft.set('type', next);
@@ -49,14 +50,16 @@ export const Condition: FC<ConditionProps> = ({ conditions, id, order }) => {
       );
     });
 
-  function renderArgument(name: 'arg1' | 'arg2'): React.ReactElement {
+  const renderArgument = (name: 'arg1' | 'arg2'): React.ReactElement => {
     const arg = props.get(name).object();
     const kind = arg.values.type as ArgType;
+
     const change = (value: unknown): void =>
       arg.edit((draft) => {
         draft.set('type', value);
         draft.set('value', COMPARATOR_INITIAL_VALUES_MAP[value as ArgType]);
       });
+
     return (
       <>
         <Field
@@ -78,7 +81,8 @@ export const Condition: FC<ConditionProps> = ({ conditions, id, order }) => {
         />
       </>
     );
-  }
+  };
+
   return (
     <Section
       title={t('assets.animation.editor.condition.title', {

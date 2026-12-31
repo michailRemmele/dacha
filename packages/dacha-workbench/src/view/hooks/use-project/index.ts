@@ -30,7 +30,27 @@ export function useProject<T>(
   return useSyncExternalStore(editor.subscribe, snapshot);
 }
 
-/** Select from the same published revision that supplies the widget fields. */
+/**
+ * Select read-only project data in a widget or editor. Workbench runs
+ * the selector on each new snapshot and compares results with `Object.is`.
+ * Select the smallest value you need. Use {@link Fields} for edits.
+ *
+ * @example
+ * ```tsx
+ * import React from 'react';
+ * import { useProject } from 'dacha-workbench';
+ *
+ * const StartScene = () => {
+ *   const name = useProject((project) => {
+ *     const id = project.startSceneId;
+ *     return id === null ? undefined : project.scenes.find(id)?.name;
+ *   });
+ *   return <span>{name ?? 'No start scene'}</span>;
+ * };
+ * ```
+ *
+ * @category Fields & Project
+ */
 export function useWidgetProject<T>(select: (project: WidgetProject) => T): T {
   return useProject((project) => select(widgetProject(project)));
 }

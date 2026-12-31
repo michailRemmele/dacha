@@ -1,4 +1,6 @@
 export { useExtension } from './use-extension';
+export { useEditorCommands, type EditorCommands } from './use-editor-commands';
+export { useEditorWidget } from './use-editor-widget';
 export { useEditor } from './use-editor';
 export { useBlockUndoRedo } from './use-block-undo-redo';
 export { useClipboardCommands } from './use-clipboard-commands';

@@ -24,7 +24,7 @@ import '@testing-library/jest-dom';
 import type { Field } from 'dacha';
 
 import { Widget } from '..';
-import { createFields } from '../../../../../../project/fields';
+import { createFields } from '../../../../../../editor/widget-fields';
 import type { WidgetSchema } from '../../../../../../types/widget-schema';
 
 function bind(schema: WidgetSchema): ReturnType<typeof createFields> {
@@ -32,7 +32,7 @@ function bind(schema: WidgetSchema): ReturnType<typeof createFields> {
     { values: {} },
     { kind: 'system', name: 'Test' },
     schema,
-    jest.fn(),
+    {},
   );
 }
 

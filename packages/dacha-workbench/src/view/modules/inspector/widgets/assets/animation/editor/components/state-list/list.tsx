@@ -1,18 +1,21 @@
-import { useCallback, useContext, useMemo, FC } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type FC,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StateConfig } from 'dacha/animation';
+import { Tree } from 'dacha-workbench';
 
 import { editEntries } from '../../entries';
-import { filterNestedPaths } from '../../../../../../../../../utils/filter-nested-paths';
-import { arraysEqual } from '../../../../../../../../../utils/arrays-equal';
+import { pathKey } from '../../selection';
 import { AnimationEditorContext } from '../../providers';
-import { Tree, useTreeKeys } from '../../../../../../../../components';
-import { cx } from '../../../../../../../../../utils/cx';
-
-import { parseStates, getSelectedPaths, getStateKey } from './utils';
+import { parseStates, getSelectedPaths } from './utils';
 
 import * as editorStyles from '../../editor.module.css';
-import * as styles from './state-list.module.css';
 
 export const List: FC = () => {
   const { t } = useTranslation();
@@ -52,50 +55,50 @@ export const List: FC = () => {
     }
   }, [inspectedEntity, inspectEntity, selectEntities]);
 
-  const selectedPath = substatePath ?? statePath;
-  const selectedKey = selectedPath ? getStateKey(selectedPath) : undefined;
-  const inspectedKey = inspectedEntity?.path
-    ? getStateKey(inspectedEntity?.path)
-    : undefined;
-  const isInactive = selectedKey !== inspectedKey;
+  const active = substatePath ?? statePath;
+  const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
 
-  const { expandedKeys, setExpandedKeys } = useTreeKeys(treeData, selectedKey);
+  // Two consecutive frames can share the same active substate.
+  useEffect(() => {
+    if (substatePath && statePath) {
+      const group = pathKey(statePath);
+      setExpandedKeys((keys) =>
+        keys.includes(group) ? keys : [...keys, group],
+      );
+    }
+  }, [substatePath, statePath]);
+
+  const inactive =
+    inspectedEntity?.type === 'frame' || inspectedEntity?.type === 'transition';
 
   return (
     <Tree
-      className={cx(
-        editorStyles.tree,
-        styles.tree,
-        isInactive && styles.treeInactive,
-      )}
+      className={inactive ? editorStyles.inactiveTree : undefined}
       treeData={treeData}
-      itemKey={getStateKey}
-      cutKeys={commands.cutPaths.map(getStateKey)}
-      selection={getSelectedPaths(selectedPaths, inspectedEntity)}
+      itemKey={pathKey}
+      activeKey={active && pathKey(active)}
       expandedKeys={expandedKeys}
       onExpand={setExpandedKeys}
+      cutKeys={commands.cutPaths.map(pathKey)}
+      selection={getSelectedPaths(selectedPaths, inspectedEntity)}
       onInspect={inspectEntity}
       onSelect={selectEntities}
       onClickOutside={handleClickOutside}
       draggable
       onDrop={(paths, target) => {
-        if (target.at(-2) !== 'states') {
-          return;
-        }
-
-        const destination = target.concat('substates');
-        const roots = filterNestedPaths(paths);
         if (
-          roots.some(
-            (path) =>
-              arraysEqual(path, target) ||
-              arraysEqual(path.slice(0, -1), destination),
+          target.at(-2) !== 'states' ||
+          paths.some(
+            (path) => path.at(-2) !== 'substates' || path[1] === target[1],
           )
         ) {
           return;
         }
 
-        editEntries(fields, roots, { kind: 'move', destination });
+        editEntries(fields, paths, {
+          kind: 'move',
+          destination: target.concat('substates'),
+        });
       }}
     />
   );

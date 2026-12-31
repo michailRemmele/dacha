@@ -309,6 +309,10 @@ test('reconcile addresses scripts without IDs by position and publishes only the
     systems: {},
     globalOptions: {},
   };
+  editor.execute((draft) => draft.scenes.rename('one', 'First'));
+  editor.execute((draft) => draft.scenes.rename('one', 'Second'));
+  editor.undo();
+
   const published = jest.fn(() => editor.getSnapshot());
   const dirty = jest.fn();
   editor.subscribe(published);
@@ -329,6 +333,8 @@ test('reconcile addresses scripts without IDs by position and publishes only the
   expect(published).toHaveReturnedWith(result);
   expect(result.schemas).toBe(projectSchemas);
   expect(dirty).toHaveBeenCalledTimes(1);
+  editor.redo();
+  expect(editor.getSnapshot()).toBe(result);
   editor.undo();
   expect(editor.getSnapshot()).toBe(result);
 });

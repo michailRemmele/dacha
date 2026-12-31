@@ -1,5 +1,6 @@
 import {
   ReferenceWalker,
+  type SchemaKind,
   type TemplateDefinition,
   type ComponentConstructor,
   type SystemConstructor,
@@ -14,9 +15,13 @@ import { HierarchyResolver } from '../project/actors/hierarchy';
 import type { Published } from '../project/types';
 import type { WidgetSchema } from '../types/widget-schema';
 
+/** @inline */
 export interface SchemaEntry<T = unknown> {
+  /** Registered class name. */
   name: string;
+  /** Form definition for the class. */
   schema: WidgetSchema;
+  /** Translation namespace for this entry. */
   namespace: string;
   /** The decorated class. */
   class: T;
@@ -30,6 +35,16 @@ export interface CollectedSchemas {
   shaders: SchemaEntry<ShaderConstructor>[];
   filterEffects: SchemaEntry<FilterEffectConstructor>[];
 }
+
+/** The group of {@link CollectedSchemas} that holds each schema kind. */
+export const SCHEMA_GROUPS: Record<SchemaKind, keyof CollectedSchemas> = {
+  component: 'components',
+  system: 'systems',
+  asset: 'assets',
+  behavior: 'behaviors',
+  shader: 'shaders',
+  filterEffect: 'filterEffects',
+};
 
 const emptyTemplates: TemplateDefinition[] = [];
 
@@ -56,6 +71,12 @@ export class ProjectSchemas {
         group.map((entry) => entry.class),
       ),
     );
+  }
+
+  find(kind: SchemaKind, name: string): WidgetSchema | undefined {
+    return this.entries[SCHEMA_GROUPS[kind]].find(
+      (entry) => entry.name === name,
+    )?.schema;
   }
 
   getResolver(

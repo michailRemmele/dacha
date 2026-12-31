@@ -1,74 +1,73 @@
-jest.mock('antd', () => ({
-  Select: (props: {
-    options: { value: string; label: string; disabled?: boolean }[];
-    value?: string;
-    disabled?: boolean;
-    placeholder?: string;
-    onChange: (value: string) => void;
-    labelRender?: () => React.ReactNode;
-  }): React.ReactElement => (
-    <div>
-      <span data-testid="label">
-        {props.labelRender
-          ? props.labelRender()
-          : (props.options.find((option) => option.value === props.value)
-              ?.label ?? props.placeholder)}
-      </span>
-      <select
-        aria-label="reference"
-        disabled={props.disabled}
-        value={props.value ?? ''}
-        onChange={(event): void => props.onChange(event.target.value)}
-      >
-        {props.options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            disabled={option.disabled}
-          >
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  ),
-}));
-
-import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { createInstance } from 'i18next';
+import { initReactI18next } from 'react-i18next';
 
+import en from '../../../../../locales/en.json';
 import { ReferenceSelect } from '..';
+
+beforeAll(async () => {
+  // The select schedules closing the popup using MessageChannel.
+  Object.assign(global, {
+    MessageChannel: class {
+      port1 = { onmessage: (): void => {} };
+      port2 = {
+        postMessage: (): void => {
+          setTimeout(this.port1.onmessage, 0);
+        },
+      };
+    },
+  });
+
+  await createInstance()
+    .use(initReactI18next)
+    .init({
+      lng: 'en',
+      resources: { en: { translation: en } },
+    });
+});
 
 const options = [
   { title: 'Door', value: 'door' },
-  { title: 'Lever', value: 'lever' },
+  { title: 'Lever', value: 'b' },
 ];
 
 describe('ReferenceSelect', () => {
-  it('shows Missing for an id it cannot find and keeps the value', () => {
+  it('treats an empty ID as absent, searches by title and clears to null', async () => {
     const onChange = jest.fn();
-    render(
-      <ReferenceSelect value="gone" options={options} onChange={onChange} />,
+    const view = (value: string): React.ReactElement => (
+      <ReferenceSelect value={value} options={options} onChange={onChange} />
     );
+    const { rerender } = render(view(''));
+    expect(screen.getByText('[none]')).toBeVisible();
+    const search = screen.getByRole('combobox');
+    fireEvent.mouseDown(search);
+    fireEvent.change(search, { target: { value: 'eve' } });
+    const lever = await screen.findByText('Lever');
+    expect(screen.queryByText('Door')).toBeNull();
+    fireEvent.click(lever);
+    expect(onChange).toHaveBeenCalledWith('b');
 
-    expect(screen.getByTestId('reference-missing')).toBeInTheDocument();
-    expect(screen.getByTestId('label')).toHaveTextContent(
-      'inspector.reference.missing',
+    await waitFor(() =>
+      expect(search).toHaveAttribute('aria-expanded', 'false'),
     );
-    expect(onChange).not.toHaveBeenCalled();
+    rerender(view('b'));
+    fireEvent.mouseDown(search);
+    fireEvent.click(await screen.findByText('[none]'));
+    expect(onChange).toHaveBeenLastCalledWith(null);
   });
 
-  it('still shows Missing for a stored value where nothing is available', () => {
-    render(
-      <ReferenceSelect
-        value="gone"
-        options={[]}
-        available={false}
-        onChange={jest.fn()}
-      />,
-    );
+  it.each([
+    { available: true, options },
+    { available: false, options: [] },
+  ])(
+    'keeps an unknown ID and displays Missing with available=$available',
+    (props) => {
+      const onChange = jest.fn();
+      render(<ReferenceSelect {...props} value="gone" onChange={onChange} />);
 
-    expect(screen.getByTestId('reference-missing')).toBeInTheDocument();
-  });
+      expect(screen.getByText('Missing')).toBeVisible();
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
 });

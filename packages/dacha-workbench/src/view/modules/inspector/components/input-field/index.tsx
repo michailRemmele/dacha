@@ -8,7 +8,7 @@ import {
 } from 'react';
 import isEqual from 'lodash.isequal';
 
-import type { WidgetField } from '../../../../../project/fields';
+import type { WidgetField } from '../../../../../editor/widget-fields';
 
 export const ResetDraftContext = createContext<(() => void) | undefined>(
   undefined,
@@ -18,21 +18,57 @@ interface ControlProps extends Omit<
   HTMLProps<HTMLElement>,
   'onBlur' | 'onChange'
 > {
+  /** Receive the current value when the input loses focus. */
   onBlur?: (value: unknown) => void;
+  /** Observe changes to the draft before validation. */
   onChange?: (value: unknown) => void;
+  /** Receive a changed value after a successful commit. */
   onAccept?: (value: unknown) => void;
+  /** Return false to discard the draft and restore the original value. */
   validate?: (value: unknown) => boolean;
-  // comment: Allow to pass any component to InputField
+  /** Control that receives `value`, `onChange`, `onAccept` and `onBlur`. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   component: FC<any>;
   [key: string]: unknown;
 }
 
+/** @inline */
 export interface InputFieldProps extends ControlProps {
+  /** The field to read and update. */
   field: WidgetField;
+  /** Handle an accepted change yourself. Defaults to `field.set`. */
   commit?: (value: unknown) => void;
 }
 
+/**
+ * Bind a control to one field. The binding keeps a draft as the control
+ * calls `onChange`. When the control calls `onAccept`, the binding validates
+ * the draft and writes it only if the value changed.
+ *
+ * Use {@link FieldRow} for a label and Revert action. To keep the field out of
+ * the generated form, use the [`data` field type](/game-code/inspector-fields/#choosing-the-widget)
+ * and set `initialValue`.
+ *
+ * @example
+ * ```tsx
+ * import React from 'react';
+ * import { InputField, RangeInput, type WidgetProps } from 'dacha-workbench';
+ *
+ * const Volume = ({ fields }: WidgetProps) => (
+ *   <InputField
+ *     field={fields.get('volume')}
+ *     component={RangeInput}
+ *     aria-label="Volume"
+ *     min={0}
+ *     max={100}
+ *     step={1}
+ *   />
+ * );
+ * ```
+ *
+ * @function
+ * @category Fields & Project
+ */
 export const InputField: FC<InputFieldProps> = ({
   field,
   commit = field.set,

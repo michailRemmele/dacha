@@ -19,7 +19,7 @@ test('a template field picks a root template and undoes the pick', async ({
   await expect(panel.getByTitle('player', { exact: true })).toHaveCount(0);
 });
 
-test('a scene list keeps the order of adds, and undo removes the last one', async ({
+test('a scene list undoes a reorder before undoing the last addition', async ({
   editor,
 }) => {
   const panel = editor.inspector.panel('Spawner');
@@ -28,15 +28,15 @@ test('a scene list keeps the order of adds, and undo removes the last one', asyn
   await editor.inspector.pick(add, 'menu');
   await editor.inspector.pick(add, 'island-level');
 
-  const rows = panel.getByTestId('reference-entry-delete');
-  await expect(rows).toHaveCount(2);
+  const labels = panel.getByTitle(/^(menu|island-level)$/);
+  await expect(labels).toHaveText(['menu', 'island-level']);
 
-  await expect(panel.locator('.ant-select-content-has-value')).toHaveText([
-    '[none]',
-    'menu',
-    'island-level',
-  ]);
+  const handles = panel.getByTestId('sortable-handle');
+  await handles.first().dragTo(handles.last());
+  await expect(labels).toHaveText(['island-level', 'menu']);
+  await editor.undo();
+  await expect(labels).toHaveText(['menu', 'island-level']);
 
   await editor.undo();
-  await expect(rows).toHaveCount(1);
+  await expect(labels).toHaveText(['menu']);
 });

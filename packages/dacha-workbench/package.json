@@ -24,6 +24,7 @@
     "test:e2e:pull-baselines": "node ./scripts/e2e-baselines.js pull",
     "test:e2e:push-baselines": "node ./scripts/e2e-baselines.js push",
     "postinstall": "node ./bin/install.js",
+    "prepack": "node ./scripts/prepack",
     "prepublishOnly": "npm run build"
   },
   "files": [
@@ -82,7 +83,7 @@
     "i18next": "26.4.1",
     "jest-environment-jsdom": "30.5.1",
     "lodash.isequal": "4.5.0",
-    "pixi.js": "8.20.1",
+    "pixi.js": "8.21.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-i18next": "17.0.13",

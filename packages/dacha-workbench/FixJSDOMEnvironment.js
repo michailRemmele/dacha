@@ -10,6 +10,15 @@ class FixJSDOMEnvironment extends JSDOMEnvironment {
 
     // FIXME https://github.com/jsdom/jsdom/issues/1612
     this.global.crypto.randomUUID = crypto.randomUUID.bind(crypto);
+
+    // jsdom has no layout engine to report size changes.
+    this.global.ResizeObserver = class {
+      observe() {}
+
+      unobserve() {}
+
+      disconnect() {}
+    };
   }
 }
 

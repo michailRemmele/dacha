@@ -1,4 +1,4 @@
-import { useContext, FC } from 'react';
+import { useContext, type FC } from 'react';
 import { Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 

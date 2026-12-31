@@ -25,20 +25,8 @@
  * An accessor pair is documented once in the source, on the getter or on the
  * setter. Typedoc renders the two signatures separately and leaves the other
  * one blank, so the plugin copies the comment across.
- *
- * The `dacha` theme drops the code block typedoc prints at the top of every
- * interface and object type page (`interface World { ... }` with every member).
- * World, Scene and the other classes exported only as types render as
- * interfaces, and for them that block filled a screen before the description
- * of any member. The member list below it shows the same members, documented.
  */
-import {
-  Converter,
-  DeclarationReflection,
-  DefaultTheme,
-  DefaultThemeRenderContext,
-  ReflectionKind,
-} from 'typedoc';
+import { Converter, DeclarationReflection, ReflectionKind } from 'typedoc';
 
 const SYSTEM_BASES = new Set(['WorldSystem', 'SceneSystem']);
 
@@ -197,25 +185,11 @@ const shareAccessorComments = (project) => {
   }
 };
 
-class DachaThemeRenderContext extends DefaultThemeRenderContext {
-  /** @param {ConstructorParameters<typeof DefaultThemeRenderContext>} args */
-  constructor(...args) {
-    super(...args);
-    this.reflectionPreview = () => undefined;
-  }
-}
-
-class DachaTheme extends DefaultTheme {
-  ContextClass = DachaThemeRenderContext;
-}
-
 /** @param {import('typedoc').Application} app */
-export function load(app) {
-  app.renderer.defineTheme('dacha', DachaTheme);
-
+export const load = (app) => {
   app.converter.on(Converter.EVENT_RESOLVE_BEGIN, (context) => {
     hideSystemInternals(context.project);
     shareAccessorComments(context.project);
     copyConfigComments(context.project);
   });
-}
+};

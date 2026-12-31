@@ -1,5 +1,7 @@
 import type { GameDefinition } from 'dacha';
 import { ProjectSchemas } from '../schema/project-schemas';
+import { WidgetEditor } from './widget-editor';
+import { openFieldTarget, type Fields } from './widget-fields';
 import { Store } from '../store/store';
 import type { ReconcileFix } from '../schema/reconcile-config';
 import type { Data, DataValue } from '../store/types';
@@ -7,15 +9,16 @@ import { Project, ProjectDraft, validateGame } from '../project';
 
 /**
  * Omit the context to record a project edit or replay any next step.
- * An asset editor can only replay the next step for its own asset.
+ * A widget editor can only replay the next step for its logical target.
  */
 export interface HistoryContext {
-  readonly assetId: string;
+  readonly key: string;
 }
 
 export class Editor {
   private readonly store: Store;
   private snapshot?: Project;
+  private widget?: WidgetEditor;
 
   constructor(
     game: GameDefinition,
@@ -32,6 +35,25 @@ export class Editor {
         );
       },
     );
+  }
+
+  /** Reserve the project's only widget window before React mounts its content. */
+  openWidget(fields: Fields): WidgetEditor | undefined {
+    if (this.widget) {
+      return;
+    }
+
+    const target = openFieldTarget(fields, this.getSnapshot());
+    this.widget = new WidgetEditor(this, target);
+    return this.widget;
+  }
+
+  /** Release only the matching reservation. Late cleanup cannot close a newer window. */
+  releaseWidget(widget: WidgetEditor): void {
+    if (this.widget === widget) {
+      widget.close();
+      this.widget = undefined;
+    }
   }
 
   /** Returns the same read-only project until the data or schemas change. */
@@ -78,7 +100,7 @@ export class Editor {
   ): void {
     this.store.execute(
       (draft) => action(new ProjectDraft(draft, this.schemas)),
-      context?.assetId,
+      context?.key,
     );
   }
 
@@ -102,10 +124,10 @@ export class Editor {
   }
 
   undo(context?: HistoryContext): void {
-    this.store.undo(context?.assetId);
+    this.store.undo(context?.key);
   }
 
   redo(context?: HistoryContext): void {
-    this.store.redo(context?.assetId);
+    this.store.redo(context?.key);
   }
 }

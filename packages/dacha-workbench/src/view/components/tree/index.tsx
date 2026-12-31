@@ -14,8 +14,10 @@ import type {
 import { isScrolledIntoView } from '../../../utils/is-scrolled-into-view';
 import { cx } from '../../../utils/cx';
 
-import { useTreeData } from './hooks/use-tree-data';
-import { createMenuHandlers, type TreeSelectionProps } from './menu-handlers';
+import { useTreeKeys } from './hooks/use-tree-keys';
+import { useTreeData, type InputNode } from './hooks/use-tree-data';
+import { createMenuHandlers, type TreeMenuHandler } from './menu-handlers';
+import type { TreeProps } from './types';
 import { ListWrapper } from './list-wrapper';
 
 import * as styles from './tree.module.css';
@@ -24,7 +26,7 @@ export {
   useTreeContextMenu,
   type TreeContextMenu,
 } from './hooks/use-tree-context-menu';
-export { useTreeKeys } from './hooks/use-tree-keys';
+export { useTreeKeys };
 
 interface TreeNodeTitleProps {
   title?: ReactNode;
@@ -32,18 +34,10 @@ interface TreeNodeTitleProps {
   getContainer: () => HTMLDivElement;
 }
 
-interface TreeProps<T> extends TreeSelectionProps<T> {
+type WorkbenchTreeProps<T> = TreeProps<T, InputNode<T>> & {
   allowDrop?: AntdTreeProps<ItemNode<T>>['allowDrop'];
-  itemKey: (item: T) => string;
-  cutKeys?: string[];
-  className?: string;
-  treeData: ItemNode<T>[];
-  expandedKeys?: string[];
-  onExpand?: (keys: string[]) => void;
-  draggable?: boolean;
-  onDrop?: (sources: T[], target: T) => void;
-  showIcon?: boolean;
-}
+  onContextMenu?: TreeMenuHandler<T>;
+};
 
 const defaultStyles: AntdTreeProps['styles'] = {
   item: {
@@ -87,11 +81,12 @@ const TreeNodeTitle: FC<TreeNodeTitleProps> = ({
   );
 };
 
-export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
+export const Tree = <T,>(props: WorkbenchTreeProps<T>): ReactElement => {
   const {
     allowDrop,
     className,
     treeData,
+    activeKey,
     expandedKeys,
     onExpand,
     selection,
@@ -128,6 +123,11 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
 
   const parsedTreeData = useTreeData(treeData, cutKeys);
 
+  const local = useTreeKeys(
+    expandedKeys ? undefined : parsedTreeData,
+    activeKey,
+  );
+
   const selectedKeys = useMemo(
     () => selection.map(itemKey),
     [selection, itemKey],
@@ -136,14 +136,17 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
   const menuHandlers = createMenuHandlers(props, selectedKeys, containerRef);
 
   const handleSelect = useCallback<SelectFn<ItemNode<T>>>(
-    (_keys, info) => {
+    (keys, info) => {
       const { selectedNodes, node } = info;
 
       const selected = selectedNodes.flatMap((item) =>
-        item.value === undefined ? [] : [item.value],
+        item.value === undefined || item.disabled || item.selectable === false
+          ? []
+          : [item.value],
       );
       onSelect?.(selected);
-      onInspect?.(info.selected ? node.value : selected.at(-1));
+      // DirectoryTree also reports selected=true when toggling a row off.
+      onInspect?.(keys.includes(node.key) ? node.value : selected.at(-1));
     },
     [onSelect, onInspect],
   );
@@ -155,7 +158,7 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
       }
 
       const selected = selectedKeys.includes(String(node.key));
-      setDragSources(selected ? selection : [node.value]);
+      setDragSources(selected ? [...selection] : [node.value]);
     },
     [selectedKeys, selection],
   );
@@ -164,7 +167,7 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
     (info) => {
       setDragSources(undefined);
       const target = info.node.value;
-      if (dragSources && target !== undefined) {
+      if (dragSources && target !== undefined && !info.node.disabled) {
         onDrop?.(dragSources, target);
       }
     },
@@ -186,19 +189,28 @@ export const Tree = <T,>(props: TreeProps<T>): ReactElement => {
         className={cx(styles.tree, className)}
         styles={defaultStyles}
         height={containerHeight}
-        expandedKeys={expandedKeys}
+        expandedKeys={expandedKeys ? [...expandedKeys] : local.expandedKeys}
         selectedKeys={selectedKeys}
         onSelect={handleSelect}
         onRightClick={menuHandlers?.onRightClick}
         onKeyDown={menuHandlers?.onKeyDown}
-        onExpand={(keys) => onExpand?.(keys as string[])}
+        onExpand={(keys) =>
+          (onExpand ?? local.setExpandedKeys)(keys.map(String))
+        }
         allowDrop={allowDrop}
         onDragStart={handleDragStart}
         onDragEnd={() => setDragSources(undefined)}
         onDrop={handleDrop}
         treeData={parsedTreeData}
         expandAction="doubleClick"
-        draggable={draggable ? { icon: false } : undefined}
+        draggable={
+          draggable
+            ? {
+                icon: false,
+                nodeDraggable: (node: ItemNode<T>) => node.value !== undefined,
+              }
+            : undefined
+        }
         multiple
         titleRender={(nodeData: ItemNode<T>): ReactNode => (
           <TreeNodeTitle

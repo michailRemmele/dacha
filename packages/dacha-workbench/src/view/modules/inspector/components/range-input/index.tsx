@@ -1,48 +1,53 @@
-import { useCallback, FC } from 'react'
-import type { ReactNode } from 'react'
-import { Slider } from 'antd'
+import type { FC, ReactNode } from 'react';
+import { Slider } from 'antd';
 
-import { Labelled, LabelledProps } from '../labelled'
-import type { RangeInputProps } from '../../../../../types/inputs'
+import { Labelled, type LabelledProps } from '../labelled';
+import type { RangeInputProps } from '../../../../../types/inputs';
 
-import * as styles from './range-input.module.css'
+import * as styles from './range-input.module.css';
 
 const tooltip = {
   formatter: (value: number | undefined): ReactNode => (
     <div className={styles.tooltip}>{value}</div>
   ),
-}
+};
 
+/**
+ * Choose a number with a slider. `onChange` reports each step.
+ * `onAccept` runs when the interaction ends.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const RangeInput: FC<RangeInputProps> = ({
-  onChange = (): void => void 0,
-  onAccept = (): void => void 0,
+  onAccept,
   'aria-label': label,
   ...props
-}) => {
-  const handleChange = useCallback(
-    (value: number | null) => onChange(value as number),
-    [onChange],
-  )
+}) => (
+  <Slider
+    ariaLabelForHandle={label}
+    classNames={{
+      root: styles.slider,
+      rail: styles.rail,
+      track: styles.track,
+    }}
+    range={false}
+    onChangeComplete={onAccept}
+    tooltip={tooltip}
+    {...props}
+  />
+);
 
-  return (
-    <Slider
-      ariaLabelForHandle={label}
-      classNames={{
-        root: styles.slider,
-        rail: styles.rail,
-        track: styles.track,
-      }}
-      range={false}
-      onChange={handleChange}
-      onAfterChange={onAccept}
-      tooltip={tooltip}
-      {...props}
-    />
-  )
-}
-
-export const LabelledRangeInput: FC<RangeInputProps & Omit<LabelledProps, 'children'>> = ({ label, ...props }) => (
+/**
+ * Show a {@link RangeInput} with a label that also names the slider for screen readers.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
+export const LabelledRangeInput: FC<
+  RangeInputProps & Omit<LabelledProps, 'children'>
+> = ({ label, ...props }) => (
   <Labelled label={label}>
-    <RangeInput {...props} />
+    <RangeInput aria-label={label} {...props} />
   </Labelled>
-)
+);

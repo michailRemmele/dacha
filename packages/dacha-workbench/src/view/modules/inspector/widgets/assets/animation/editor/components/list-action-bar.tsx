@@ -1,11 +1,12 @@
-import { useCallback, useContext, FC } from 'react';
+import { useCallback, useContext, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus } from '@gravity-ui/icons';
 
+import { Icon, IconButton } from '../../../../../../../components';
 import { addEntry } from '../entries';
 
 import * as editorStyles from '../editor.module.css';
 import { HotkeysBar } from './hotkeys-bar';
-import { Icon, IconButton } from '../../../../../../../components';
 import { AnimationEditorContext } from '../providers';
 
 interface Props {
@@ -15,13 +16,14 @@ interface Props {
 }
 
 export const ListActionBar: FC<Props> = ({ path, title, section }) => {
+  const { t } = useTranslation();
   const { fields } = useContext(AnimationEditorContext);
 
   const handleAdd = useCallback(() => {
     if (path) {
-      addEntry(fields, path);
+      addEntry(fields, path, t);
     }
-  }, [fields, path]);
+  }, [fields, path, t]);
 
   return (
     <header className={editorStyles.actionBar}>

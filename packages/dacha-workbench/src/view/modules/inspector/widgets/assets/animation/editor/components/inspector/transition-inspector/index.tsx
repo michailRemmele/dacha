@@ -1,22 +1,18 @@
-import { useCallback, useMemo, useContext, FC } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useMemo, useContext, type FC } from 'react';
 import { Button } from 'antd';
+import { useTranslation } from 'react-i18next';
 import type { ConditionConfig, StateConfig } from 'dacha/animation';
+import { Field, LabelledSelect, NewItemTracker } from 'dacha-workbench';
 
-import { useAnimationFields, useAnimationValue } from '../../../hooks';
 import { uuid } from '../../../../../../../../../../utils/uuid';
-
-import * as inspectorStyles from '../inspector.module.css';
-import {
-  Field,
-  LabelledSelect,
-  NewItemTracker,
-} from '../../../../../../../components';
+import { useAnimationFields } from '../../../hooks';
+import { pathKey } from '../../../selection';
 import { AnimationEditorContext } from '../../../providers';
 import { CONDITION_TYPE } from '../../../const';
 
 import { Condition } from './condition';
 import * as styles from './transition-inspector.module.css';
+import * as inspectorStyles from '../inspector.module.css';
 
 export const TransitionInspector: FC = () => {
   const { t } = useTranslation();
@@ -26,11 +22,6 @@ export const TransitionInspector: FC = () => {
 
   const transitionPath = inspectedEntity?.path as string[];
   const fields = useAnimationFields(transitionPath);
-
-  const conditionsPath = useMemo(
-    () => transitionPath.concat('conditions'),
-    [transitionPath],
-  );
 
   const states = machine.values.states as StateConfig[];
   const statesOptions = useMemo(
@@ -42,7 +33,7 @@ export const TransitionInspector: FC = () => {
     [states],
   );
 
-  const conditions = useAnimationValue(conditionsPath) as ConditionConfig[];
+  const conditions = fields.values.conditions as ConditionConfig[];
 
   const handleAddCondition = useCallback(() => {
     fields.get('conditions').append({
@@ -65,7 +56,7 @@ export const TransitionInspector: FC = () => {
       <Field name="time" type="number" fields={fields} />
 
       <ul className={styles.conditions}>
-        <NewItemTracker resetKey={conditionsPath.join('.')}>
+        <NewItemTracker resetKey={pathKey(transitionPath)}>
           {conditions.map((condition, index) => (
             <li className={styles.condition} key={condition.id}>
               <Condition

@@ -20,6 +20,7 @@ export interface LaunchedApp {
 
 export const launchApp = async (
   game?: GameDefinition,
+  extension?: string,
 ): Promise<LaunchedApp> => {
   // realpath: on macOS the temp dir is a symlink (/var → /private/var), and webpack
   // resolves the extension entry to the real path, missing the virtual module.
@@ -29,6 +30,10 @@ export const launchApp = async (
 
   const fixtureCopy = path.join(originalCwd, 'fixture');
   cpSync(SOURCE_FIXTURE, fixtureCopy, { recursive: true });
+
+  if (extension) {
+    cpSync(extension, path.join(fixtureCopy, 'src'), { recursive: true });
+  }
 
   if (game) {
     writeFileSync(path.join(fixtureCopy, 'config.json'), JSON.stringify(game));

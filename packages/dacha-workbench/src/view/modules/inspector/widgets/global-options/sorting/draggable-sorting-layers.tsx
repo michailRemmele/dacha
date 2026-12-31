@@ -1,17 +1,18 @@
-import { useMemo, FC } from 'react';
+import { useMemo, type FC } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { type SortingLayer } from 'dacha/renderer';
+import type { SortingLayer } from 'dacha/renderer';
 
+import type { WidgetField } from '../../../../../../editor/widget-fields';
 import { useListDrag } from '../../../hooks/use-list-drag';
 import { DraggableSortingLayer } from './draggable-sorting-layer';
 import { DragOverlayView } from './drag-overlay-view';
 
 interface DraggablePanelsProps {
-  layers: import('../../../../../../project/fields').WidgetField;
+  layers: WidgetField;
   sortingLayers: readonly SortingLayer[];
 }
 

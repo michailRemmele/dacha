@@ -2,11 +2,15 @@ import { useContext, useMemo } from 'react';
 import type { SchemaKind } from 'dacha';
 
 import { SchemasContext } from '../../providers';
-import { SCHEMA_GROUPS } from '../../../schema/collect-schemas';
+import { SCHEMA_GROUPS } from '../../../schema/project-schemas';
 import type { WidgetSchema } from '../../../types/widget-schema';
 
 /**
- * Returns the schemas of one kind, such as `behavior` or `shader`, by class name.
+ * Look up schemas by registered name in a widget or editor. Choose one
+ * kind, such as `behavior` or `shader`. The lookup updates when Workbench
+ * replaces that group. Check for a missing name before using its schema.
+ *
+ * @category Fields & Project
  */
 export const useSchemas = (kind: SchemaKind): Record<string, WidgetSchema> => {
   const entries = useContext(SchemasContext)[SCHEMA_GROUPS[kind]];

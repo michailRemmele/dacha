@@ -6,8 +6,9 @@ import type {
   TimelineConfig,
   TransitionConfig,
 } from 'dacha/animation';
-import { t } from 'i18next';
-import type { Fields } from '../../../../../../../project/fields';
+import type { TFunction } from 'i18next';
+import type { Fields } from 'dacha-workbench';
+
 import {
   getByPath,
   findIndexByKey,
@@ -27,7 +28,7 @@ type EntryEdit =
   { kind: 'remove' } | { kind: 'move' | 'copy'; destination: string[] };
 
 /** A later move can put an original and its copy in the same list. */
-function copyEntry(entry: Entry): Entry {
+const copyEntry = (entry: Entry): Entry => {
   const copy = structuredClone(entry);
   copy.id = uuid();
 
@@ -47,15 +48,15 @@ function copyEntry(entry: Entry): Entry {
   }
 
   return copy;
-}
+};
 
-function renewFrameIds(timeline: TimelineConfig): void {
+const renewFrameIds = (timeline: TimelineConfig): void => {
   for (const frame of timeline.frames) {
     frame.id = uuid();
   }
-}
+};
 
-export function setInitialState(fields: Fields, path: string[]): void {
+export const setInitialState = (fields: Fields, path: string[]): void => {
   fields.edit((draft) => {
     const state = getByPath({ states: draft.get('states') }, path) as
       Entry | undefined;
@@ -63,9 +64,13 @@ export function setInitialState(fields: Fields, path: string[]): void {
       draft.set('initialState', state.id);
     }
   });
-}
+};
 
-export function addEntry(fields: Fields, path: string[]): void {
+export const addEntry = (
+  fields: Fields,
+  path: string[],
+  t: TFunction,
+): void => {
   fields.edit((draft) => {
     const states = structuredClone(draft.get('states'));
     const items = getByPath({ states }, path);
@@ -113,14 +118,14 @@ export function addEntry(fields: Fields, path: string[]): void {
     }
     draft.set('states', states);
   });
-}
+};
 
 /** Resolve every selected ID before touching the copy, then publish the whole array once. */
-export function editEntries(
+export const editEntries = (
   fields: Fields,
   paths: string[][],
   operation: EntryEdit,
-): void {
+): void => {
   fields.edit((draft) => {
     const states = structuredClone(draft.get('states'));
     const destination =
@@ -139,7 +144,7 @@ export function editEntries(
       if (!Array.isArray(list)) {
         return;
       }
-      const index = findIndexByKey(list, path.at(-1) as string);
+      const index = findIndexByKey(list, path.at(-1)!);
       if (index < 0) {
         return;
       }
@@ -169,7 +174,7 @@ export function editEntries(
         const entry =
           operation.kind === 'copy' ? copyEntry(source.entry) : source.entry;
 
-        // Older projects can already have matching IDs in different timelines.
+        // IDs can match across different branches of the machine.
         if (target.some((item) => item.id === entry.id)) {
           entry.id = uuid();
         }
@@ -182,4 +187,4 @@ export function editEntries(
 
     draft.set('states', states);
   });
-}
+};

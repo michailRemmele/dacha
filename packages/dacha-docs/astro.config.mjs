@@ -66,6 +66,7 @@ export default defineConfig({
           exclude: ['/api/**'],
         }),
       ],
+      routeMiddleware: './src/api-links.ts',
       sidebar: [
         {
           label: 'Introduction',
@@ -159,7 +160,11 @@ export default defineConfig({
           label: 'Reference',
           items: [
             { slug: 'reference/components' },
-            { label: 'API Reference', link: '/api/' },
+            { label: 'Engine API', link: '/api/modules.html' },
+            {
+              label: 'Workbench API',
+              link: '/api/modules/dacha-workbench.html',
+            },
           ],
         },
       ],

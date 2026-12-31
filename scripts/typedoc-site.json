@@ -1,0 +1,28 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "extends": "./typedoc-base.json",
+  "name": "dacha",
+  "plugin": ["./typedoc-theme.mjs"],
+  "theme": "dacha",
+  "readme": "../packages/dacha/API.md",
+  "headings": {
+    "readme": false
+  },
+  "customCss": "./typedoc-theme.css",
+  "favicon": "../packages/dacha-docs/public/favicon.png",
+  "navigationLinks": {
+    "Docs": "https://dachajs.org/",
+    "GitHub": "https://github.com/michailRemmele/dacha"
+  },
+  "navigation": {
+    "includeCategories": true,
+    "includeGroups": true,
+    "excludeReferences": true,
+    "includeFolders": true
+  },
+  "visibilityFilters": {
+    "protected": false,
+    "inherited": true,
+    "@advanced": false
+  }
+}

@@ -19,6 +19,24 @@ const renderField = (
   return <Field key={key} {...fieldProps} fields={fields} context={context} />;
 };
 
+/**
+ * Draw the standard inputs and sections from the form's schema.
+ * Use {@link Field} for a single input or {@link FieldRow} for your own control.
+ *
+ * @example
+ * ```tsx
+ * import React from 'react';
+ * import { Widget, type WidgetProps } from 'dacha-workbench';
+ *
+ * const WeaponWidget = ({ fields }: WidgetProps) => (
+ *   <Widget fields={fields} />
+ * );
+ * ```
+ *
+ * @function
+ * @expandType WidgetProps
+ * @category Widgets & Editors
+ */
 export const Widget: FC<WidgetProps> = ({ fields }) => (
   <div>
     {groupFields(fields.schema).map((item, index) => {

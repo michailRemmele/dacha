@@ -16,7 +16,7 @@ const getSavedKeys = (storageKey: string): string[] =>
 
 /** Reveal a new inspection path once, then respect manual collapses along it. */
 export const useTreeKeys = (
-  tree: DataNode[],
+  tree: DataNode[] | undefined,
   inspectedKey?: string,
   storageKey?: string,
 ): TreeKeys => {
@@ -26,9 +26,14 @@ export const useTreeKeys = (
   const previousPath = useRef<string[]>([]);
 
   useEffect(() => {
-    const path = inspectedKey
-      ? findPathById(tree, inspectedKey, (node) => String(node.key))
-      : [];
+    if (!tree) {
+      return;
+    }
+
+    const path =
+      inspectedKey !== undefined
+        ? findPathById(tree, inspectedKey, (node) => String(node.key))
+        : [];
     const reveal = !arraysEqual(previousPath.current, path);
     previousPath.current = path;
 

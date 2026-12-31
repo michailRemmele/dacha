@@ -268,3 +268,115 @@ test('a frame moved into a copied animation can be deleted separately', async ({
   await expect(last).toHaveCount(0);
   await expect(editor.explorer.nodes('Player animation')).toBeVisible();
 });
+
+test('Edit pastes the Idle frame into Run and reopening lets the author undo it', async ({
+  editor,
+}) => {
+  await openAnimationEditor(editor);
+  const { window, explorer } = editor;
+  const dialog = window.getByRole('dialog', { name: 'Animation Editor' });
+  const run = dialog.getByText('Run', { exact: true });
+  const left = dialog.getByText('Left (x: -1)', { exact: true });
+  const pasted = dialog.getByRole('button', { name: 'Frame 3', exact: true });
+
+  await explorer.expand('Idle');
+  await left.click();
+  await explorer.collapse('Idle');
+  await expect(left).toBeHidden();
+  await dialog.getByRole('button', { name: 'Frame 0', exact: true }).click();
+  await expect(left).toBeVisible();
+  await expect(dialog.getByText('Field 1', { exact: true })).toBeVisible();
+  await explorer.collapse('Idle');
+  await expect(left).toBeHidden();
+  await dialog.getByRole('button', { name: 'Frame 1', exact: true }).click();
+  await expect(left).toBeVisible();
+  await editor.clickMenuItem('Edit', 'Copy');
+  await run.click();
+  await expect(pasted).toHaveCount(0);
+  await editor.clickMenuItem('Edit', 'Paste');
+  await expect(pasted).toBeVisible();
+
+  await window.keyboard.press('Escape');
+  const open = window.getByRole('button', { name: 'Open Animation Editor' });
+  await expect(open).toBeFocused();
+  await open.click();
+  await run.click();
+  await expect(pasted).toBeVisible();
+  await editor.undo();
+  await expect(pasted).toHaveCount(0);
+  await editor.redo();
+  await expect(pasted).toBeVisible();
+});
+
+test.describe('substates with branch-local IDs', () => {
+  const states = ['Idle', 'Walk'].map((name) => ({
+    name,
+    id: name,
+    type: 'group',
+    speed: 1,
+    pickMode: '1D',
+    pickProps: { x: 'x' },
+    transitions: [],
+    substates: ['Left', 'Right'].map((id, x) => ({
+      id,
+      name: name + ' ' + id,
+      x,
+      timeline: { looped: false, frames: [] },
+    })),
+  }));
+
+  test.use({
+    game: {
+      startSceneId: 's',
+      scenes: [{ id: 's', name: 'Empty', actors: [] }],
+      assets: [
+        {
+          id: 'player',
+          name: 'Player animation',
+          kind: 'animation',
+          data: { initialState: 'Idle', states },
+        },
+      ],
+      templates: [],
+      systems: [],
+      globalOptions: [],
+    },
+  });
+
+  test('one Undo restores both groups after moving a selection with colliding IDs', async ({
+    editor,
+  }) => {
+    await openAnimationEditor(editor);
+    const { window, explorer } = editor;
+    const dialog = window.getByRole('dialog', { name: 'Animation Editor' });
+    const left = dialog.getByRole('treeitem', { name: 'Idle Left (x: 0)' });
+    const right = dialog.getByRole('treeitem', { name: 'Idle Right (x: 1)' });
+    const walk = dialog.getByRole('treeitem', { name: 'Walk', exact: true });
+    const readStates = async (): Promise<typeof states> =>
+      (await editor.readProject()).assets[0].data.states as typeof states;
+
+    await explorer.expand('Idle');
+    await left.click();
+    await right.click({ modifiers: ['ControlOrMeta'] });
+    await expect(dialog.getByRole('treeitem', { selected: true })).toHaveCount(
+      2,
+    );
+    await explorer.dragInto(left, walk);
+    await editor.save();
+    await expect
+      .poll(async () => (await readStates())[1].substates)
+      .toHaveLength(4);
+    const [source, target] = await readStates();
+    expect(source.substates).toEqual([]);
+    expect(target.substates.slice(0, 2)).toEqual(states[1].substates);
+    expect(target.substates.slice(2).map((item) => item.name)).toEqual([
+      'Idle Left',
+      'Idle Right',
+    ]);
+    expect(new Set(target.substates.map((item) => item.id)).size).toBe(4);
+
+    await editor.undo();
+    await editor.save();
+    await expect.poll(readStates).toEqual(states);
+  });
+});

@@ -1,29 +1,50 @@
-import { useCallback, FC } from 'react'
+import type { FC } from 'react';
 
-import { Labelled, LabelledProps } from '../labelled'
-import { ColorPicker } from '../../../../components'
-import type { ColorInputProps } from '../../../../../types/inputs'
+import type { ColorInputProps } from '../../../../../types/inputs';
+import { ColorPicker } from '../../../../components';
+import { useActiveInput } from '../../hooks/use-active-input';
+import { Labelled, type LabelledProps } from '../labelled';
 
+/**
+ * Pick a CSS color. `onChange` reports the color as you adjust it.
+ * Closing the picker triggers `onAccept`.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const ColorInput: FC<ColorInputProps> = ({
-  onAccept = (): void => void 0,
+  onAccept,
+  onChange,
   ...props
 }) => {
-  const handleOpenChange = useCallback((state: boolean) => {
-    if (state === false) {
-      onAccept()
-    }
-  }, [onAccept])
+  const draft = useActiveInput(onAccept);
 
   return (
     <ColorPicker
-      onOpenChange={handleOpenChange}
+      onChange={(value) => {
+        draft.start();
+        onChange?.(value);
+      }}
+      onOpenChange={(open) => {
+        if (!open) {
+          draft.accept();
+        }
+      }}
       {...props}
     />
-  )
-}
+  );
+};
 
-export const LabelledColorInput: FC<ColorInputProps & Omit<LabelledProps, 'children'>> = ({ label, ...props }) => (
+/**
+ * Show a {@link ColorInput} with a visible label.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
+export const LabelledColorInput: FC<
+  ColorInputProps & Omit<LabelledProps, 'children'>
+> = ({ label, ...props }) => (
   <Labelled label={label}>
     <ColorInput {...props} />
   </Labelled>
-)
+);

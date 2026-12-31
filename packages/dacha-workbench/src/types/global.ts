@@ -1,15 +1,10 @@
-import type { Published } from '../project/types';
 import type { GameDefinition } from 'dacha';
-import type { Resource } from 'i18next';
 
+import type { Published } from '../project/types';
 import type { ThemePreference } from '../view/providers/theme-provider/types';
 import '../events';
 
-export interface Extension {
-  events?: string[];
-  locales?: Resource;
-  modules?: unknown[];
-}
+import type { Extension } from './extension';
 
 export interface WorkbenchConfig {
   projectName: string;
@@ -90,18 +85,13 @@ declare global {
   interface Window {
     electron: ElectronAPI;
     React: typeof import('react');
+    ReactJSXRuntime: typeof import('react/jsx-runtime');
     ReactDOM: typeof import('react-dom');
     antd: typeof import('antd');
     ReactI18next: typeof import('react-i18next');
     dayjs: typeof import('dayjs');
     i18next: typeof import('i18next').default;
-    extension?: {
-      default: {
-        events: string[];
-        locales: Resource;
-        modules: unknown[];
-      };
-    };
+    extension?: { default: Extension };
     DachaWorkbench: typeof import('../index');
     Dacha: typeof import('dacha') & { events: typeof import('dacha/events') };
     PIXI: typeof import('pixi.js');

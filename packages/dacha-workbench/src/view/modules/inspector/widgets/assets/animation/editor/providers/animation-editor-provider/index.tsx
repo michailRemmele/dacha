@@ -1,17 +1,12 @@
 import {
   createContext,
-  useContext,
-  useMemo,
   useState,
   type FC,
   type PropsWithChildren,
 } from 'react';
-import { Animation, type Field } from 'dacha';
 import type { StateConfig } from 'dacha/animation';
+import { useEditorWidget, type Fields } from 'dacha-workbench';
 
-import type { Fields } from '../../../../../../../../../project/fields';
-import { HotkeysScopeContext } from '../../../../../../../../providers/hotkeys-provider';
-import { useFields } from '../../../../../../hooks/use-fields';
 import { getByPath } from '../../../../../../../../../utils/get-by-path';
 import {
   useAnimationCommands,
@@ -38,30 +33,10 @@ export const AnimationEditorContext = createContext<AnimationEditorData>(
   {} as AnimationEditorData,
 );
 
-export const AnimationEditorProvider: FC<
-  PropsWithChildren<{ schema: Field[] }>
-> = ({ schema, children }) => {
-  const { history } = useContext(HotkeysScopeContext);
-  if (typeof history === 'string') {
-    throw new Error('Animation Editor requires an asset scope');
-  }
-
-  const widget = useMemo(() => ({ fields: schema }), [schema]);
-  const fields = useFields(
-    { kind: 'asset', id: history.assetId, assetKind: Animation.assetName },
-    widget,
-    history,
-  );
-
-  return fields ? (
-    <AnimationSession fields={fields}>{children}</AnimationSession>
-  ) : null;
-};
-
-const AnimationSession: FC<PropsWithChildren<{ fields: Fields }>> = ({
-  fields,
+export const AnimationEditorProvider: FC<PropsWithChildren> = ({
   children,
 }) => {
+  const { fields } = useEditorWidget();
   const [inspectedEntity, setInspectedEntity] = useState<InspectedEntity>();
   const [selectedPaths, selectEntities] = useState<string[][]>([]);
 

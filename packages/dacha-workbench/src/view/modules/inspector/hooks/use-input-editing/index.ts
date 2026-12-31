@@ -8,6 +8,8 @@ import {
 import type { InputProps } from '../../../../../types/inputs';
 import { ResetDraftContext } from '../../components/input-field';
 
+import { useActiveInput } from '../use-active-input';
+
 interface EditingProps {
   onMouseDownCapture(): void;
   onChangeCapture(): void;
@@ -26,6 +28,7 @@ export const useInputEditing = ({
   onBlur,
   onKeyDown,
 }: Pick<InputProps, 'onAccept' | 'onBlur' | 'onKeyDown'>): EditingProps => {
+  const draft = useActiveInput(onAccept);
   const resetDraft = useContext(ResetDraftContext);
   const [editing, setEditing] = useState(false);
   const startEditing = (): void => setEditing(true);
@@ -33,7 +36,10 @@ export const useInputEditing = ({
   return {
     'data-editing': onAccept ? editing : undefined,
     onMouseDownCapture: startEditing,
-    onChangeCapture: startEditing,
+    onChangeCapture: (): void => {
+      draft.start();
+      startEditing();
+    },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>): void => {
       onKeyDown?.(event);
       if (event.defaultPrevented || event.nativeEvent.isComposing) {
@@ -43,6 +49,7 @@ export const useInputEditing = ({
       if (event.key === 'Escape' && editing && resetDraft) {
         event.preventDefault();
         event.stopPropagation();
+        draft.discard();
         resetDraft();
         setEditing(false);
         return;
@@ -57,11 +64,11 @@ export const useInputEditing = ({
       }
     },
     onPressEnter: (): void => {
-      onAccept?.();
+      draft.accept();
       setEditing(false);
     },
     onBlur: (event: FocusEvent<HTMLInputElement>): void => {
-      onAccept?.();
+      draft.accept();
       setEditing(false);
       onBlur?.(event);
     },

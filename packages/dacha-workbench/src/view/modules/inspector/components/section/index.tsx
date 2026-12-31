@@ -19,18 +19,32 @@ import * as styles from './section.module.css';
 
 const ITEM_KEY = 'section';
 
+/** @inline */
 export interface SectionProps {
+  /** Contents of the section. These stay mounted when collapsed. */
   children:
     ReactElement | (ReactElement | null | undefined)[] | null | undefined;
+  /** Text in the section header. */
   title: string;
   /** Plain text to show when the pointer rests on the section title. */
   description?: string;
+  /** Show a delete button that calls this handler. */
   onDelete?: () => void;
+  /** Content to show before the title. */
   extra?: ReactNode;
+  /** Start expanded. Defaults to true for a new item in {@link NewItemTracker} and false otherwise. */
   defaultOpen?: boolean;
+  /** CSS class for the section. */
   className?: string;
 }
 
+/**
+ * Group related controls under a collapsible heading.
+ * Use `defaultOpen` to choose the initial state when the section mounts.
+ *
+ * @function
+ * @category Inputs & Layout
+ */
 export const Section: FC<SectionProps> = ({
   children,
   title,

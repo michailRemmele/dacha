@@ -9,11 +9,8 @@ import type {
 } from 'dacha';
 
 import type { ProjectSchemas } from '../schema/project-schemas';
-import {
-  resolveFields,
-  type FieldOwner,
-  type FieldSnapshot,
-} from './fields/owner';
+import type { FieldOwner, FieldSnapshot } from './fields/owner';
+import { findTarget, resolveTarget, type FieldPath } from './fields/target';
 import type { Published } from './types';
 
 import { Collection } from './collections/collection';
@@ -94,14 +91,18 @@ export class Project {
     return this.resolver.templates.resolveInstance(templateId, id);
   }
 
-  /** Effective fields and local authorship in this revision, if the owner still exists. */
-  findFields(owner: FieldOwner): FieldSnapshot | undefined {
-    const source = resolveFields(this, owner);
-    if (!source) {
-      return;
-    }
-    const { values, overrides, added } = source;
-    return { values, overrides, added };
+  /** Require a stable path and explain invalid steps to the caller. */
+  requireFields(path: FieldPath): FieldSnapshot {
+    return resolveTarget(this, path);
+  }
+
+  /** Effective fields and local authorship, if the owner and path still exist. */
+  findFields(target: FieldOwner | FieldPath): FieldSnapshot | undefined {
+    const path =
+      'owner' in target
+        ? target
+        : { owner: target, ownerFields: [], steps: [] };
+    return findTarget(this, path);
   }
 
   /**

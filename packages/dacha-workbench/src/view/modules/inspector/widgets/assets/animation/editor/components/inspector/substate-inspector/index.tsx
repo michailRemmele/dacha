@@ -1,16 +1,11 @@
-import { useContext, FC } from 'react';
+import { useContext, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Field } from 'dacha-workbench';
 
 import { useAnimationFields, useAnimationValue } from '../../../hooks';
-
-import * as styles from '../inspector.module.css';
-import {
-  Field,
-  DependencyField,
-  LabelledNumberInput,
-  fieldValueValidators,
-} from '../../../../../../../components';
+import { PICK_MODE } from '../../../const';
 import { AnimationEditorContext } from '../../../providers';
+import * as styles from '../inspector.module.css';
 
 export const SubstateInspector: FC = () => {
   const { t } = useTranslation();
@@ -30,14 +25,14 @@ export const SubstateInspector: FC = () => {
         fields={fields.get('timeline').object()}
       />
       <Field name="x" type="number" fields={fields} />
-      <DependencyField
-        field={fields.get('y')}
-        component={LabelledNumberInput}
-        label={t('assets.animation.editor.substate.y.title')}
-        current={pickMode}
-        dependencyValue="2D"
-        validate={fieldValueValidators.number}
-      />
+      {pickMode === PICK_MODE.TWO_DIMENSIONAL && (
+        <Field
+          name="y"
+          type="number"
+          fields={fields}
+          label={t('assets.animation.editor.substate.y.title')}
+        />
+      )}
     </form>
   );
 };

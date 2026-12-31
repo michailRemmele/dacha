@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/michailRemmele/dacha/master/packages/dacha-workbench/src/view/assets/logo.png" alt="dacha" width="96" height="96" />
+  <img src="../dacha-docs/src/assets/logo.png" alt="dacha" width="80" height="80" />
 </p>
 
 <h1 align="center">dacha API reference</h1>
@@ -14,31 +14,35 @@
   <a href="https://github.com/michailRemmele/dacha">GitHub</a>
 </p>
 
----
-
-This reference lists every class, function and type that the `dacha` package exports.
-
-It is the companion to the [documentation](https://dachajs.org/). The documentation explains
-how the engine works and how to build a game with it. This reference answers the narrower
-questions: what a method takes, what a property holds, what a type contains.
+<nav class="dacha-packages" aria-label="API reference">
+  <div>
+    <a href="/api/modules.html">Engine API</a>
+    Create actors, work with scenes and write systems.
+  </div>
+  <div>
+    <a href="/api/modules/dacha-workbench.html">Workbench API</a>
+    Build Inspector widgets, edit fields and open custom editors.
+  </div>
+</nav>
 
 ## Import paths
 
-The package has four import paths. This reference shows all of them in one tree.
+The engine has five import paths. Import editor tools from `dacha-workbench`.
 
-| Import path      | What it contains                                           |
-| ---------------- | ---------------------------------------------------------- |
-| `dacha`          | The engine, actors, systems, components, assets and math   |
-| `dacha/events`   | Event names and event types                                |
-| `dacha/renderer` | Types for the renderer: shaders, filter effects, sorting   |
-| `dacha/physics`  | Types for physics: system options, layers and query params |
+| Import path       | What it contains                                         |
+| ----------------- | -------------------------------------------------------- |
+| `dacha`           | The engine, actors, systems, components, assets and math |
+| `dacha/events`    | Event names and event types                              |
+| `dacha/renderer`  | Types for shaders, filter effects and sorting            |
+| `dacha/physics`   | Types for physics options, layers and queries            |
+| `dacha/animation` | Types for animation states, timelines and frames         |
+| `dacha-workbench` | Widgets, controls, hooks and types for the editor        |
 
-`dacha/renderer` and `dacha/physics` contain types only. Import them with `import type`.
+Use `import type` for types from `dacha/renderer`, `dacha/physics` and `dacha/animation`.
 
 ## Sections
 
-The sidebar groups the API the same way the documentation does. Each section below links to
-the documentation page that explains it.
+Follow these links to learn how to use each part of the API.
 
 | Section              | Documentation                                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -60,6 +64,7 @@ the documentation page that explains it.
 | Camera               | [Camera](https://dachajs.org/systems/camera/)                                                                      |
 | Game UI              | [Game UI](https://dachajs.org/systems/game-ui/)                                                                    |
 | Game Stats           | [Performance](https://dachajs.org/production/performance/)                                                         |
+| Workbench            | [Custom widgets](https://dachajs.org/game-code/custom-widgets/)                                                    |
 
 A section for a built-in system holds everything that belongs to it. That is the system, its
 API, its components, their config types and the events it sends.

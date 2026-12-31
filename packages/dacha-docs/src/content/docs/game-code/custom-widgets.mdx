@@ -1,21 +1,13 @@
 ---
 title: "Custom widgets"
-description: "Replace a component's generated inspector panel with a React component of your own."
+description: "Customize Inspector with React or open a modal editor for complex data."
 ---
 
 import WidgetStore from '../../../components/diagrams/WidgetStore.astro';
 
-Workbench draws an input for each [field you declare](/game-code/inspector-fields/).
-For most components, those inputs are all you need. You can add help text, group
-them into sections or hide them until another setting applies.
-
-Imagine balancing two weapons. A rifle deals 25 damage every 0.25 seconds.
-A pistol deals 40 damage every 0.5 seconds. Which one deals more damage over time?
-
-A custom widget is a React component that draws the inspector panel. You can keep
-the usual inputs and show damage per second (DPS) right below them. As you tune
-each weapon, you can compare the results without reaching for a calculator.
-The widget runs only in Workbench.
+A custom widget is a React component that runs in Workbench. Use it to
+show calculated values next to the [standard inputs](/game-code/inspector-fields/)
+or open a separate editor for the same fields.
 
 ## Show damage per second
 
@@ -43,7 +35,7 @@ the same name you used in `@DefineComponent`.
 import React from 'react';
 import { defineWidget, Widget, type WidgetProps } from 'dacha-workbench';
 
-function WeaponWidget({ fields }: WidgetProps) {
+const WeaponWidget = ({ fields }: WidgetProps) => {
   const damage = fields.get('damage').value as number;
   const interval = fields.get('fireInterval').value as number;
 
@@ -57,112 +49,48 @@ function WeaponWidget({ fields }: WidgetProps) {
       )}
     </>
   );
-}
+};
 
 defineWidget('Weapon')(WeaponWidget);
 ```
 
-Save both files and add **Weapon** to an actor. `Widget` draws the two inputs.
-The line below them shows **100.0** DPS for the rifle. Change **Damage** to `40`
-and **Fire Interval** to `0.5`. The pistol deals **80.0** DPS.
-
-The widget calculates DPS from the two fields, so you don't need to store it
-on the component.
-
-## Add weapon presets
-
-Add **Rifle** and **Pistol** buttons so you can switch between the two weapons
-without typing both numbers each time. Each button calls `fields.edit` to change
-the damage and fire interval in one step.
-
-Replace the contents of `weapon.widget.tsx` with this version.
-
-```tsx
-import React from 'react';
-import { defineWidget, Widget, type WidgetProps } from 'dacha-workbench';
-
-function WeaponWidget({ fields }: WidgetProps) {
-  const damage = fields.get('damage').value as number;
-  const interval = fields.get('fireInterval').value as number;
-
-  function applyPreset(damage: number, interval: number) {
-    fields.edit((draft) => {
-      draft.set('damage', damage);
-      draft.set('fireInterval', interval);
-    });
-  }
-
-  return (
-    <>
-      <Widget fields={fields} />
-      <button type="button" onClick={() => applyPreset(25, 0.25)}>
-        Rifle
-      </button>
-      <button type="button" onClick={() => applyPreset(40, 0.5)}>
-        Pistol
-      </button>
-      {interval > 0 ? (
-        <p>Damage per second: {(damage / interval).toFixed(1)}</p>
-      ) : (
-        <p>Enter a fire interval greater than zero.</p>
-      )}
-    </>
-  );
-}
-
-defineWidget('Weapon')(WeaponWidget);
-```
-
-Click **Pistol**, then **Rifle**. Undo once. Both inputs return to the pistol
-settings and the panel shows **80.0** DPS.
-
-To change just one field, call its `set` method. For example,
-`fields.get('damage').set(25)` leaves the fire interval unchanged.
+Add **Weapon** to an actor. `Widget` draws the two inputs. The panel shows
+**100.0** damage per second. Change **Fire Interval** to `0.5` and the result
+drops to **50.0**. Only the two inputs are saved.
 
 <WidgetStore />
 
-## Work with templates
+To change one value, call `fields.get('damage').set(40)`. On a
+[template instance](/editor/templates/), this overrides only `damage`.
+Use `fields.get('damage').isOverridden` to show a reset button and
+`fields.get('damage').revert()` to restore the inherited value.
 
-Imagine you want one rifle to deal more damage. Change **Damage** on that
-rifle. It still gets its fire interval from the [template](/editor/templates/).
+To apply a weapon preset, change both fields in one synchronous edit.
 
-The standard inputs in `Widget` and `Field` highlight **Damage** in orange.
-Hover over the field and click [**Revert**](/editor/templates/#reverting-fields)
-to use the template's damage again.
-
-If you draw your own input, use `fields.get('damage').isOverridden` to
-decide when to show a reset button. Call `fields.get('damage').revert()`
-when the user clicks it. To reset both damage and fire interval at once,
-call `fields.revertAll()`.
+```ts
+fields.edit((draft) => {
+  draft.set('damage', 40);
+  draft.set('fireInterval', 0.5);
+});
+```
 
 ## Read other project data
 
-If your panel needs information outside the current component, import `useProject`
-from `dacha-workbench`. For example, a level picker can show how many scenes the
-project contains.
+Use `useProject` from `dacha-workbench` for read-only queries. This count
+updates when you add or remove a scene.
 
 ```ts
 const sceneCount = useProject((project) => project.scenes.all.length);
 ```
 
-Workbench updates the count when you add or remove a scene.
+## Open a custom editor
 
-## Reuse the editor's inputs
+When your data is hard to edit in a simple form, you can build a custom
+editor. For example, the [Animation Editor](/systems/animation/#the-animation-editor)
+shows the selected state's transitions alongside a timeline of its frames.
 
-Import controls from `dacha-workbench` to give your widget the same appearance as
-the rest of the inspector.
+Use `EditorWidget` from `dacha-workbench` to open your React component in a
+modal window from Inspector. Inside the editor, call `useEditorWidget()` to
+access the widget's fields.
 
-| To draw | Use |
-| --- | --- |
-| All the declared inputs and sections | `<Widget fields={fields} />` |
-| Just the first field | `<Field {...fields.schema[0]} fields={fields} />` |
-| A collapsible group | `Section` |
-| An input with a label | `LabelledNumberInput`, `LabelledSelect`, `LabelledCheckbox` |
-| An input with your own label | `NumberInput`, `Select`, `Checkbox` |
-| A list of names and values | `MultiField` |
-
-If you draw an input yourself, declare its value with the
-[`data` field type](/game-code/inspector-fields/#choosing-the-widget) to keep it out of
-the generated panel. For links to scenes, templates and actors, use
-[reference fields](/game-code/inspector-fields/#referring-to-scenes-templates-and-actors)
-so the engine can find them.
+See the [Workbench API](/api/modules/dacha-workbench.html) for examples.

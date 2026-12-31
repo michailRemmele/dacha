@@ -14,6 +14,15 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Workbench preserves spaces in names when it increments a numeric suffix
+  on a copy. For example, copying `New pose 2` creates `New pose 3`.
+- Escape cancels a row drag in a custom editor and leaves the editor open.
+- Closing a custom editor accepts a valid draft in a Workbench field once.
+  If the target disappears, Workbench discards the draft.
+- Workbench ignores late widget edits when the field owner is missing or
+  the project has reloaded its schemas since the widget opened.
+- Nested fields in Workbench script widgets inherit the nearest `Field`
+  context. A custom context now applies only to that branch of the form.
 - Workbench keeps Undo and Redo in the active window. After pressing Enter
   in an inspector field or choosing an option, you can undo the edit without
   clicking elsewhere. Each change to a list of tags or selected options is a
@@ -33,6 +42,12 @@ Releases made before this file existed are recorded in the
 - The animation editor clears the initial state when you delete it. Frames
   and transitions stay individually selectable when moved into a copied state.
 - The starter project's TypeScript configuration supports TSX widgets.
+- TypeScript 6 can check widget types in the starter game without extra UI
+  dependencies. Both packages use PixiJS 8.21.0 to avoid duplicate WebGPU
+  declarations.
+- Extensions can import `react/jsx-runtime` from the same React build as Workbench.
+- `useExtension()` now returns the loaded project modules alongside events
+  and translations.
 - Workbench keeps actor selection when you move a branch. Copy and move
   check the entire selection, including actors added under inherited parents.
   Template deletion skips dependencies inside branches it already removes.
@@ -45,6 +60,27 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- The [API reference](https://dachajs.org/api/) covers the engine and Workbench.
+  Search results show which package exports each symbol.
+- `npm run docs:api` validates both packages separately and builds the shared
+  reference. Use `npm run docs:api:workbench` to check just Workbench.
+- Workbench widget types include JSX examples for opening an editor,
+  drawing fields, reordering rows and selecting tree nodes.
+- The Workbench API reference groups widgets, inputs, hooks and types by task.
+  Each entry includes a description and a category checked by TypeDoc.
+- Build custom editors with `Tree`, `TreeNode` and `SortableList` from
+  `dacha-workbench`. Use `FieldRow`, `ReferenceSelect`, `RangeInput`,
+  `LabelledRangeInput` and `Icon` for custom fields.
+- Use `useEditorCommands` with `EditorCommands` to handle Copy, Cut, Paste
+  and Delete in a custom editor. Widgets can call `useBlockUndoRedo` to
+  pause project history during a gesture.
+- Open a custom editor from Inspector with `EditorWidget`. Use
+  `useEditorWidget()` to edit the same fields from different views and
+  close the window. Only one custom editor can open at a time per project.
+  Workbench shares Undo and Redo across views of the same target.
+- Custom widgets can pass `{ kind, context }` as the third argument to
+  `WidgetField.script()` to specify the script kind and set a context
+  for its nested fields.
 - Create a template from a scene actor and its children. The original actor
   becomes a linked instance and keeps external actor references as overrides.
 - Choose actors inside templates in Inspector. Each instance references
@@ -79,6 +115,10 @@ Releases made before this file existed are recorded in the
 
 ### Changed
 
+- The [Custom widgets guide](https://dachajs.org/game-code/custom-widgets/#open-a-custom-editor)
+  now links to the [Workbench API](https://dachajs.org/api/modules/dacha-workbench.html)
+  for the list of controls and examples.
+- The built-in Animation Editor now uses the public Workbench widget API.
 - Copying actors between scenes clears references to actors outside the copy.
 - **Breaking:** Remove `title` from class decorators, `@DefineField`, schemas
   and `Field` props. Workbench uses the registered class name and field key
@@ -114,12 +154,16 @@ Releases made before this file existed are recorded in the
 
 - **Breaking:** Workbench widgets now receive `fields`. Use `fields.get(name)`
   for one value and `fields.edit` for one undoable group. Use `useProject` for
-  read-only queries. The path hooks, `commands` and `Data` are gone.
-  Dynamic select options receive `{ values, globalOptions }`.
+  read-only queries. Workbench no longer exports `useConfig`, `useStore`,
+  `useCommander`, `commands` or `Data`.
+  Pass `fields` to `Field` and a single `field` to `InputField`, `MultiField`
+  and `DependencyField`. For `DependencyField`, replace `dependencyPath`
+  with `current` and keep `dependencyValue`. Dynamic select options receive
+  `{ values, globalOptions }`.
 - Workbench keeps the last 100 edits in one project history. The main editor
-  can undo and redo all edits in order. In the Animation Editor, each command
-  stops at the first edit outside the open animation. Saving the project and
-  reopening the animation preserve both Undo and Redo.
+  can undo and redo all edits in order. In a custom editor, including the
+  Animation Editor, Undo and Redo stop at the first edit outside the open
+  target. Saving the project and reopening the editor preserve both stacks.
 - Workbench applies field dependencies in the triggering edit. Set
   `deleteOnHide: false` to keep a local value when the field becomes hidden.
 
@@ -130,7 +174,10 @@ Releases made before this file existed are recorded in the
   In `dacha-workbench.config.cjs`, rename `projectConfig` to `gameFile` and keep
   the same path. These renames do not change the game file.
 
-- Engine template instances store a root ID, name, template ID and field overrides.
+- **Breaking:** Before opening an old game, back up the file and migrate each
+  template instance. Keep its ID, name and template ID. Move local changes
+  from `components` and `children` into `overrides`. Use `{}` for an unchanged
+  instance. Check references to inherited actors against their new IDs.
   Templates can nest other templates and derive variants. Inherited actors have stable
   instance-qualified IDs. Only instance roots carry `Actor.templateId`.
 - Trees in Explorer and the Animation Editor indent each level by 10 px.
