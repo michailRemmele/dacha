@@ -372,8 +372,8 @@ test('tree drag blocks history until Escape and reports game values on drop', as
   editor,
 }) => {
   const dialog = await openPages(editor);
-  const source = dialog.getByText('intro', { exact: true });
-  const target = dialog.getByText('appendix', { exact: true });
+  const source = dialog.getByRole('treeitem', { name: 'intro' });
+  const target = dialog.getByRole('treeitem', { name: 'appendix' });
   const input = dialog.getByTestId('p1').getByRole('textbox');
   const { mouse, keyboard } = editor.window;
   await input.fill('Edited');
@@ -390,10 +390,10 @@ test('tree drag blocks history until Escape and reports game values on drop', as
   await expect(input).toHaveValue('p1');
 
   await dialog
-    .getByText('outro', { exact: true })
+    .getByRole('treeitem', { name: 'outro' })
     .click({ modifiers: ['ControlOrMeta'] });
   await expect(dialog.getByRole('treeitem', { selected: true })).toHaveCount(2);
-  await source.dragTo(target);
+  await editor.explorer.dragInto(source, target);
   await expect(graph(editor).output).toContainText('intro,outro to appendix');
   await editor.undo();
   await expect(graph(editor).output).toHaveText(JSON.stringify([chapter]));

@@ -46,7 +46,8 @@ export class Explorer {
     if (!row) {
       throw new Error('Expected a visible destination row');
     }
-    // Ant Tree interprets a rightward drag as nesting inside a collapsed row.
+    // Ant Tree maps the upper half to the previous row. Drop below the
+    // midpoint and to the right to nest inside a collapsed row.
     await source.dragTo(parent, {
       sourcePosition: { x: 8, y: row.height / 2 },
       targetPosition: { x: row.width - 8, y: row.height * 0.65 },

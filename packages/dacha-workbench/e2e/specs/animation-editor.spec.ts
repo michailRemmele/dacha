@@ -349,9 +349,9 @@ test.describe('substates with branch-local IDs', () => {
     await openAnimationEditor(editor);
     const { window, explorer } = editor;
     const dialog = window.getByRole('dialog', { name: 'Animation Editor' });
-    const left = dialog.getByText('Idle Left (x: 0)', { exact: true });
-    const right = dialog.getByText('Idle Right (x: 1)', { exact: true });
-    const walk = dialog.getByText('Walk', { exact: true });
+    const left = dialog.getByRole('treeitem', { name: 'Idle Left (x: 0)' });
+    const right = dialog.getByRole('treeitem', { name: 'Idle Right (x: 1)' });
+    const walk = dialog.getByRole('treeitem', { name: 'Walk', exact: true });
     const readStates = async (): Promise<typeof states> =>
       (await editor.readProject()).assets[0].data.states as typeof states;
 
@@ -361,7 +361,7 @@ test.describe('substates with branch-local IDs', () => {
     await expect(dialog.getByRole('treeitem', { selected: true })).toHaveCount(
       2,
     );
-    await left.dragTo(walk);
+    await explorer.dragInto(left, walk);
     await editor.save();
     await expect
       .poll(async () => (await readStates())[1].substates)
