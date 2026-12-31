@@ -21,14 +21,26 @@ import {
   HotkeysScopeContext,
   HotkeysScopeProvider,
 } from '../../../../../providers/hotkeys-provider';
+import { useEditorCommands } from '../../../../../hooks/use-editor-commands';
+import { useBlockUndoRedo } from '../../../../../hooks/use-block-undo-redo';
 import { useEditorWidget } from '../../../../../hooks/use-editor-widget';
+import { ColorPicker } from '../../../../../components';
+import { ColorInput } from '../../color-input';
+import { InputField } from '../../input-field';
+import { TextInput } from '../../text-input';
 import { SchemaForm } from '../../schema-form';
 import { EditorWidget } from '..';
 
+jest.mock('../../../../../components', () => ({
+  ColorPicker: jest.fn(() => null),
+}));
 jest.mock('../../widget', () => ({ Widget: jest.fn() }));
 
 const i18n = createInstance();
 let undo: () => void;
+let redo: () => void;
+let paste: () => void;
+let cut: () => void;
 
 beforeAll(async () => {
   const subscribe = (): jest.Mock => jest.fn();
@@ -38,10 +50,19 @@ beforeAll(async () => {
         undo = listener;
         return jest.fn();
       },
-      onRedo: subscribe,
-      onCut: subscribe,
+      onRedo: (listener: () => void) => {
+        redo = listener;
+        return jest.fn();
+      },
+      onCut: (listener: () => void) => {
+        cut = listener;
+        return jest.fn();
+      },
       onCopy: subscribe,
-      onPaste: subscribe,
+      onPaste: (listener: () => void) => {
+        paste = listener;
+        return jest.fn();
+      },
       onDelete: subscribe,
     },
   });
@@ -63,11 +84,17 @@ beforeAll(async () => {
   });
 });
 
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
+});
+
 interface StoryWidget {
   editor: Editor;
   chapters: { id: string; intro: { text: string } }[];
   mounted: jest.Mock;
   trigger: jest.Mock;
+  pasted: jest.Mock;
+  explorer: jest.Mock;
   list: WidgetField;
   window: ReturnType<typeof useEditorWidget>;
   invalid(): void;
@@ -77,7 +104,7 @@ interface StoryWidget {
   unmount(): void;
 }
 
-const setup = (): StoryWidget => {
+const setup = (Panel?: FC, InspectorPanel?: FC): StoryWidget => {
   const chapters = ['a', 'b'].map((id) => ({ id, intro: { text: id } }));
   const game = { systems: [{ name: 'Story', options: { chapters } }] };
   const editor = createTestEditor(game);
@@ -88,6 +115,8 @@ const setup = (): StoryWidget => {
   const owner = { kind: 'system', name: 'Story' } as const;
   const trigger = jest.fn();
   const mounted = jest.fn();
+  const pasted = jest.fn();
+  const explorer = jest.fn();
   let current: ReturnType<typeof useEditorWidget>;
   let open: () => void;
   let source: Fields;
@@ -103,10 +132,19 @@ const setup = (): StoryWidget => {
     const entity = useContext(InspectedEntityContext);
     current = useEditorWidget();
     const { fields } = current;
+    const pasteTitle = (): void => {
+      fields.edit((draft) => {
+        pasted();
+        draft.set('title', 'new');
+      });
+    };
+
     mounted(scope, theme, entity);
+    useEditorCommands({ paste: selected ? undefined : pasteTitle });
 
     return (
       <>
+        {Panel && <Panel />}
         <button onClick={() => select(true)}>{t('select')}</button>
         {selected && <output>{String(fields.values.id)}</output>}
         <EditorWidget fields={fields} editor={Graph} title="Nested">
@@ -146,6 +184,7 @@ const setup = (): StoryWidget => {
 
     return (
       <>
+        {InspectorPanel && <InspectorPanel />}
         <EditorWidget fields={list.item(0)} editor={Graph} title="Invalid">
           {(actions) => {
             invalid = actions.open;
@@ -163,7 +202,10 @@ const setup = (): StoryWidget => {
     );
   };
 
-  const projectScope = { getTarget: () => 'project' as const };
+  const projectScope = {
+    getTarget: () => 'project' as const,
+    commands: { paste: explorer, cut: explorer },
+  };
   const form = (session = editor): ReactElement => (
     <EditorContext.Provider value={session}>
       <HotkeysProvider>
@@ -189,6 +231,8 @@ const setup = (): StoryWidget => {
     editor,
     mounted,
     trigger,
+    pasted,
+    explorer,
     chapters,
 
     get invalid(): () => void {
@@ -354,6 +398,7 @@ test.each(['removal', 'schema reload'])(
     const { fields, close } = widget.window;
     const [scope] = widget.mounted.mock.lastCall!;
     const original = scope.getTarget();
+    const oldPaste = scope.commands.paste;
     let resolve!: (value: string) => void;
     const promise = new Promise<string>((done) => {
       resolve = done;
@@ -387,6 +432,7 @@ test.each(['removal', 'schema reload'])(
     button.focus();
     const before = widget.editor.getSnapshot();
     await act(async () => {
+      oldPaste();
       resolve('late');
       await picker;
       close();
@@ -396,7 +442,9 @@ test.each(['removal', 'schema reload'])(
     act(() => widget.editor.redo());
     expect(widget.list.value).toEqual([...widget.chapters].reverse());
     expect(button).toHaveFocus();
-    act(() => widget.window.fields.get('title').set('new'));
+    expect(widget.pasted).not.toHaveBeenCalled();
+    act(paste);
+    expect(widget.pasted).toHaveBeenCalledTimes(1);
     expect(widget.window.fields.values.title).toBe('new');
   },
 );
@@ -457,3 +505,180 @@ test('saved setters follow the current chapter rules and keep local object rules
   });
   expect(widget.window.fields.values.intro).toEqual({ mode: 'hidden' });
 });
+
+test('unavailable commands stay local, including after a selection change or close', () => {
+  const widget = setup();
+  act(widget.open);
+  act(cut);
+  act(paste);
+  expect(widget.pasted).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByText('Select'));
+  act(paste);
+  act(() => {
+    widget.window.close();
+    paste();
+  });
+  expect(widget.pasted).toHaveBeenCalledTimes(1);
+  expect(widget.explorer).not.toHaveBeenCalled();
+  act(paste);
+  expect(widget.explorer).toHaveBeenCalledTimes(1);
+});
+
+test('two simultaneous command registrations in one editor are an error', () => {
+  const Duplicate: FC = () => {
+    useEditorCommands({});
+    return null;
+  };
+
+  const widget = setup(Duplicate);
+  expect(() => act(widget.open)).toThrow(/Only one useEditorCommands/);
+});
+
+test('independent history locks release on false and on unmount', () => {
+  const Lock: FC = () => {
+    useBlockUndoRedo(true);
+    return null;
+  };
+
+  const InspectorPanel: FC = () => {
+    const [mounted, setMounted] = useState(true);
+    return (
+      <>
+        {mounted && <Lock />}
+        <button onClick={() => setMounted(false)}>Unmount lock</button>
+      </>
+    );
+  };
+
+  const Panel: FC = () => {
+    const [active, setActive] = useState(true);
+    useBlockUndoRedo(active);
+    return <button onClick={() => setActive(!active)}>Toggle lock</button>;
+  };
+
+  const widget = setup(Panel, InspectorPanel);
+  act(widget.open);
+  act(paste);
+  fireEvent.click(screen.getByText('Toggle lock'));
+  act(undo);
+  expect(widget.window.fields.values.title).toBe('new');
+  fireEvent.click(screen.getByText('Unmount lock'));
+  act(undo);
+  expect(widget.window.fields.values.title).toBeUndefined();
+
+  fireEvent.click(screen.getByText('Toggle lock'));
+  act(redo);
+  expect(widget.window.fields.values.title).toBeUndefined();
+  act(widget.window.close);
+  act(redo);
+  expect(widget.list.item('a').values.title).toBe('new');
+});
+
+test('losing the target before close skips the active input, even before React renders', () => {
+  const accept = jest.fn();
+  const Panel: FC = () => {
+    const { fields } = useEditorWidget();
+    return (
+      <InputField
+        field={fields.get('title')}
+        component={TextInput}
+        onAccept={accept}
+      />
+    );
+  };
+
+  const widget = setup(Panel);
+  act(widget.open);
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: 'Draft' } });
+  const { close } = widget.window;
+  act(() => {
+    widget.list.remove('a');
+    close();
+    fireEvent.blur(input);
+  });
+  expect(accept).not.toHaveBeenCalled();
+  act(undo);
+  expect(widget.list.value).toEqual(widget.chapters);
+  act(redo);
+  expect(widget.list.value).toEqual(widget.chapters.slice(1));
+});
+
+test('close accepts a draft once even if blur follows before unmount', () => {
+  const accepted = jest.fn();
+  const Panel: FC = () => {
+    const { fields } = useEditorWidget();
+    return (
+      <InputField
+        field={fields.get('title')}
+        component={TextInput}
+        onAccept={accepted}
+      />
+    );
+  };
+
+  const widget = setup(Panel);
+  act(widget.open);
+  const input = screen.getByRole('textbox');
+  fireEvent.change(input, { target: { value: 'Draft' } });
+  const { close } = widget.window;
+  act(() => {
+    close();
+    fireEvent.blur(input);
+    close();
+  });
+  expect(accepted).toHaveBeenCalledTimes(1);
+  expect(widget.list.item('a').values.title).toBe('Draft');
+  act(undo);
+  expect(widget.list.value).toEqual(widget.chapters);
+});
+
+test.each(['palette', 'window', 'removal'])(
+  'the active color is consumed at most once on %s close',
+  (reason) => {
+    const accepted = jest.fn();
+    const Panel: FC = () => {
+      const { fields } = useEditorWidget();
+      return (
+        <InputField
+          field={fields.get('color')}
+          component={ColorInput}
+          onAccept={accepted}
+        />
+      );
+    };
+
+    const widget = setup(Panel);
+    act(widget.open);
+    const { close } = widget.window;
+    const [picker] = jest.mocked(ColorPicker).mock.lastCall!;
+    act(() => {
+      picker.onChange?.('#123456');
+      if (reason === 'palette') {
+        picker.onOpenChange?.(false);
+      } else if (reason === 'removal') {
+        widget.list.remove('a');
+      }
+      close();
+      picker.onOpenChange?.(false);
+      close();
+    });
+
+    act(undo);
+    const before = widget.editor.getSnapshot();
+    act(() => {
+      picker.onChange?.('#abcdef');
+      picker.onOpenChange?.(false);
+    });
+    expect(widget.editor.getSnapshot()).toBe(before);
+    act(redo);
+    if (reason === 'removal') {
+      expect(accepted).not.toHaveBeenCalled();
+      expect(widget.list.value).toEqual(widget.chapters.slice(1));
+    } else {
+      expect(accepted.mock.calls).toEqual([['#123456']]);
+      expect(widget.list.item('a').values.color).toBe('#123456');
+    }
+  },
+);

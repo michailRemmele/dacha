@@ -14,8 +14,6 @@ export const EditorWidgetContext = createContext<
 
 /**
  * Read the root fields of the open editor, even from a nested form.
- * Closing the editor immediately disables edits through these fields and their
- * children. A saved close action has no effect on a later opening.
  *
  * @throws If called outside an EditorWidget editor.
  */

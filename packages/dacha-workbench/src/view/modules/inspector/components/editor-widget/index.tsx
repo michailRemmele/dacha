@@ -25,6 +25,11 @@ import { useProject } from '../../../../hooks/use-project';
 import type { HotkeysScope } from '../../../../providers/hotkeys-provider';
 import { NAMESPACE_EDITOR } from '../../../../providers/schemas-provider/consts';
 
+import {
+  EditorInputContext,
+  type EditorInput,
+} from '../../hooks/use-active-input';
+
 /** Configure a button and the editor it opens for a particular form. */
 export interface EditorWidgetProps {
   /** Pass fields from the Inspector. Each list entry on the path needs a unique string ID. */
@@ -49,6 +54,7 @@ interface Opening {
   widget: WidgetEditor;
   trigger: Element | null;
   scope: HotkeysScope;
+  input: EditorInput;
 }
 
 /**
@@ -108,6 +114,7 @@ const Trigger: FC<EditorWidgetProps> = (props) => {
     button.widget = widget;
     setOpening({
       widget,
+      input: { canEdit: () => Boolean(widget.getHistory()) },
       trigger: trigger.current ?? document.activeElement,
       scope: {
         getTarget: () => widget.getHistory() ?? 'blocked',
@@ -172,6 +179,8 @@ const EditorWindow: FC<EditorWindowProps> = ({
   );
 
   const close = (): void => {
+    opening.input.active?.current();
+
     if (widget.close()) {
       onClose();
     }
@@ -209,7 +218,9 @@ const EditorWindow: FC<EditorWindowProps> = ({
       onCancel={close}
     >
       <EditorWidgetContext.Provider value={{ fields: bound, close }}>
-        <View />
+        <EditorInputContext.Provider value={opening.input}>
+          <View />
+        </EditorInputContext.Provider>
       </EditorWidgetContext.Provider>
     </Modal>
   );

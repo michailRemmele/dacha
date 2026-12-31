@@ -2,7 +2,10 @@ import React from 'react';
 import {
   defineWidget,
   EditorWidget,
+  useBlockUndoRedo,
+  useEditorCommands,
   useEditorWidget,
+  type EditorCommands,
   type EditorWidgetProps,
   type FieldDraft,
   Field,
@@ -23,12 +26,23 @@ const increaseSpeed = (draft: FieldDraft): void => {
 
 const SpeedEditor = (): React.ReactElement => {
   const { fields, close } = useEditorWidget();
+  const [locked, setLocked] = React.useState(false);
+  const commands: EditorCommands = {
+    paste: () => fields.edit(increaseSpeed),
+    delete: undefined,
+  };
+  useEditorCommands(commands);
+  useBlockUndoRedo(locked);
+
   return (
     <div
       data-testid="speed-editor"
       style={{ height: '100%', overflow: 'auto' }}
     >
       <button onClick={() => fields.edit(increaseSpeed)}>Increase speed</button>
+      <button onClick={() => setLocked(!locked)}>
+        {locked ? 'Unlock' : 'Lock'}
+      </button>
       <button onClick={close}>Done</button>
       <div style={{ height: '150%' }}>{String(fields.values.speed)}</div>
     </div>

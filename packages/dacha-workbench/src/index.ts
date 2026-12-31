@@ -1,5 +1,12 @@
 export { EngineContext, SchemasContext } from './view/providers';
-export { useExtension, useSchemas, useEditorWidget } from './view/hooks';
+export {
+  useExtension,
+  useSchemas,
+  useEditorWidget,
+  useBlockUndoRedo,
+  useEditorCommands,
+  type EditorCommands,
+} from './view/hooks';
 export { useWidgetProject as useProject } from './view/hooks/use-project';
 export type { WidgetProject } from './project/widget-project';
 export {

@@ -2,6 +2,6 @@ export { HotkeysContext, HotkeysProvider } from './hotkeys-provider';
 export {
   HotkeysScopeContext,
   HotkeysScopeProvider,
-  type ClipboardCommands,
+  type EditorCommands,
   type HotkeysScope,
 } from './hotkeys-scope';

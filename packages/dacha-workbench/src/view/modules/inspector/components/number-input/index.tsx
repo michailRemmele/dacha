@@ -18,7 +18,11 @@ export const NumberInput: FC<NumberInputProps> = ({
   ...props
 }) => {
   const input = useRef<ComponentRef<typeof InputNumber>>(null);
-  const { onPressEnter: accept, ...editing } = useInputEditing({
+  const {
+    onPressEnter: accept,
+    onChangeCapture: startEditing,
+    ...editing
+  } = useInputEditing({
     onAccept,
     onBlur,
     onKeyDown,
@@ -28,6 +32,7 @@ export const NumberInput: FC<NumberInputProps> = ({
     // Step buttons focus the input after onChange. Commit the previous field
     // first, before updating a draft shared by both axes of a vector.
     input.current?.focus();
+    startEditing();
     onChange?.(value as number);
   };
 

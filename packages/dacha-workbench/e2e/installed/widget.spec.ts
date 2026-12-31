@@ -66,6 +66,23 @@ test('the installed CLI loads, saves and reloads a custom widget', async () => {
   await page.mouse.click(2, 2);
   await expect(dialog).toHaveCount(1);
   await dialog.getByText('Increase speed').click();
+  await dialog.getByText('Lock', { exact: true }).click();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const remove = window.electron.onUndo(() => {
+          remove();
+          resolve();
+        });
+        window.electron.triggerUndo();
+      }),
+  );
+  await expect(dialog.getByText('175')).toBeVisible();
+  await dialog.getByText('Unlock').click();
+  await page.evaluate(() => window.electron.triggerUndo());
+  await expect(dialog.getByText('170')).toBeVisible();
+  await page.evaluate(() => window.electron.triggerPaste());
+  await expect(dialog.getByText('175')).toBeVisible();
   await dialog.getByText('Done').click();
   await expect(button).toBeFocused();
   await expect(form.locator('output')).toHaveText('175');
@@ -100,6 +117,10 @@ test('the installed CLI loads, saves and reloads a custom widget', async () => {
   expect(layout.gap).toBeGreaterThan(20);
   expect(layout.gap).toBeLessThan(48);
   expect(layout.scrolls).toBe(true);
+  await page.evaluate(() => window.electron.triggerPaste());
+  await expect(dialog.getByText('180')).toBeVisible();
+  await page.evaluate(() => window.electron.triggerUndo());
+  await expect(dialog.getByText('175')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(compact).toBeFocused();
   await browser.close();

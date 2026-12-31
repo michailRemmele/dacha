@@ -10,18 +10,19 @@ import {
 import type { HistoryContext } from '../../../editor';
 import { HotkeysContext } from './hotkeys-provider';
 
-export interface ClipboardCommands {
-  cut(): void;
-  copy(): void;
-  paste(): void;
-  delete(): void;
+/** Selection commands for one editor. Omit a handler to disable that command. */
+export interface EditorCommands {
+  cut?: (() => void) | undefined;
+  copy?: (() => void) | undefined;
+  paste?: (() => void) | undefined;
+  delete?: (() => void) | undefined;
 }
 
 /** Route commands to the topmost scope. A closing editor blocks commands until it unmounts. */
 export interface HotkeysScope {
   /** Read once per command. A blocked scope keeps commands out of the windows below it. */
   getTarget(): 'project' | 'blocked' | HistoryContext;
-  commands?: ClipboardCommands;
+  commands?: EditorCommands;
 }
 
 export const HotkeysScopeContext = createContext<HotkeysScope>({

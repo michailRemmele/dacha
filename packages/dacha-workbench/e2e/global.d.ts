@@ -9,6 +9,7 @@ declare global {
       getGameDefinition: () => import('dacha').GameDefinition;
       onUndo: (callback: () => void) => () => void;
       triggerUndo: () => void;
+      triggerPaste: () => void;
       triggerRedo: () => void;
       triggerSave: () => void;
       openSettings: (type: string) => void;

@@ -8,9 +8,9 @@ import {
 } from 'react';
 
 import { useEditor } from '../../hooks/use-editor';
-import type { ClipboardCommands, HotkeysScope } from './hotkeys-scope';
+import type { EditorCommands, HotkeysScope } from './hotkeys-scope';
 
-type Hotkey = keyof ClipboardCommands | 'undo' | 'redo';
+type Hotkey = keyof EditorCommands | 'undo' | 'redo';
 
 interface Hotkeys {
   register(scope: HotkeysScope): () => void;
@@ -132,7 +132,7 @@ export const HotkeysProvider: FC<PropsWithChildren> = ({ children }) => {
           return;
         }
 
-        scope?.commands?.[key]();
+        scope?.commands?.[key]?.();
       };
 
     document.addEventListener('beforeinput', handleBeforeInput);

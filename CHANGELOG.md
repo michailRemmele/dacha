@@ -14,6 +14,8 @@ Releases made before this file existed are recorded in the
 
 ### Fixed
 
+- Closing a custom editor accepts a valid draft in a Workbench field once.
+  If the target disappears, Workbench discards the draft.
 - Workbench ignores late widget edits when the field owner is missing or
   the project has reloaded its schemas since the widget opened.
 - Nested fields in Workbench script widgets inherit the nearest `Field`
@@ -55,6 +57,9 @@ Releases made before this file existed are recorded in the
 
 ### Added
 
+- Use `useEditorCommands` with `EditorCommands` to handle Copy, Cut, Paste
+  and Delete in a custom editor. Widgets can call `useBlockUndoRedo` to
+  pause project history during a gesture.
 - Open a custom editor from Inspector with `EditorWidget`. Use
   `useEditorWidget()` to edit the same fields from different views and
   close the window. Only one custom editor can open at a time per project.
