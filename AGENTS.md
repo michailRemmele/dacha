@@ -9,7 +9,7 @@ One repository holding two npm packages:
   is data-driven: a game is described by a JSON-like `GameDefinition` (scenes, actors, templates,
   systems, global options) which the engine bootstraps into a running world.
 - **[packages/dacha-workbench/](packages/dacha-workbench/)** — **dacha-workbench**, the
-  GUI editor for that engine, published as `dacha-workbench`. An **Electron + React 18**
+  GUI editor for that engine, published as `dacha-workbench`. An **Electron + React 19**
   desktop app with a `dacha-workbench` CLI bin. It depends on `dacha`.
 
 The editor ships as an **Electron app** and an **ESM library**. Game projects
@@ -306,13 +306,19 @@ watches the engine.
   `editor.execute(draft => ...)` for a synchronous, undoable edit. The main editor
   can undo or redo any step in order. Saving preserves both stacks. Reloading
   the project or repairing its data during reconciliation clears them.
+- **Widget editors** — `EditorWidget` opens one modal per project from Inspector.
+  Use `useEditorWidget()` inside it. Views of the same fields share a history
+  key. Closing the window revokes its actions.
 - **Keyboard commands** — `HotkeysScopeProvider` selects project history,
-  blocks it in ordinary dialogs or restricts it to a widget editor. The
-  Animation Editor passes the same target key to its scope and to `useFields`.
-  It stops if the next step in that direction belongs to the project or
-  another target. Focus controls text editing. It never labels project edits.
+  blocks it in ordinary dialogs or restricts it to a widget editor. Undo and
+  Redo in a widget editor stop at the first step from Inspector or another
+  target. Focus controls text editing. The field binding labels edits.
+  Register `useEditorCommands` once per editor above repeated rows and drag
+  previews. Use `useBlockUndoRedo` during gestures.
 - **Project model** — `src/project/` resolves actor references, hierarchy, selection,
-  collections and settings. Widgets read and edit schema fields through `props.fields`.
+  collections and settings. Inspector widgets receive `props.fields`.
+  Both Inspector and editor windows write through `ProjectDraft.editFields`.
+  Group changes to one form in a synchronous `fields.edit` callback.
   `useFields` relies on `useProject` for updates and checks the owner and schemas
   before writing. A target that disappears and returns between renders can keep
   its binding. Avoid a second subscription to track intermediate revisions.
@@ -327,14 +333,16 @@ watches the engine.
   **CSS Modules** and **antd**, drag and drop via **@dnd-kit**.
 - **Extension schemas** — `ProjectLoader` loads the extension bundle.
   `src/schema/collect-schemas.ts` calls `getSchema` from `dacha` on built-ins and
-  project exports. It pairs each schema with a built-in view or a custom view
-  registered through `defineWidget` in `src/hocs/`.
+  project exports. A built-in view for the schema kind and name takes priority
+  over a game widget registered by name through `defineWidget` in `src/hocs/`.
 - **Engine integration** — `src/engine/`: builds the dacha `GameDefinition` the editor runs
   (`config.ts` → `createEditorGameDefinition`), plus editor-only components and systems layered on
   the real engine for the editing surface (pointer/hand/zoom/template tools, selection).
-- **Public API** — `src/index.ts` re-exports the inspector field widgets (`Field`,
-  `TextInput`, `NumberInput`, `Select`, `ColorInput`, `FileInput`, …), the read-only
-  `useProject` hook, `defineWidget`, engine and schema contexts and widget types.
+- **Public API** — `src/index.ts` exports `defineWidget`, `EditorWidget`, editor
+  hooks, field controls, `Tree`, `SortableList`, engine and schema contexts
+  and widget types. Public `useProject` exposes the read-only `WidgetProject`.
+  Keep declarations usable with the starter project's dependencies. Workbench
+  shares React, `react/jsx-runtime` and antd with extensions via `webpack/base.js`.
 
 ## Conventions
 

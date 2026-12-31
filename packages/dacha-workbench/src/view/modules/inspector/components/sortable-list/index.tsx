@@ -48,13 +48,11 @@ export interface SortableListProps<T> {
   items: readonly T[];
   /** Return a unique key that follows the row when its position changes. */
   getKey: (item: T, index: number) => string;
-  /**
-   * Place the supplied drag handle inside the row.
-   */
+  /** Place the supplied drag handle inside the row. */
   renderItem: (item: T, index: number, handle: ReactNode) => ReactNode;
-  /** Receive the original indices of the source and destination once per move. */
+  /** Move a row using zero-based indices from the original list. */
   onMove: (from: number, to: number) => void;
-  /** Set to false to display the rows without drag handles. */
+  /** Show drag handles by default. */
   sortable?: boolean;
   /** Change this key when switching lists so existing sections do not open as new items. */
   resetKey?: string;

@@ -42,10 +42,7 @@ export interface EditorWidgetProps {
   width?: number | string;
   /** Height in pixels or a CSS height. Defaults to 90vh. */
   height?: number | string;
-  /**
-   * Render a custom trigger. Its open action follows updates to the same
-   * target and expires when the target changes or EditorWidget unmounts.
-   */
+  /** Render your own button and call open from its click handler. */
   children?: (actions: { open(): void }) => ReactNode;
 }
 
@@ -57,11 +54,7 @@ interface Opening {
   input: EditorInput;
 }
 
-/**
- * Open an editor for this form. The first successful open reserves the
- * project's only widget editor immediately. Nested EditorWidget instances render
- * nothing and skip the custom trigger.
- */
+/** Open a modal editor from Inspector. Each project can show one at a time. */
 export const EditorWidget: FC<EditorWidgetProps> = (props) => {
   const parent = useContext(EditorWidgetContext);
   if (parent) {

@@ -47,9 +47,8 @@ export interface WidgetField extends ListActions {
 }
 
 /**
- * Read values from one render and edit the latest project through this form.
- * Actions from an editor window expire when that opening closes. Saved actions
- * use the latest form rules up to the window root and the original rules below it.
+ * Read the current form values and edit the latest project data.
+ * Actions expire when the form changes target or its editor closes.
  */
 export interface Fields {
   readonly values: Values;

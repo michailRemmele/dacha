@@ -2,7 +2,6 @@ import { createContext, useContext } from 'react';
 
 import type { Fields } from '../../../editor/widget-fields';
 
-/** Access the root form and close only the opening that supplied these actions. */
 interface EditorWidgetActions {
   fields: Fields;
   close(): void;
@@ -13,7 +12,7 @@ export const EditorWidgetContext = createContext<
 >(undefined);
 
 /**
- * Read the root fields of the open editor, even from a nested form.
+ * Get the editor's root fields and close action for the lifetime of this window.
  *
  * @throws If called outside an EditorWidget editor.
  */

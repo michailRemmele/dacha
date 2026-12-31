@@ -7,8 +7,7 @@ import { EditorWidgetContext } from '../use-editor-widget';
 export type { EditorCommands };
 
 /**
- * Connect the editor's current selection to Edit menu actions and shortcuts.
- * Unavailable commands stay in this editor. Unmounting releases the registration.
+ * Register selection commands once per editor. Unmounting releases them.
  *
  * @throws Outside an EditorWidget editor or if another registration is active.
  */

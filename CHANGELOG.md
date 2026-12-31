@@ -70,12 +70,6 @@ Releases made before this file existed are recorded in the
   `useEditorWidget()` to edit the same fields from different views and
   close the window. Only one custom editor can open at a time per project.
   Workbench shares Undo and Redo across views of the same target.
-  Closing a window disables its callbacks, even if you reopen
-  the same target. Saved callbacks use the current form rules up to the editor
-  root. Inside the editor, nested fields keep the rules you passed to
-  `object`, `item` or `script`. Editing a nested field without changing its
-  value preserves Redo. Import `EditorWidgetProps` and `FieldDraft` from
-  `dacha-workbench` to type your widgets and edit callbacks.
 - Custom widgets can pass `{ kind, context }` as the third argument to
   `WidgetField.script()` to specify the script kind and set a context
   for its nested fields.
@@ -149,12 +143,16 @@ Releases made before this file existed are recorded in the
 
 - **Breaking:** Workbench widgets now receive `fields`. Use `fields.get(name)`
   for one value and `fields.edit` for one undoable group. Use `useProject` for
-  read-only queries. The path hooks, `commands` and `Data` are gone.
-  Dynamic select options receive `{ values, globalOptions }`.
+  read-only queries. Workbench no longer exports `useConfig`, `useStore`,
+  `useCommander`, `commands` or `Data`.
+  Pass `fields` to `Field` and a single `field` to `InputField`, `MultiField`
+  and `DependencyField`. For `DependencyField`, replace `dependencyPath`
+  with `current` and keep `dependencyValue`. Dynamic select options receive
+  `{ values, globalOptions }`.
 - Workbench keeps the last 100 edits in one project history. The main editor
-  can undo and redo all edits in order. In the Animation Editor, each command
-  stops at the first edit outside the open animation. Saving the project and
-  reopening the animation preserve both Undo and Redo.
+  can undo and redo all edits in order. In a custom editor, including the
+  Animation Editor, Undo and Redo stop at the first edit outside the open
+  target. Saving the project and reopening the editor preserve both stacks.
 - Workbench applies field dependencies in the triggering edit. Set
   `deleteOnHide: false` to keep a local value when the field becomes hidden.
 
@@ -165,7 +163,10 @@ Releases made before this file existed are recorded in the
   In `dacha-workbench.config.cjs`, rename `projectConfig` to `gameFile` and keep
   the same path. These renames do not change the game file.
 
-- Engine template instances store a root ID, name, template ID and field overrides.
+- **Breaking:** Before opening an old game, back up the file and migrate each
+  template instance. Keep its ID, name and template ID. Move local changes
+  from `components` and `children` into `overrides`. Use `{}` for an unchanged
+  instance. Check references to inherited actors against their new IDs.
   Templates can nest other templates and derive variants. Inherited actors have stable
   instance-qualified IDs. Only instance roots carry `Actor.templateId`.
 - Trees in Explorer and the Animation Editor indent each level by 10 px.
