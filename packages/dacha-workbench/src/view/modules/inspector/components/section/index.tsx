@@ -21,7 +21,10 @@ const ITEM_KEY = 'section';
 
 /** @inline */
 export interface SectionProps {
-  /** Contents of the section. These stay mounted when collapsed. */
+  /**
+   * Pass a JSX element or an array of elements. Both the value and individual
+   * items can be `null` or `undefined`. Children stay mounted when collapsed.
+   */
   children:
     ReactElement | (ReactElement | null | undefined)[] | null | undefined;
   /** Text in the section header. */

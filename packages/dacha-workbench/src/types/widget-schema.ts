@@ -29,6 +29,9 @@ export interface WidgetSchema {
   sections?: Record<string, SchemaSection>;
   /** The custom Inspector view, if the class has one. */
   view?: FC<WidgetProps>;
-  /** Name of the icon for this class. */
+  /**
+   * Use a [Gravity UI icon](https://gravity-ui.com/icons) name such as
+   * `"Star"` or `"Pencil"`.
+   */
   icon?: IconName;
 }

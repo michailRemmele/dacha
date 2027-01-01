@@ -15,6 +15,28 @@ interface Props extends InputFieldProps {
  * The schema controls what happens to the stored value when the input hides.
  * Use {@link Field} to apply a dependency from the schema automatically.
  *
+ * @example
+ * Show a text input only while the toggle is on.
+ * ```tsx
+ * import React from 'react';
+ * import {
+ *   DependencyField, Field, TextInput, type WidgetProps,
+ * } from 'dacha-workbench';
+ *
+ * const Caption = ({ fields }: WidgetProps) => (
+ *   <>
+ *     <Field name="showCaption" type="boolean" fields={fields} />
+ *     <DependencyField
+ *       current={fields.get('showCaption').value}
+ *       dependencyValue={true}
+ *       field={fields.get('caption')}
+ *       component={TextInput}
+ *       aria-label="Caption"
+ *     />
+ *   </>
+ * );
+ * ```
+ *
  * @function
  * @category Fields & Project
  */

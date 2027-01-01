@@ -67,7 +67,10 @@ Releases made before this file existed are recorded in the
 - Workbench widget types include JSX examples for opening an editor,
   drawing fields, reordering rows and selecting tree nodes.
 - The Workbench API reference groups widgets, inputs, hooks and types by task.
-  Each entry includes a description and a category checked by TypeDoc.
+  Expand Workbench in the sidebar to see the groups directly. Expand long
+  types on demand for project collections, actor trees and icon names.
+  New examples cover script options, conditional fields, scene actors and
+  clearing a selection. TypeDoc checks each entry's description and category.
 - Build custom editors with `Tree`, `TreeNode` and `SortableList` from
   `dacha-workbench`. Use `FieldRow`, `ReferenceSelect`, `RangeInput`,
   `LabelledRangeInput` and `Icon` for custom fields.

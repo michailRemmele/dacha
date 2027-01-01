@@ -17,6 +17,30 @@ const SEARCH_BY_LABEL = { optionFilterProp: 'label' };
  * Choose one value from a list. A selection calls `onChange` and then `onAccept`.
  * Use {@link ReferenceSelect} to flag missing IDs.
  *
+ * @example
+ * Pass strings such as `['Easy', 'Hard']` or give each value a display title.
+ * With `allowEmpty`, clearing the selection passes `null` to `onChange`.
+ * ```tsx
+ * import React, { useState } from 'react';
+ * import { Select } from 'dacha-workbench';
+ *
+ * const Difficulty = () => {
+ *   const [level, setLevel] = useState<string | null>(null);
+ *   return (
+ *     <Select
+ *       aria-label="Difficulty"
+ *       options={[
+ *         { value: 'easy', title: 'Easy' },
+ *         { value: 'hard', title: 'Hard' },
+ *       ]}
+ *       value={level}
+ *       onChange={setLevel}
+ *       allowEmpty
+ *     />
+ *   );
+ * };
+ * ```
+ *
  * @function
  * @category Inputs & Layout
  */
