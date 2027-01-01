@@ -220,7 +220,7 @@
   margin: 0.375rem 0 0;
 }
 
-.dacha-component summary {
+.dacha-type-details > summary {
   cursor: pointer;
   color: var(--color-link);
   padding: 0.5rem 0;

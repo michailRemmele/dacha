@@ -26,9 +26,16 @@ interface Entries<T> {
 }
 
 /**
- * Read the project snapshot supplied by {@link useProject}. Each collection
- * has `all`, `find` and `get`. Use `find` when an entry may have been deleted.
+ * Read the project snapshot supplied by {@link useProject}.
  * Use {@link Fields} to edit the current form.
+ *
+ * Each collection supports the same three operations.
+ *
+ * | Expression | Result |
+ * | --- | --- |
+ * | `collection.all` | All entries in project order. |
+ * | `collection.find(key)` | The entry or `undefined` if the key is missing. |
+ * | `collection.get(key)` | The entry. Throws if the key is missing. |
  *
  * @category Fields & Project
  */
@@ -45,7 +52,25 @@ export interface WidgetProject {
   readonly settings: Entries<GlobalOption>;
   /** Asset definitions keyed by asset ID. */
   readonly assets: Entries<AssetDefinition>;
-  /** Get the root actors of a scene or template, including inherited children. */
+  /**
+   * Get the root actors of a scene or template. Each actor includes its
+   * inherited children. Pass `{ kind: "scene", id }` or `{ kind: "template", id }`.
+   * The call throws if the scene or template is missing.
+   *
+   * @example
+   * Count the root actors in a scene that the user might delete.
+   * ```ts
+   * import { useProject } from 'dacha-workbench';
+   *
+   * const useRootCount = (id: string) => useProject((project) => {
+   *   if (!project.scenes.find(id)) {
+   *     return undefined;
+   *   }
+   *
+   *   return project.actors({ kind: 'scene', id }).length;
+   * });
+   * ```
+   */
   actors(context: ActorContext): Published<ResolvedActorDefinition[]>;
 }
 

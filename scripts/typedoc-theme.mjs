@@ -1,7 +1,7 @@
 // @ts-check
 /*
  * Shared TypeDoc theme for the engine and Workbench API reference.
- * Workbench component pages show examples and props before the full signature.
+ * Workbench pages show examples and props before long TypeScript signatures.
  *
  * The `dacha` theme drops the code block typedoc prints at the top of every
  * interface and object type page (`interface World { ... }` with every member).
@@ -19,6 +19,33 @@ import {
 /** @typedef {import('typedoc').DeclarationReflection} DeclarationReflection */
 
 const element = JSX.createElement;
+
+/**
+ * Keep the full type available below the description and examples.
+ * @param {string} title
+ * @param {JSX.Children} content
+ */
+const renderTypeDetails = (title, content) =>
+  element(
+    'details',
+    { class: 'dacha-type-details' },
+    element('summary', null, title),
+    content,
+  );
+
+/**
+ * @param {DefaultThemeRenderContext} context
+ * @param {import('typedoc').SignatureReflection} signature
+ */
+const renderSignature = (context, signature) =>
+  renderTypeDetails(
+    'TypeScript signature',
+    element(
+      'div',
+      { class: 'tsd-signature' },
+      context.memberSignatureTitle(signature),
+    ),
+  );
 
 /**
  * Read the Props interface or an inline object. Labelled controls combine
@@ -90,6 +117,11 @@ const renderComponentProps = (context, type) => {
       kind: ReflectionKind.Property,
     });
 
+    // Section describes the accepted children in prose. The full signature
+    // includes ReactElement's expanded default type arguments twice.
+    const showType =
+      context.model.name !== 'Section' || prop.name !== 'children';
+
     return element(
       'div',
       { id },
@@ -98,7 +130,7 @@ const renderComponentProps = (context, type) => {
         null,
         element('code', null, prop.name),
         element('span', null, optional ? 'Optional' : 'Required'),
-        element('div', null, context.type(prop.type)),
+        showType && element('div', null, context.type(prop.type)),
       ),
       element('dd', null, context.commentSummary(prop)),
     );
@@ -115,15 +147,24 @@ class DachaThemeRenderContext extends DefaultThemeRenderContext {
     super(...args);
     this.reflectionPreview = () => undefined;
 
-    // Workbench exports React components as PascalCase functions.
-    const component = this.model;
-    if (
-      component.parent?.name !== 'dacha-workbench' ||
-      !component.isDeclaration() ||
-      !component.kindOf(ReflectionKind.Function) ||
-      !/^[A-Z]/.test(component.name) ||
-      component.signatures?.length !== 1
+    const model = this.model;
+    if (model.parent?.name !== 'dacha-workbench' || !model.isDeclaration()) {
+      return;
+    }
+
+    if (model.kindOf(ReflectionKind.Interface)) {
+      this.configureInterface(model);
+    } else if (
+      model.kindOf(ReflectionKind.Function) &&
+      /^[A-Z]/.test(model.name)
     ) {
+      this.configureComponent(model);
+    }
+  }
+
+  /** @param {DeclarationReflection} component */
+  configureComponent(component) {
+    if (component.signatures?.length !== 1) {
       return;
     }
 
@@ -163,16 +204,73 @@ class DachaThemeRenderContext extends DefaultThemeRenderContext {
           props.type === 'reference' && this.type(props),
         ),
         list,
-        element(
-          'details',
-          null,
-          element('summary', null, 'TypeScript signature'),
-          element(
-            'div',
-            { class: 'tsd-signature' },
-            this.memberSignatureTitle(signature),
-          ),
-        ),
+        renderSignature(this, signature),
+      );
+    };
+  }
+
+  /**
+   * Keep the original declarations and anchors for expanded Workbench types.
+   * @param {DeclarationReflection} model
+   */
+  configureInterface(model) {
+    if (model.name !== 'WidgetProject' && model.name !== 'WidgetSchema') {
+      return;
+    }
+
+    const memberDeclaration = this.memberDeclaration;
+    this.memberDeclaration = (prop) => {
+      const { type } = prop;
+      let details;
+      if (
+        model.name === 'WidgetProject' &&
+        type?.type === 'reflection' &&
+        type.declaration.getChildByName('all')
+      ) {
+        // The documented member list already includes the full collection type.
+        details = renderTypeDetails(
+          'Collection type',
+          this.typeDeclaration(prop, type),
+        );
+      } else if (
+        model.name === 'WidgetSchema' &&
+        prop.name === 'icon' &&
+        type?.type === 'union'
+      ) {
+        details = renderTypeDetails(
+          `All ${type.types.length} icon names`,
+          element('div', { class: 'tsd-signature' }, this.type(type)),
+        );
+      } else {
+        return memberDeclaration(prop);
+      }
+
+      return element(
+        JSX.Fragment,
+        null,
+        this.commentSummary(prop),
+        this.commentTags(prop),
+        details,
+      );
+    };
+
+    if (model.name !== 'WidgetProject') {
+      return;
+    }
+
+    const memberSignatures = this.memberSignatures;
+    this.memberSignatures = (member) => {
+      if (member.name !== 'actors' || member.signatures?.length !== 1) {
+        return memberSignatures(member);
+      }
+
+      const [signature] = member.signatures;
+      return element(
+        'div',
+        { id: this.getAnchor(signature) },
+        this.commentSummary(signature),
+        this.commentTags(signature),
+        renderSignature(this, signature),
       );
     };
   }
@@ -180,6 +278,23 @@ class DachaThemeRenderContext extends DefaultThemeRenderContext {
 
 class DachaTheme extends DefaultTheme {
   ContextClass = DachaThemeRenderContext;
+
+  /** @param {import('typedoc').ProjectReflection} project */
+  buildNavigation(project) {
+    // Keep the module's catalog link and children under the category label.
+    return super.buildNavigation(project).map((group) => {
+      const item = group.children?.[0];
+      if (
+        group.text === 'Workbench' &&
+        group.children?.length === 1 &&
+        item?.text === 'dacha-workbench'
+      ) {
+        return { ...item, text: group.text };
+      }
+
+      return group;
+    });
+  }
 
   /** @param {import('typedoc').Reflection} reflection */
   getReflectionClasses(reflection) {
